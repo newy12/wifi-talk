@@ -9,6 +9,18 @@ function show(html, dim = true) { ov.innerHTML = html; ov.className = dim ? 'dim
 const on = (q, f) => ov.querySelectorAll(q).forEach((b, i) => b.addEventListener('click', e => { Snd.init(); Snd.play('tick'); f(b, i, e); }));
 toast = (a, b, bad) => { const t = $('#toast'); t.className = ''; t.innerHTML = `<b>${a}</b><span>${b}</span>`; void t.offsetWidth; t.className = 'on' + (bad ? ' bad' : ''); };
 
+// ---------- 개발자에게 커피 한 잔 ----------
+const cup = '<svg class="cup" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 5q-4 4 0 8M26 4q-4 5 0 9" fill="none" stroke="#a88a62" stroke-width="3" stroke-linecap="round"/><path d="M35 22h4a6 6 0 0 1 0 13h-5" fill="none" stroke="#2a1c2b" stroke-width="4"/><path d="M7 18h29l-3 21q-1 4-5 4H15q-4 0-5-4Z" fill="#c4362b" stroke="#2a1c2b" stroke-width="3" stroke-linejoin="round"/><path d="M9 24h25l-1 7H10Z" fill="#ffd968"/></svg>';
+const coffee = line => `<aside class="coffee">${cup}<div><b>${line}</b><span class="acct">${DONATE.bank} ${DONATE.number} ${DONATE.holder}</span></div><button type="button" class="btn" id="b-copy">계좌 복사</button></aside>`;
+const bindCoffee = () => on('#b-copy', async b => {
+  try { await navigator.clipboard.writeText(`${DONATE.bank} ${DONATE.number} ${DONATE.holder}`); b.textContent = '복사했어요'; setTimeout(() => b.textContent = '계좌 복사', 2000); }
+  catch { getSelection().selectAllChildren(ov.querySelector('.acct')); b.textContent = '길게 눌러 복사'; }
+});
+function tavern() {
+  show(`<section class="sheet" style="max-width:520px"><h2>주막</h2><p>첫닭은 광고 없이 혼자 만들고 운영해요.<br>즐겁게 밤을 새우셨다면 커피 한 잔 부탁드려요.</p>${coffee('개발자에게 커피 한 잔')}<div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
+  bindCoffee(); on('#b-back', () => home());
+}
+
 // ---------- 첫 화면 ----------
 let stats = null;
 const statLine = () => stats ? `오늘 ${num(stats.today_players)}명이 플레이했어요 · 누적 ${num(stats.total_plays)}판` : '';
@@ -22,7 +34,7 @@ function home(err = '') {
     <div class="name"><label for="nick">이름</label><input id="nick" maxlength="10" placeholder="순위표에 올릴 이름" value="${esc(save.name || '')}" enterkeyhint="go"></div>
     <p class="err" role="alert" ${err ? '' : 'hidden'}>${err}</p>
     <button class="btn go">밤을 맞이한다</button>
-    <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button></div>
+    <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button><button type="button" class="btn" id="b-cup">커피 한 잔</button></div>
     <p class="stat">${statLine()}</p></form></section>`, false);
   ov.querySelectorAll('.char').forEach(b => { const s = S[b.dataset.c]; b.querySelector('canvas').getContext('2d').drawImage(s.c, 0, 0, 114, 138); });
   const keep = () => { save.name = $('#nick').value; store(); };
@@ -32,7 +44,7 @@ function home(err = '') {
     if (!save.chars.includes(k)) { if (save.coins < CHARS[k].cost) return home(`${CHARS[k].n}: 엽전이 ${num(CHARS[k].cost - save.coins)}개 모자라요`); save.coins -= CHARS[k].cost; save.chars.push(k); Snd.play('chest'); }
     save.sel = k; store(); home();
   });
-  on('#b-rank', () => rank('today')); on('#b-shop', shop); on('#b-set', () => settings(home));
+  on('#b-rank', () => rank('today')); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
   ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); begin(); });
 }
 function begin() {
@@ -112,7 +124,7 @@ function finish(win) {                // 판이 끝났을 때
   const draw = () => {
     back = draw; show(`<section class="sheet"><h2>${G.won ? '날이 밝았다' : '밤에 스러지다'}</h2><p>${esc(G.name || '')}${best ? ' · 내 최고 기록' : ''}</p>
     <div class="nums"><div><b>${mmss(r.sec)}</b><span>버틴 시간</span></div><div><b>${num(r.kills)}</b><span>처치</span></div><div><b>${r.lv}</b><span>레벨</span></div><div><b>+${num(coins)}</b><span>엽전</span></div></div>${bars()}
-    <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div></section>`);
+    <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div>${coffee(G.won ? '함께 새벽을 맞은 개발자에게 커피 한 잔' : '다음 밤도 만들 수 있게, 개발자에게 커피 한 잔')}</section>`); bindCoffee();
     on('#b-again', () => { back = null; begin(); }); on('#b-rank', () => rank('today')); on('#b-home', () => { back = null; home(); });
   };
   const put = m => { msg = m; const e = $('#saved'); if (e && G.state === 'end') e.textContent = m; };

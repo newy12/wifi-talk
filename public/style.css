@@ -60,9 +60,12 @@ body:has(#ov.dim) #toast{visibility:hidden}
 .rank{margin:0;padding:0;list-style:none;max-height:min(44vh,400px);overflow-y:auto;border-block:2px solid var(--ink);min-height:120px}
 .rank li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:7px 6px;border-bottom:1px solid #c7a86c}.rank li.me{background:#ffeeb0}.rank .n{font-size:18px;text-align:center}.rank li:nth-child(-n+3) .n.top{color:var(--red);font-size:23px}
 .rank small{display:flex;flex-wrap:wrap;align-items:center;gap:1px 4px;font-size:13px;color:#6b5038}.rank small img{width:20px;height:20px}.rank .t{text-align:right;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.150}.rank .t small{justify-content:flex-end}.rank .none{display:block;text-align:center;padding:40px 10px}
+.coffee{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;padding:10px 12px;background:#fff0c8;border:2px solid var(--ink);border-radius:8px;text-align:left}.coffee>div{flex:1 1 190px}.coffee b{display:block;font-size:15px;line-height:1.300}.coffee .acct{font-size:14px;color:#6b5038;-webkit-user-select:text;user-select:text}.cup{width:38px;height:38px;flex:none}.coffee .btn{font-size:14px;min-height:44px}
+.menu .row:last-of-type .btn{padding:6px 4px;font-size:15px}
 .shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.shop button{text-align:left;padding:9px 12px;background:#fff0c8;border:2px solid var(--ink);border-radius:8px;color:var(--ink);line-height:1.350}.shop button:disabled{opacity:.55}.shop small{display:block;font-size:13px}.shop .c{float:right;color:var(--red)}
 .how{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 10px;font-size:15px}.how dt{color:var(--red)}.how dd{margin:0}
 @media(max-width:620px){
+ .coffee .btn{flex:1 1 100%}
  .pick{grid-template-columns:1fr;gap:9px}.card{display:grid;grid-template-columns:62px 1fr;text-align:left;gap:1px 12px;padding:14px 18px;outline-offset:-8px}.card>img{width:62px;height:62px;grid-row:1/5}.card>*:not(img){grid-column:2}.card strong{font-size:19px}.cards h2{font-size:54px;margin-bottom:8px}
  #time{font-size:34px}#gear{max-width:120px}#gear span{width:30px;height:30px}#gear span.p{width:22px;height:22px}#toast b{font-size:58px}.char{flex-direction:column;text-align:center;gap:0;font-size:15px}.char canvas{width:34px;height:41px}}
 @media(max-height:560px){.home{min-height:0;height:auto;gap:12px}.home h1{font-size:84px}.char canvas{width:28px;height:34px}}
