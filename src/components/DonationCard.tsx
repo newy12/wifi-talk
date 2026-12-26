@@ -26,7 +26,7 @@ export function DonationCard() {
     <View style={styles.card}>
       <Text style={styles.title}>☕ 개발자에게 커피 한 잔</Text>
       <Text style={styles.text}>
-        담벼락은 광고 없이 혼자 만들고 운영하고 있어요. 도움이 되셨다면 커피 한 잔으로 응원해 주세요!
+        담벼락2는 광고 없이 혼자 만들고 운영하고 있어요. 도움이 되셨다면 커피 한 잔으로 응원해 주세요!
       </Text>
       <Pressable onPress={copy} style={({ pressed }) => [styles.account, pressed && styles.pressed]}>
         <View style={styles.accountText}>

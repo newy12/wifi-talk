@@ -46,7 +46,7 @@ export default function RoomScreen() {
         boardKey={state.boardKey}
         title={`🔒 ${formatRoomCode(code)}`}
         shareLabel="초대하기"
-        onShare={() => shareLink(`/room/${code}`, `담벼락 초대 코드 방에 들어와요 (코드 ${formatRoomCode(code)})`)}
+        onShare={() => shareLink(`/room/${code}`, `담벼락2 초대 코드 방에 들어와요 (코드 ${formatRoomCode(code)})`)}
         topSlot={<RoomInvite code={code} />}
       />
     );

@@ -15,7 +15,7 @@ export default function AboutScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.h1}>운영정책</Text>
       <Text style={styles.p}>
-        담벼락은 같은 와이파이, 같은 장소에 있는 사람들이 익명으로 짧은 글을 남기는 공간입니다. 아래 내용을 게시하면 안 됩니다.
+        담벼락2는 같은 와이파이, 같은 장소에 있는 사람들이 익명으로 짧은 글을 남기는 공간입니다. 아래 내용을 게시하면 안 됩니다.
       </Text>
       <Text style={styles.li}>• 욕설, 혐오, 차별, 특정인을 향한 괴롭힘이나 위협</Text>
       <Text style={styles.li}>• 전화번호, 실명, 주소 등 타인의 개인정보</Text>

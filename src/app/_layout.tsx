@@ -16,7 +16,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.bg },
         }}
       >
-        <Stack.Screen name="index" options={{ title: '담벼락' }} />
+        <Stack.Screen name="index" options={{ title: '담벼락2' }} />
         <Stack.Screen name="board/[tag]" options={{ title: '' }} />
         <Stack.Screen name="room/[code]" options={{ title: '' }} />
         <Stack.Screen name="wifi" options={{ title: '📶 이 와이파이' }} />
