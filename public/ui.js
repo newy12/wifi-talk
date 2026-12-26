@@ -36,7 +36,7 @@ function home(err = '') {
     <button class="btn go">밤을 맞이한다</button>
     <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button><button type="button" class="btn" id="b-cup">커피 한 잔</button></div>
     <p class="stat">${statLine()}</p></form></section>`, false);
-  ov.querySelectorAll('.char').forEach(b => { const s = S[b.dataset.c]; b.querySelector('canvas').getContext('2d').drawImage(s.c, 0, 0, 114, 138); });
+  ov.querySelectorAll('.char').forEach(b => { b.querySelector('canvas').getContext('2d').drawImage(heroFrame(b.dataset.c, 'idle').c, 27, 0, 318, 384, 0, 0, 114, 138); });
   const keep = () => { save.name = $('#nick').value; store(); };
   $('#nick').addEventListener('input', keep);
   on('.char', b => {
@@ -52,8 +52,9 @@ function begin() {
   if ([...name].length < 2) { home('이름을 2~10자로 적어 주세요'); $('#nick').focus(); return; }
   save.name = name; store(); document.activeElement?.blur(); Snd.init(); Snd.step = 0;
   const run = Net.start(name, save.sel); const mine = G.runNo = (G.runNo || 0) + 1;
+  run.then(d => { if (G.runNo !== mine) return; if (!d?.name) return; G.name = d.name; if (d.name !== name && G.state === 'play') toast(esc(d.name), '같은 이름이 있어 번호를 붙였어요'); }, () => {});
   run.catch(e => { if (/BANNED_NAME|BAD_NAME/.test(e.message) && G.runNo === mine && G.t < 15) home('쓸 수 없는 이름이에요. 다른 이름을 적어 주세요'); });
-  newRun(); G.name = name; gearKey = ''; $('#hud').hidden = false; show('', false); for (const k in keys) keys[k] = 0;
+  newRun(); G.name = name;  gearKey = ''; $('#hud').hidden = false; show('', false); for (const k in keys) keys[k] = 0;
   if (!save.seen) { save.seen = 1; store(); setTimeout(() => { if (G.state === 'play' && G.t < 8) toast('움직여라', matchMedia('(pointer:coarse)').matches ? '화면을 누른 채 끌면 걷는다. 공격은 저절로 나간다' : 'WASD나 방향키로 걷는다. 공격은 저절로 나간다'); }, 2800); }
 }
 
@@ -78,7 +79,7 @@ function shop() {
 function settings(ret) {
   const o = save.opt, b = (k, n) => `<button class="btn ${o[k] ? 'on' : ''}" data-o="${k}" aria-pressed="${o[k]}">${n} ${o[k] ? '켬' : '끔'}</button>`;
   show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}</div>
-  <dl class="how"><dt>이동</dt><dd>WASD, 방향키, 또는 화면을 끌기</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 떡, 지남철, 신기전, 동장군이 나온다</dd><dt>기록</dt><dd>적은 이름, 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
+  <dl class="how"><dt>이동</dt><dd>WASD, 방향키, 또는 화면을 끌기</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 떡, 지남철, 신기전, 동장군이 나온다</dd><dt>기록</dt><dd>이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
   <div class="row foot"><button class="btn" id="b-back">돌아가기</button></div><p style="margin:12px 0 0;font-size:13px">버전 ${esc(String(APP_VERSION).slice(0, 7))}</p></section>`);
   on('[data-o]', x => { o[x.dataset.o] = !o[x.dataset.o]; store(); Snd.set(o.snd, o.mus); settings(ret); }); on('#b-back', () => ret());
 }

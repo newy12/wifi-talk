@@ -15,7 +15,7 @@ function newRun(ch = save.sel) {
   Object.assign(G, {
     state: 'play', t: 0, ch, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [],
     lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, pend: 0, chests: [], ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
-    p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0 }
+    p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0, cast: 0 }
   });
   addWeapon(CHARS[ch].w); calc(); G.p.hp = G.s.hp;
   G.rerolls = 1 + G.s.reroll; G.revives = G.s.revive;
@@ -175,7 +175,7 @@ function weapons(dt) {
       continue;
     }
     if (w.q > 0 && (w.qt -= dt) <= 0) { w.q--; w.qt = .22; Snd.play('drum'); G.waves.push({ x: p.x, y: p.y, r: 10, R: s.r * G.s.area, dmg: s.dmg, evo: w.evo, hit: new Set }); }
-    if ((w.t -= dt) <= 0) w.t = FIRE[w.id](w, s, p) || s.cd * G.s.cd;
+    if ((w.t -= dt) <= 0) { const miss = FIRE[w.id](w, s, p); w.t = miss || s.cd * G.s.cd; if (!miss && w.id === CHARS[G.ch].w) p.cast = .18; }
   }
   for (const q of G.waves) {
     q.r += dt * 520; near(q.x, q.y, Math.min(q.r, q.R), e => { if (!q.hit.has(e)) { q.hit.add(e); const a = Math.atan2(e.y - q.y, e.x - q.x); hurt(e, q.dmg, 'drum', Math.cos(a) * 330, Math.sin(a) * 330); if (q.evo && !e.b.boss && !e.par) e.stun = .7; } });
@@ -356,7 +356,7 @@ function update(dt) {
   if (G.state === 'dying') { if ((G.dieT -= dt) <= 0) G.state = 'over'; return; }
   if (G.state === 'dawn') { G.dawnT += dt; for (const g of G.gems) g.go ||= 200; pickups(dt); if (G.dawnT > 3.200) G.state = 'win'; return; }
   if (G.state !== 'play') return;
-  G.t += dt; G.freeze -= dt; p.inv -= dt; p.hurt -= dt; p.hp = Math.min(G.s.hp, p.hp + G.s.regen * dt);
+  G.t += dt; G.freeze -= dt; p.inv -= dt; p.hurt -= dt; p.cast -= dt; p.hp = Math.min(G.s.hp, p.hp + G.s.regen * dt);
   const m = Math.hypot(input.x, input.y); p.moving = m > .15;
   if (p.moving) { const k = Math.min(1, m) / m, v = 142 * G.s.move; p.x += input.x * k * v * dt; p.y += input.y * k * v * dt; p.fx = input.x / m; p.fy = input.y / m; if (Math.abs(p.fx) > .15) p.face = p.fx > 0 ? 1 : -1; p.walk += dt * 11 * G.s.move; }
   regrid(); weapons(dt); foes(dt); pickups(dt); if (G.state === 'play') director(dt);

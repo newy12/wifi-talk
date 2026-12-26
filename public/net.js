@@ -9,9 +9,9 @@ const Net = {
     const r = await fetch(`${SUPABASE.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(9000) });
     const d = await r.json().catch(() => null); if (!r.ok) throw new Error(d?.message || 'HTTP ' + r.status); return d;
   },
-  start(name, ch) { this.starting = this.rpc('game_start', { p_player: this.id(), p_name: name, p_char: ch }).then(id => this.run = id); this.starting.catch(() => {}); return this.starting; },
+  start(name, ch) { this.starting = this.rpc('game_join', { p_player: this.id(), p_name: name, p_char: ch }).then(d => { this.run = d.run; return d; }); this.starting.catch(() => {}); return this.starting; },
   async finish(r) {
-    const run = await this.starting;     // 시작 등록이 안 됐으면 여기서 실패한다
+    const { run } = await this.starting;     // 시작 등록이 안 됐으면 여기서 실패한다
     return this.rpc('game_finish', { p_run: run, p_player: this.id(), p_seconds: r.sec, p_kills: r.kills, p_level: r.lv, p_weapons: r.weps });
   },
   board(scope) { return this.rpc('game_board', { p_scope: scope, p_player: this.id() }); }

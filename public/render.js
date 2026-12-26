@@ -54,10 +54,9 @@ function drawFoe(e) {
   if (e.elite) { const w = 54; ctx.fillStyle = INK; ctx.fillRect(e.x - w / 2 - 1, e.y + 9, w + 2, 6); ctx.fillStyle = '#e0503a'; ctx.fillRect(e.x - w / 2, e.y + 10, w * Math.max(0, e.hp / e.max), 4); }
 }
 function drawHero(x, y, ch, o = {}) {
-  const w = o.walk || 0, mv = o.mv, b = mv ? Math.abs(Math.sin(w)) * 4 : Math.sin(G.time * 2.600) * 1.200;
-  ctx.drawImage(S.shadow.c, x - 20, y - 8, 40, 16);
-  for (const d of [-1, 1]) { ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x + d * 6 + (mv ? Math.sin(w + (d > 0 ? Math.PI : 0)) * 6 : 0), y - 1 - (mv ? Math.max(0, Math.cos(w + (d > 0 ? Math.PI : 0))) * 4 : 0), 6, 3.800, 0, 0, TAU); ctx.fill(); }
-  spr(S[ch], x, y + 2 - b, o.k || .88, { flip: o.face || 1, rot: o.rot || (mv ? Math.sin(w) * .05 : 0), flash: o.flash, a: o.a ?? 1 });
+  const k = (o.k || 1) * .7;
+  ctx.drawImage(S.shadow.c, x - 27 * k, y - 10 * k, 54 * k, 20 * k);
+  spr(heroSprite(ch, o), x, y + 4 * k, k, { flip: o.face || 1, rot: o.rot || 0, flash: o.flash, a: o.a ?? 1 });
 }
 
 function render(dt) {
@@ -76,7 +75,7 @@ function render(dt) {
   const dec = decor(x0, y0, x1, y1), list = [...dec]; for (const e of G.en) if (inV(e)) list.push(e); for (const i of G.items) if (inV(i)) { i.item = 1; list.push(i); } list.push({ hero: 1, x: p.x, y: p.y }); list.sort((a, b) => a.y - b.y);
   for (const o of list) {
     if (o.dec) { const near = o.dec === 'pine' && Math.abs(p.x - o.x) < 60 && p.y < o.y && p.y > o.y - 170; ctx.drawImage(S.shadow.c, o.x - S[o.dec].w * .45, o.y - 12, S[o.dec].w * .9, 22); spr(S[o.dec], o.x, o.y, 1, { a: near ? .5 : 1 }); }
-    else if (o.hero) drawHero(p.x, p.y, G.ch, { walk: p.walk, mv: p.moving, face: p.face, flash: p.hurt > .15, a: p.inv > 0 && Math.sin(G.time * 40) > 0 ? .55 : 1, rot: G.state === 'dying' ? (1.500 - G.dieT) * 1.050 : 0 });
+    else if (o.hero) drawHero(p.x, p.y, G.ch, { walk: p.walk, mv: p.moving, cast: p.cast, face: p.face, flash: p.hurt > .15, a: p.inv > 0 && Math.sin(G.time * 40) > 0 ? .55 : 1, rot: G.state === 'dying' ? (1.500 - G.dieT) * 1.050 : 0 });
     else if (o.item) { const b = Math.abs(Math.sin(G.time * 3 + o.x)) * 5; ctx.drawImage(S.shadow.c, o.x - 13, o.y - 5, 26, 10); spr(o.k === 'coin' ? S.coin : o.k === 'chest' ? S.chest : S['i_' + o.k], o.x, o.y - b, o.k === 'coin' ? .8 : o.k === 'chest' ? .95 : 1); }
     else drawFoe(o);
   }
@@ -147,6 +146,6 @@ function drawTitle() {
   g('dokkaebi', W / 2 + sp * .98, hz + 30, 1.100, { flip: -1, rot: Math.sin(t * 1.500) * .03 }); g('egg', W / 2 - sp * .72, hz + 34, .95, { rot: Math.sin(t * 3) * .1 }); g('gangsi', W / 2 + sp * .5, hz + 26 - Math.max(0, Math.sin(t * 5)) * 10, .9, { flip: -1 });
   g(Math.sin(t * 14) > 0 ? 'crow' : 'crow2', (t * 60) % (W + 200) - 100, H * .17 + Math.sin(t) * 12, .8);
   ctx.globalCompositeOperation = 'lighter'; glow('glow', W / 2, hz - 10, 110 * k, .3); glow('glow', W * .8, hz - 10, 70 * k, .6); glow('glowB', W / 2 - sp * .6, hz - 36, 60 * k, .6); glow('glowB', W / 2 + sp * .72, hz - 100 * k, 55 * k, .6); ctx.globalCompositeOperation = 'source-over';
-  drawHero(W / 2, hz + 36, save.sel, { k: 1.650 * k });
+  drawHero(W / 2, hz + 36, save.sel, { k: 1.900 * k });
   for (let i = 0; i < 3; i++) { const a = t * 1.400 + i * TAU / 3; spr(S.talis, W / 2 + Math.cos(a) * 88 * k, hz - 40 * k + Math.sin(a) * 26 * k, 1.200 * k, { mid: 1, rot: Math.cos(a) * .4 }); }
 }

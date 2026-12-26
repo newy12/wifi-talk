@@ -48,33 +48,6 @@ function human(g, o) {
 }
 
 function makeArt() {
-  // ---------- 주인공 ----------
-  S.mudang = mk(64, 78, g => human(g, {
-    robe: ['#d8432e', '#8f2230'], sleeve: ['#f6ecd6', '#c9b7b0'], sash: '#2f8574', trim: '#f0c04f',
-    front(g) {
-      form(g, 'M13 17 Q32 8 51 17 Q48 22 32 20 Q16 22 13 17Z', '#2a2135', '#17111f', 2);
-      form(g, 'M22 16 Q23 3 32 3 Q41 3 42 16 Q32 19 22 16Z', '#3a2d49', '#211830', 3);
-      line(g, 'M22 14.5 Q32 18 42 14.5', '#d8432e', 2.6);
-      line(g, 'M36 5 Q46 -1 50 6', '#f0c04f', 2.4); dot(g, 44, 14, 3, 3, '#f27a5e'); dot(g, 44, 14, 1.2, 1.2, '#ffe59a');
-    }
-  }));
-  S.seonbi = mk(64, 78, g => human(g, {
-    robe: ['#e9efe6', '#a6b5bd'], sleeve: ['#f7f7ec', '#b5c2c8'], sash: '#3d6fa8', trim: '#3d6fa8', collar: '#3d6fa8',
-    front(g) {
-      form(g, 'M7 16 Q32 7 57 16 Q52 22 32 20.5 Q12 22 7 16Z', '#2c2636', '#15101c', 2);
-      form(g, 'M23 15 L25 1 Q32 -1 39 1 L41 15 Q32 18 23 15Z', '#3c3549', '#211b2c', 3);
-      line(g, 'M20 20 Q19 34 28 40', '#3d6fa8', 1.4);
-    }
-  }));
-  S.geomgaek = mk(64, 78, g => human(g, {
-    robe: ['#3e4a78', '#252a4c'], sleeve: ['#53639b', '#2c3560'], sash: '#d8432e', trim: '#8fa0d6',
-    back(g) { line(g, 'M10 64 L52 34', INK, 6); line(g, 'M10 64 L52 34', '#9a6a3c', 3); line(g, 'M44 40 L56 31', '#f0c04f', 4); },
-    front(g) {
-      line(g, 'M18 21 Q32 15 46 20', '#d8432e', 4); line(g, 'M18 21 Q8 24 5 33', '#d8432e', 3);
-      form(g, ell(29, 8, 6, 5), '#3a2f42', '#211830', 2, 1.8);
-    }
-  }));
-
   // ---------- 잡귀 ----------
   S.egg = mk(56, 66, g => {
     form(g, 'M28 5 C43 5 49 27 48 41 C47 56 39 62 28 62 C17 62 9 56 8 41 C7 27 13 5 28 5Z', '#f5ecdc', '#b9a9bd', 7);
