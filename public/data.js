@@ -1,0 +1,84 @@
+// 밸런스 수치는 전부 여기에 있다.
+const NIGHT = 720;                       // 첫닭이 우는 시각 (초)
+const STAGES = [[0, '해시', '어스름이 깔린다'], [180, '자시', '귀신의 시간'], [360, '축시', '가장 깊은 밤'], [540, '인시', '범도 숨는 시간'], [720, '묘시', '동이 튼다']];
+
+const CHARS = {
+  mudang:   { n: '연화', job: '무당', w: 'talis', cost: 0,   d: '부적으로 시작. 경험치를 15% 더 얻는다.', s: { xp: .15 } },
+  seonbi:   { n: '유생', job: '선비', w: 'fan',   cost: 300, d: '부채로 시작. 무기를 12% 더 빨리 쓴다.', s: { cd: .12 } },
+  geomgaek: { n: '무진', job: '검객', w: 'blade', cost: 600, d: '신칼로 시작. 피해 +15%, 체력 +30, 받는 피해 -1.', s: { dmg: .15, hp: 30, armor: 1 } }
+};
+
+// st(레벨 1~6, 각성 여부) → 그 레벨의 능력치
+const WEAPONS = {
+  talis: { n: '부적', p: 'ink', d: '가까운 요괴를 쫓아가 붙는다', evo: '만장부', ed: '부적 떼가 쏟아지고, 붙는 자리마다 터진다',
+    st: (l, e) => ({ dmg: 11 + l * 4 + e * 14, n: 1 + (l >> 1) + e * 3, cd: 1 - l * .05 - e * .28, pierce: 1 + (l > 3) + e * 2 }) },
+  bell: { n: '무당방울', p: 'ring', d: '몸 둘레를 돌며 요괴를 쳐낸다', evo: '칠성방울', ed: '두 겹의 방울이 쉼 없이 돈다',
+    st: (l, e) => ({ dmg: 8 + l * 4 + e * 16, n: 2 + (l >> 1) + e * 1, r: 66 + l * 5 + e * 14 }) },
+  bean: { n: '팥', p: 'pouch', d: '가까운 요괴에게 팥을 흩뿌린다', evo: '팥 소나기', ed: '사방으로 팥이 퍼붓는다',
+    st: (l, e) => ({ dmg: 7 + l * 2.5 + e * 7, n: 4 + l + e * 10, cd: 1.35 - l * .07 - e * .2, pierce: 1 + (l > 4) + e }) },
+  bolt: { n: '벼락', p: 'censer', d: '아무 요괴에게나 벼락이 떨어진다', evo: '천둥굿', ed: '벼락이 곁의 요괴에게 옮겨 붙는다',
+    st: (l, e) => ({ dmg: 20 + l * 9 + e * 30, n: 1 + (l >> 1) + e * 2, r: 44 + l * 4 + e * 14, cd: 1.75 - l * .08 - e * .2 }) },
+  blade: { n: '신칼', p: 'shoe', d: '가까운 요괴 쪽을 넓게 벤다', evo: '월광참', ed: '사방을 베고, 벤 만큼 체력을 되찾는다',
+    st: (l, e) => ({ dmg: 15 + l * 7 + e * 28, r: 88 + l * 8 + e * 28, cd: 1.25 - l * .06 - e * .15 }) },
+  drum: { n: '장구', p: 'ginseng', d: '둥 울려 둘레의 요괴를 밀어낸다', evo: '난장', ed: '연달아 울리고, 맞은 요괴가 굳는다',
+    st: (l, e) => ({ dmg: 11 + l * 6 + e * 24, r: 96 + l * 11 + e * 34, cd: 2.3 - l * .12 - e * .35 }) },
+  fire: { n: '도깨비불', p: 'clock', d: '땅에 불을 놓아 밟는 요괴를 태운다', evo: '푸른 들불', ed: '불이 커지고 요괴를 따라다닌다',
+    st: (l, e) => ({ dmg: 5 + l * 2 + e * 9, n: 1 + (l >> 1) + e, r: 36 + l * 4 + e * 16, cd: 2.4 - l * .1 - e * .3 }) },
+  fan: { n: '부채', p: 'magnet', d: '날아갔다 돌아오며 모두 벤다', evo: '회오리 부채', ed: '커다란 부채가 요괴를 끌어모은다',
+    st: (l, e) => ({ dmg: 12 + l * 5 + e * 18, n: 1 + ((l - 1) / 2 | 0) + e * 2, cd: 1.9 - l * .1 - e * .2, r: 20 + l * 1.5 + e * 16 }) }
+};
+const PASSIVES = {
+  ink:     { n: '먹',     d: '피해 +10%',            s: { dmg: .1 } },
+  ring:    { n: '쌍가락지', d: '투사체 +1 (2, 4단계), 피해 +4%', s: { dmg: .04 } },
+  pouch:   { n: '복주머니', d: '행운 +12%, 엽전 +20%',  s: { luck: .12, gold: .2 } },
+  censer:  { n: '향로',    d: '공격 범위 +9%',        s: { area: .09 } },
+  shoe:    { n: '짚신',    d: '걸음 +8%',            s: { move: .08 } },
+  ginseng: { n: '인삼',    d: '최대 체력 +20',        s: { hp: 20 } },
+  clock:   { n: '물시계',   d: '무기 대기 시간 -7%',    s: { cd: .07 } },
+  magnet:  { n: '자철석',   d: '줍는 거리 +28%, 경험치 +4%', s: { mag: .28, xp: .04 } },
+  gat:     { n: '갓',     d: '받는 피해 -1.5',       s: { armor: 1.5 } },
+  persim:  { n: '곶감',    d: '1초에 체력 +0.4',      s: { regen: .4 } }
+};
+const ITEMS = { cake: ['떡', '체력 40 회복'], lode: ['지남철', '떨어진 구슬을 모두 끌어온다'], bomb: ['신기전', '화면의 요괴를 쓸어버린다'], ice: ['동장군', '요괴가 5초간 얼어붙는다'] };
+
+// hp, 속도, 피해, 몸집, 경험치
+const FOES = {
+  egg:    { n: '달걀귀신', hp: 13,  v: 50, dmg: 7,  r: 15, xp: 1, k: .72 },
+  wisp:   { n: '도깨비불', hp: 9,   v: 88, dmg: 6,  r: 12, xp: 1, k: .66, glow: 'glowB', fly: 1 },
+  crow:   { n: '까마귀',   hp: 12,  v: 175, dmg: 8, r: 12, xp: 1, k: .7, ai: 'line', fly: 1 },
+  maiden: { n: '처녀귀신', hp: 36,  v: 60, dmg: 10, r: 16, xp: 2, k: .84, fly: 1 },
+  gangsi: { n: '강시',    hp: 62,  v: 72, dmg: 13, r: 17, xp: 3, k: .86, ai: 'hop' },
+  broom:  { n: '빗자루귀',  hp: 48,  v: 56, dmg: 14, r: 16, xp: 3, k: .82, ai: 'dash' },
+  water:  { n: '물귀신',   hp: 52,  v: 46, dmg: 11, r: 17, xp: 3, k: .84, ai: 'shoot' },
+  shade:  { n: '어둑시니',  hp: 190, v: 42, dmg: 20, r: 28, xp: 8, k: .92, heavy: .3 },
+  dokkaebi: { n: '도깨비 대장', hp: 1500, v: 62, dmg: 22, r: 44, xp: 60, k: 1.15, boss: 1, heavy: 0 },
+  fox:      { n: '구미호',     hp: 4600, v: 74, dmg: 24, r: 40, xp: 110, k: 1.1, boss: 1, heavy: 0, glow: 'glowR' },
+  reaper:   { n: '저승사자',    hp: 10500, v: 66, dmg: 28, r: 38, xp: 170, k: 1.1, boss: 1, heavy: 0, fly: 1, glow: 'glowP' },
+  imugi:    { n: '이무기',     hp: 19000, v: 118, dmg: 32, r: 42, xp: 300, k: 1.1, boss: 1, heavy: 0, fly: 1, glow: 'glowB' },
+  seg:      { n: '이무기', hp: 1, v: 0, dmg: 18, r: 27, xp: 0, k: 1, heavy: 0, fly: 1 },
+  pot:      { n: '장독', hp: 1, v: 0, dmg: 0, r: 17, xp: 0, k: .95, heavy: 0 }
+};
+// 30초마다: [유지할 마릿수, 초당 등장, {종류: 비중}]
+const WAVES = [
+  [16, 1.5, { egg: 1 }], [28, 2, { egg: 4, wisp: 1 }], [36, 2.6, { egg: 3, wisp: 3 }], [44, 3, { egg: 3, wisp: 1, maiden: 2 }],
+  [54, 3.4, { wisp: 3, maiden: 3 }], [58, 3.6, { egg: 4, maiden: 2, broom: 1 }], [62, 3.8, { maiden: 3, broom: 2 }], [78, 4.6, { wisp: 5, gangsi: 2 }],
+  [82, 4.8, { egg: 3, gangsi: 3 }], [88, 5, { gangsi: 2, water: 1, maiden: 3 }], [98, 5.6, { broom: 2, water: 1, wisp: 4 }], [100, 5.6, { gangsi: 3, maiden: 3, water: 1 }],
+  [108, 6, { gangsi: 3, broom: 2, shade: .4 }], [124, 7, { wisp: 6, maiden: 3, shade: .6 }], [128, 7, { gangsi: 3, water: 2, shade: .8 }], [140, 7.600, { broom: 3, maiden: 4, shade: .8 }],
+  [150, 8, { gangsi: 4, water: 2, shade: 1 }], [160, 8.500, { wisp: 5, broom: 3, shade: 1.300 }], [168, 9, { maiden: 4, gangsi: 4, shade: 1.500 }], [178, 9.500, { gangsi: 4, water: 2, shade: 2 }],
+  [190, 10, { broom: 4, gangsi: 3, shade: 2 }], [200, 11, { maiden: 4, water: 2, shade: 3 }], [210, 11, { gangsi: 4, broom: 3, shade: 3 }], [220, 12, { gangsi: 3, maiden: 3, water: 2, shade: 4 }]
+];
+const EVENTS = [
+  [60, 'elite', 'egg'], [90, 'crows'], [120, 'ring', 'egg'], [150, 'elite', 'maiden'], [180, 'boss', 'dokkaebi'], [225, 'crows'], [240, 'elite', 'gangsi'], [285, 'ring', 'wisp'],
+  [310, 'elite', 'broom'], [335, 'crows'], [360, 'boss', 'fox'], [410, 'ring', 'maiden'], [430, 'elite', 'water'], [465, 'crows'], [490, 'elite', 'gangsi'], [520, 'ring', 'gangsi'],
+  [540, 'boss', 'reaper'], [580, 'crows'], [600, 'elite', 'shade'], [630, 'ring', 'broom'], [660, 'boss', 'imugi'], [690, 'elite', 'shade']
+];
+// 성황당: 엽전으로 사는 영구 강화
+const SHRINE = {
+  dmg:    { n: '신력',   d: '피해 +5%',        max: 5, c: 60,  s: { dmg: .05 } },
+  hp:     { n: '맷집',   d: '최대 체력 +10',    max: 5, c: 50,  s: { hp: 10 } },
+  move:   { n: '발재간',  d: '걸음 +3%',        max: 3, c: 80,  s: { move: .03 } },
+  gold:   { n: '재물운',  d: '엽전 +15%',       max: 4, c: 70,  s: { gold: .15 } },
+  xp:     { n: '깨달음',  d: '경험치 +5%',      max: 4, c: 90,  s: { xp: .05 } },
+  reroll: { n: '다시 뽑기', d: '한 판에 +1번',    max: 4, c: 60,  s: { reroll: 1 } },
+  revive: { n: '환생',   d: '쓰러지면 한 번 일어난다', max: 1, c: 500, s: { revive: 1 } }
+};

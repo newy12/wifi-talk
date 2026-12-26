@@ -1,16 +1,12 @@
-# main 브랜치에 푸시하면 웹을 빌드해서 Cloudflare Workers 에 배포한다.
-# 필요한 설정: GitHub 저장소 Settings → Secrets and variables → Actions 에
-#   CLOUDFLARE_API_TOKEN (Cloudflare "Edit Cloudflare Workers" 템플릿으로 만든 토큰)
-# DB 구조 변경(supabase/migrations)은 자동 적용하지 않는다 → `npm run db:push` 로 따로 적용.
+# main 브랜치에 푸시하면 검사 후 public/ 을 Cloudflare Workers 에 배포한다.
+# 필요한 시크릿: CLOUDFLARE_API_TOKEN
+# DB 구조 변경(supabase/migrations)은 자동 적용하지 않는다 → `npm run db:push`
 name: Deploy web
 
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'supabase/**'
+    paths-ignore: ['**.md', 'supabase/**']
   workflow_dispatch:
 
 concurrency:
@@ -21,35 +17,18 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      # 공개용 값 (배포된 웹 파일에 원래 들어가는 값). 보안은 Supabase RLS 가 담당한다.
-      EXPO_PUBLIC_SUPABASE_URL: https://rwxfbdfjfpyzzqjxuvpn.supabase.co
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_Cn5jLCiAWZtvyScaiEW9Eg__dt087gc
-      # 운영정책 화면 맨 아래에 표시되는 배포 버전 (자동 배포가 반영됐는지 확인용)
-      EXPO_PUBLIC_APP_VERSION: ${{ github.sha }}
       CLOUDFLARE_ACCOUNT_ID: d4e4d71594cc8fcf8f7892af686c9843
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
+        with: { node-version: 22, cache: npm }
       - run: npm ci
-
-      - name: Typecheck & lint
+      - name: 문법 검사와 모의 플레이
         run: |
-          npx tsc --noEmit
-          npx expo lint
-
-      - name: Build web
-        run: npx expo export -p web
-
+          for f in public/*.js; do node --check "$f"; done
+          npm test
+      - name: 버전 표시
+        run: echo "window.APP_VERSION = '${{ github.sha }}';" > public/version.js
       - name: Deploy to Cloudflare
-        if: env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler deploy
-
-      - name: 배포 토큰 없음 안내
-        if: env.CLOUDFLARE_API_TOKEN == ''
-        run: echo "::warning::CLOUDFLARE_API_TOKEN 시크릿이 없어 빌드만 하고 배포는 건너뛰었습니다."

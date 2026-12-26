@@ -1,0 +1,69 @@
+:root{color-scheme:dark;--ink:#2a1c2b;--paper:#f0dfb4;--paper2:#e2c98f;--red:#c4362b;--deep:#1d1430;--gold:#ffd968;--cream:#fff3d6;--jade:#2f7a6b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--deep);color:var(--cream);font:700 16px/1.45 "Gowun Batang","Apple SD Gothic Neo","Malgun Gothic",serif;word-break:keep-all;-webkit-user-select:none;user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 0 #17111f,0 0 6px #17111f;font-variant-numeric:tabular-nums}
+#xp{height:calc(16px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);background:#17111f;border-bottom:2px solid #17111f}
+#xp i{display:block;height:14px;width:0;background:linear-gradient(#8fece2,#2f9aa8)}
+#lv{position:absolute;right:10px;top:env(safe-area-inset-top,0px);font-size:13px;line-height:15px}
+#top{display:grid;grid-template-columns:1fr auto 1fr;padding:8px 12px;gap:8px}
+#clock{text-align:center}#time{display:block;font-size:40px;line-height:1.05}#stage{font-size:14px;color:var(--gold)}
+#gear{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;max-width:200px}
+#gear span{position:relative;width:34px;height:34px;background:#1d1430b8;border:1.500px solid #6d5f8c;border-radius:7px}
+#gear span.p{width:27px;height:27px;border-color:#4d4266}#gear span.e{border-color:var(--gold);box-shadow:0 0 9px #ffc84a}
+#gear img{width:100%;height:100%;display:block}#gear b{position:absolute;right:1px;bottom:-4px;font-size:12px}
+#right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:15px}
+#pause{pointer-events:auto;width:44px;height:44px;background:#1d1430b8;border:2px solid #6d5f8c;border-radius:10px;display:flex;gap:6px;align-items:center;justify-content:center}#pause i{width:5px;height:18px;background:var(--cream);border-radius:2px}
+#boss{width:min(560px,78vw);margin:2px auto;text-align:center;font-size:15px}#boss div{height:12px;background:#17111f;border:2px solid #17111f;border-radius:6px;overflow:hidden}#boss i{display:block;height:100%;background:linear-gradient(#ff8a62,#c4362b)}
+#toast{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0}
+body:has(#ov.dim) #toast{visibility:hidden}
+#toast.on{animation:toast 2.600s both}#toast b{display:block;font:400 72px/1 "East Sea Dokdo","Gowun Batang",serif;text-shadow:0 4px 0 #17111f,0 0 22px #17111f}#toast.bad b{color:#ff7a5c}#toast span{text-shadow:0 2px 4px #000}
+@keyframes toast{0%{opacity:0;transform:scale(1.25)}12%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
+
+#ov{position:fixed;inset:0;display:flex;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(12px + env(safe-area-inset-bottom,0px))}
+#ov:empty{display:none}#ov.dim{background:#120b1fb8}
+#ov>*{margin:auto}
+.home{width:100%;height:100%;min-height:500px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.home h1{margin:0;font:400 clamp(92px,19vmin,160px)/.8 "East Sea Dokdo","Gowun Batang",serif;color:var(--cream);text-shadow:0 5px 0 #17111f,0 0 34px #2a1640}
+.home header p{display:inline-block;margin:12px 0 0;padding:3px 12px;border-radius:8px;background:#1d1430d9;font-size:15px}
+.menu{width:min(560px,100%);display:grid;gap:9px}
+.stat{margin:0;font-size:14px;text-shadow:0 1px 3px #000;min-height:20px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.name{display:flex;align-items:center;gap:10px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:0 12px}.name label{flex:none;font-size:15px}
+.name input{flex:1;width:0;height:46px;border:0;background:none;outline:0;-webkit-user-select:text;user-select:text}.name:focus-within{outline:3px solid var(--gold)}.name input::placeholder{color:#8a7354}
+.err{color:#ffb09c;margin:0;font-size:14px;text-shadow:0 1px 3px #000}
+.btn{min-height:46px;padding:6px 14px;background:#33264c;border:3px solid #17111f;border-radius:10px;box-shadow:inset 0 2px 0 #ffffff24,0 4px 0 #17111f}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #17111f}.btn:disabled{opacity:.5;cursor:default}
+.go{background:var(--red);font-size:22px;min-height:58px}
+.char{display:flex;align-items:center;gap:6px;text-align:left;padding:4px 8px;line-height:1.200}.char canvas{width:38px;height:46px;flex:none}.char small{display:block;font-size:13px;color:#d9c9e6}.char.on{background:var(--jade);border-color:var(--gold)}.char.lock canvas{filter:brightness(.25)}
+.cdesc{margin:0;font-size:14px;text-shadow:0 1px 3px #000}
+
+.sheet{width:min(680px,100%);background:var(--paper);color:var(--ink);border:4px solid var(--ink);outline:2px solid var(--paper2);outline-offset:-11px;border-radius:12px;padding:24px clamp(18px,4vw,32px);box-shadow:0 14px 0 #0006}
+.sheet h2{margin:0 0 4px;text-align:center;font:400 54px/1 "East Sea Dokdo","Gowun Batang",serif;color:var(--red)}.sheet p{margin:4px 0 14px;text-align:center}
+.sheet .btn{color:var(--cream)}.sheet .btn.on{background:var(--red)}.foot{margin-top:16px}
+.cards{width:min(880px,100%);text-align:center}.cards h2{margin:0 0 14px;font:400 64px/1 "East Sea Dokdo","Gowun Batang",serif;text-shadow:0 4px 0 #17111f}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;background:var(--paper);color:var(--ink);border:4px solid var(--ink);outline:2px solid var(--red);outline-offset:-11px;border-radius:8px;padding:24px 18px 20px;animation:rise .28s both;transition:transform .12s}
+.card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}.card:nth-child(4){animation-delay:.15s}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}}
+.card:hover,.card:focus-visible{background:#fff0c8;transform:translateY(-6px)}.card:focus-visible{outline:3px solid var(--red)}
+.card>img{width:76px;height:76px}.card strong{font-size:21px;line-height:1.200}.card em{font-style:normal;font-size:14px;color:var(--red)}.card p{margin:0;font-size:15px;line-height:1.400}
+.pair{display:flex;align-items:center;gap:5px;font-size:13px;color:#6b5038;margin-top:auto}.pair img{width:24px;height:24px}.pair.ok{color:#17604f}
+.card.evo{background:#ffe59a;outline-color:#e0803a}
+.tools{margin-top:16px;display:flex;justify-content:center;gap:10px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;text-align:center}.nums b{display:block;font-size:clamp(20px,5.500vw,30px);line-height:1.200;font-variant-numeric:tabular-nums}.nums span{font-size:13px}
+.bars{display:grid;gap:5px;margin:12px 0}.bars div{display:grid;grid-template-columns:26px 86px 1fr 62px;align-items:center;gap:8px;font-size:14px}.bars img{width:26px}.bars i{display:block;height:12px;background:var(--red);border-radius:3px}.bars b{text-align:right;font-variant-numeric:tabular-nums}
+.rank{margin:0;padding:0;list-style:none;max-height:min(44vh,400px);overflow-y:auto;border-block:2px solid var(--ink);min-height:120px}
+.rank li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:7px 6px;border-bottom:1px solid #c7a86c}.rank li.me{background:#ffeeb0}.rank .n{font-size:18px;text-align:center}.rank li:nth-child(-n+3) .n.top{color:var(--red);font-size:23px}
+.rank small{display:flex;flex-wrap:wrap;align-items:center;gap:1px 4px;font-size:13px;color:#6b5038}.rank small img{width:20px;height:20px}.rank .t{text-align:right;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.150}.rank .t small{justify-content:flex-end}.rank .none{display:block;text-align:center;padding:40px 10px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.shop button{text-align:left;padding:9px 12px;background:#fff0c8;border:2px solid var(--ink);border-radius:8px;color:var(--ink);line-height:1.350}.shop button:disabled{opacity:.55}.shop small{display:block;font-size:13px}.shop .c{float:right;color:var(--red)}
+.how{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 10px;font-size:15px}.how dt{color:var(--red)}.how dd{margin:0}
+@media(max-width:620px){
+ .pick{grid-template-columns:1fr;gap:9px}.card{display:grid;grid-template-columns:62px 1fr;text-align:left;gap:1px 12px;padding:14px 18px;outline-offset:-8px}.card>img{width:62px;height:62px;grid-row:1/5}.card>*:not(img){grid-column:2}.card strong{font-size:19px}.cards h2{font-size:54px;margin-bottom:8px}
+ #time{font-size:34px}#gear{max-width:120px}#gear span{width:30px;height:30px}#gear span.p{width:22px;height:22px}#toast b{font-size:58px}.char{flex-direction:column;text-align:center;gap:0;font-size:15px}.char canvas{width:34px;height:41px}}
+@media(max-height:560px){.home{min-height:0;height:auto;gap:12px}.home h1{font-size:84px}.char canvas{width:28px;height:34px}}
+@media(prefers-reduced-motion:reduce){.card,#toast.on{animation-duration:.01s}#toast.on{animation:none;opacity:1}#toast:empty{opacity:0}}

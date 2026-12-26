@@ -1,0 +1,2 @@
+// 공개용 값이다(브라우저에 그대로 내려간다). 보안은 Supabase 의 RLS 와 RPC 검증이 맡는다.
+window.SUPABASE = { url: 'https://rwxfbdfjfpyzzqjxuvpn.supabase.co', key: 'sb_publishable_Cn5jLCiAWZtvyScaiEW9Eg__dt087gc' };

@@ -1,4 +1,4 @@
-// Cloudflare Workers 정적 사이트 배포 설정 (npm run deploy:web)
+// Cloudflare Workers 정적 사이트 배포 설정 (npm run deploy)
 // 정적 파일 요청은 Workers 무료 플랜에서 무제한·무료다 (Worker 스크립트 없음).
 {
   "name": "wifi-graffiti",
@@ -6,8 +6,8 @@
   "workers_dev": true, // https://wifi-graffiti.wifi-graffiti.workers.dev
   "preview_urls": false,
   "assets": {
-    "directory": "./dist",
-    // /board/카페 같은 주소로 바로 들어와도 index.html 을 돌려준다
+    "directory": "./public",
+    // 예전 담벼락 링크(/board/... 등)로 들어와도 게임을 연다
     "not_found_handling": "single-page-application"
   }
 }

@@ -1,0 +1,152 @@
+// 화면 그리기. 게임 상태(G)를 읽기만 한다.
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), dark = document.createElement('canvas'), dg = dark.getContext('2d');
+let W = 0, H = 0, DPR = 1, Z = 1, quality = 1, groundPat, scene, titleHz = 0;   // titleHz: 미리보기 이미지를 뽑을 때만 쓴다
+const stick = { on: false, x: 0, y: 0, dx: 0, dy: 0 };
+
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1) * quality; W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; dark.width = Math.ceil(W / 4); dark.height = Math.ceil(H / 4);
+  Z = Math.sqrt(W * H / (1060 * 620)); Z = clamp(Z, .62, 2.200); VIEW.w = W / Z; VIEW.h = H / Z; scene = null;
+}
+// 발밑을 기준으로 스프라이트를 찍는다
+function spr(s, x, y, k = 1, o = {}) {
+  const { flip = 1, rot = 0, a = 1, sx = 1, sy = 1, flash = 0, mid = 0 } = o, w = s.w * k, h = s.h * k;
+  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(flip * sx, sy); if (a < 1) ctx.globalAlpha *= a;
+  ctx.drawImage(flash === true ? s.f : s.c, -w / 2, mid ? -h / 2 : -h, w, h);
+  if (flash === 2) { ctx.globalAlpha *= .3; ctx.drawImage(s.f, -w / 2, mid ? -h / 2 : -h, w, h); }   // 두목은 은은하게만 번쩍인다
+  ctx.restore();
+}
+const glow = (s, x, y, r, a = 1) => { ctx.globalAlpha = a; ctx.drawImage(S[s].c, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; };
+const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const DECOR = [['reed', .3], ['reed', .52], ['pine', .66], ['cairn', .75], ['grave', .85], ['lamp', .92], ['totem', 1]];
+function decor(x0, y0, x1, y1) {
+  const r = [], C = 230;
+  for (let i = Math.floor(x0 / C) - 1; i <= x1 / C + 1; i++) for (let j = Math.floor(y0 / C) - 1; j <= y1 / C + 1; j++) {
+    const h = hash(i, j); if (h > .56 || (!i && !j)) continue;
+    const q = hash(i + 99, j - 31), k = DECOR.find(d => q <= d[1])[0]; r.push({ dec: k, x: (i + hash(i, j + 7) * .8) * C, y: (j + hash(i - 5, j) * .8) * C });
+  }
+  return r;
+}
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+function drawFoe(e) {
+  const s = S[e.type === 'crow' ? (Math.sin(e.ph * 16) > 0 ? 'crow' : 'crow2') : e.type]; let y = e.y, sx = 1, sy = 1, rot = 0, a = 1;
+  const ice = G.freeze > 0 && !e.b.boss && e.type !== 'pot';
+  if (!ice) switch (e.type) {
+    case 'egg': rot = Math.sin(e.ph * 6) * .13; y -= Math.abs(Math.sin(e.ph * 6)) * 4; break;
+    case 'wisp': y -= 10 + Math.sin(e.ph * 5) * 5; sy = 1 + Math.sin(e.ph * 14) * .08; break;
+    case 'crow': y -= 26; break;
+    case 'maiden': y -= 9 + Math.sin(e.ph * 3) * 5; rot = Math.sin(e.ph * 2) * .07; a = .93; break;
+    case 'gangsi': { const h = Math.max(0, Math.sin(e.ph * 6)); y -= h * 17; sy = .92 + h * .12; sx = 1.080 - h * .1; break; }
+    case 'broom': rot = e.b.ai === 'dash' && e.t < 0 && e.t > -.45 ? Math.sin(e.ph * 60) * .1 : Math.sin(e.ph * 8) * .14 + (e.da ? .35 * e.face : 0); break;
+    case 'water': sx = 1 + Math.sin(e.ph * 4) * .06; sy = 1 - Math.sin(e.ph * 4) * .06; break;
+    case 'shade': sx = 1 + Math.sin(e.ph * 2.500) * .05; sy = 1 + Math.cos(e.ph * 2.500) * .04; break;
+    case 'dokkaebi': y -= (e.z || 0) + Math.abs(Math.sin(e.ph * 5)) * 5; rot = Math.sin(e.ph * 5) * .05; break;
+    case 'fox': y -= Math.abs(Math.sin(e.ph * 6)) * 7; break;
+    case 'reaper': y -= 14 + Math.sin(e.ph * 2.500) * 6; break;
+  }
+  if (e.born > 0) { const k = 1 - e.born / .35; a *= clamp(k, .15, 1); }
+  if (!e.b.boss && !e.par) ctx.drawImage(S.shadow.c, e.x - e.r * 1.300, e.y - e.r * .42, e.r * 2.600, e.r); else if (e.type !== 'imugi') { const r = e.r * 1.500; ctx.drawImage(S.shadow.c, e.x - r, e.y - r * .4, r * 2, r * .8); }
+  if (e.type === 'imugi') spr(s, e.x, e.y, e.k, { mid: 1, rot: Math.abs(e.h || 0) > Math.PI / 2 && Math.cos(e.h) < 0 ? (e.h || 0) - Math.PI : e.h || 0, flip: Math.cos(e.h || 0) < 0 ? -1 : 1, flash: e.hit > 0 && 2 });
+  else if (e.par) spr(s, e.x, e.y, e.k, { mid: 1, flash: e.hit > 0 && 2 });
+  else { if (e.elite) { ctx.globalCompositeOperation = 'lighter'; glow('glowR', e.x, e.y - e.r, e.r * 2.700, .55 + Math.sin(G.time * 5) * .12); ctx.globalCompositeOperation = 'source-over'; } spr(s, e.x, y + 3, e.k, { flip: e.face, rot, sx, sy, a, flash: e.hit > 0 && (e.b.boss ? 2 : true) }); }
+  if (ice) { ctx.globalAlpha = .55; ctx.fillStyle = '#bdefff'; ctx.beginPath(); ctx.ellipse(e.x, e.y - e.r, e.r * 1.150, e.r * 1.400, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  if (e.elite) { const w = 54; ctx.fillStyle = INK; ctx.fillRect(e.x - w / 2 - 1, e.y + 9, w + 2, 6); ctx.fillStyle = '#e0503a'; ctx.fillRect(e.x - w / 2, e.y + 10, w * Math.max(0, e.hp / e.max), 4); }
+}
+function drawHero(x, y, ch, o = {}) {
+  const w = o.walk || 0, mv = o.mv, b = mv ? Math.abs(Math.sin(w)) * 4 : Math.sin(G.time * 2.600) * 1.200;
+  ctx.drawImage(S.shadow.c, x - 20, y - 8, 40, 16);
+  for (const d of [-1, 1]) { ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x + d * 6 + (mv ? Math.sin(w + (d > 0 ? Math.PI : 0)) * 6 : 0), y - 1 - (mv ? Math.max(0, Math.cos(w + (d > 0 ? Math.PI : 0))) * 4 : 0), 6, 3.800, 0, 0, TAU); ctx.fill(); }
+  spr(S[ch], x, y + 2 - b, o.k || .88, { flip: o.face || 1, rot: o.rot || (mv ? Math.sin(w) * .05 : 0), flash: o.flash, a: o.a ?? 1 });
+}
+
+function render(dt) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (G.state === 'title') return drawTitle();
+  const p = G.p, sh = save.opt.shake ? G.shake ** 2 * 16 : 0, cx = p.x + rnd(-sh, sh), cy = p.y - 16 + rnd(-sh, sh), x0 = cx - VIEW.w / 2, y0 = cy - VIEW.h / 2, x1 = x0 + VIEW.w, y1 = y0 + VIEW.h;
+  const inV = (o, m = 90) => o.x > x0 - m && o.x < x1 + m && o.y > y0 - m && o.y < y1 + m * 1.700;
+  ctx.setTransform(DPR * Z, 0, 0, DPR * Z, -x0 * Z * DPR, -y0 * Z * DPR);
+  groundPat ||= ctx.createPattern(S.ground.c, 'repeat'); ctx.fillStyle = groundPat; ctx.fillRect(x0, y0, VIEW.w, VIEW.h);
+  // 바닥에 깔리는 것
+  for (const f of G.fires) { const a = Math.min(1, f.t * 2, (f.T - f.t) * 5); ctx.globalAlpha = a * .5; ctx.fillStyle = f.evo ? '#2d8fd0' : '#e2622c'; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * .66, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  for (const z of G.zones) { const k = 1 - z.t / z.T; ctx.fillStyle = 'rgba(224,70,48,.22)'; ctx.strokeStyle = '#ff7a5c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,96,64,.38)'; ctx.beginPath(); ctx.arc(z.x, z.y, z.r * k, 0, TAU); ctx.fill(); }
+  for (const q of G.waves) { const a = 1 - q.r / q.R; ctx.strokeStyle = `rgba(255,214,130,${a})`; ctx.lineWidth = 14 * a + 3; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.stroke(); ctx.strokeStyle = `rgba(216,67,46,${a})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * .82, 0, TAU); ctx.stroke(); }
+  for (const g of G.gems) if (inV(g, 10)) { const s = S[g.v >= 25 ? 'gem3' : g.v >= 3 ? 'gem2' : 'gem1']; spr(s, g.x, g.y + Math.sin(G.time * 4 + g.x) * 2, g.v >= 25 ? 1.150 : .85, { mid: 1 }); }
+  // 앞뒤 순서대로
+  const dec = decor(x0, y0, x1, y1), list = [...dec]; for (const e of G.en) if (inV(e)) list.push(e); for (const i of G.items) if (inV(i)) { i.item = 1; list.push(i); } list.push({ hero: 1, x: p.x, y: p.y }); list.sort((a, b) => a.y - b.y);
+  for (const o of list) {
+    if (o.dec) { const near = o.dec === 'pine' && Math.abs(p.x - o.x) < 60 && p.y < o.y && p.y > o.y - 170; ctx.drawImage(S.shadow.c, o.x - S[o.dec].w * .45, o.y - 12, S[o.dec].w * .9, 22); spr(S[o.dec], o.x, o.y, 1, { a: near ? .5 : 1 }); }
+    else if (o.hero) drawHero(p.x, p.y, G.ch, { walk: p.walk, mv: p.moving, face: p.face, flash: p.hurt > .15, a: p.inv > 0 && Math.sin(G.time * 40) > 0 ? .55 : 1, rot: G.state === 'dying' ? (1.500 - G.dieT) * 1.050 : 0 });
+    else if (o.item) { const b = Math.abs(Math.sin(G.time * 3 + o.x)) * 5; ctx.drawImage(S.shadow.c, o.x - 13, o.y - 5, 26, 10); spr(o.k === 'coin' ? S.coin : o.k === 'chest' ? S.chest : S['i_' + o.k], o.x, o.y - b, o.k === 'coin' ? .8 : o.k === 'chest' ? .95 : 1); }
+    else drawFoe(o);
+  }
+  for (const s of G.shots) if (inV(s, 60)) { if (s.k === 'talis') spr(S.talis, s.x, s.y, 1, { mid: 1, rot: Math.atan2(s.vy, s.vx) + Math.PI / 2 }); else if (s.k === 'bean') spr(S.bean, s.x, s.y, s.src && 1.100, { mid: 1, rot: s.t * 20 }); else spr(S.fan, s.x, s.y, s.r / 21, { mid: 1, rot: s.age * 17 }); }
+  for (const w of G.wep) if (w.pos) for (const [x, y, a] of w.pos) spr(S.bell, x, y, 1.050, { mid: 1, rot: a + Math.PI / 2 });
+
+  // 어둠: 등불 둘레만 밝다. 날이 샐수록 옅어진다
+  const k = G.state === 'dawn' || G.state === 'win' ? 0 : clamp(G.t / NIGHT, 0, 1), deep = Math.sin(Math.min(1, k * 1.150) * Math.PI) ** .7;
+  const col = k < .75 ? mix([62, 40, 92], [18, 14, 54], Math.min(1, k * 2)) : mix([18, 14, 54], [150, 74, 92], (k - .75) * 4), al = G.state === 'dawn' ? Math.max(0, .4 - G.dawnT * .3) : G.endless ? .5 : .38 + deep * .28 - Math.max(0, k - .8) * 1.100;
+  const D = Z / 4, P = o => [(o.x - x0) * D, (o.y - y0) * D];
+  dg.globalCompositeOperation = 'source-over'; dg.clearRect(0, 0, dark.width, dark.height); dg.fillStyle = `rgba(${col.map(Math.round)},${clamp(al, 0, .8)})`; dg.fillRect(0, 0, dark.width, dark.height); dg.globalCompositeOperation = 'destination-out';
+  const hole = (o, r, a = 1) => { const [x, y] = P(o); dg.globalAlpha = a; dg.drawImage(S.glowW.c, x - r * D, y - r * D, r * 2 * D, r * 2 * D); };
+  hole(p, 430); hole(p, 260, .8); for (const o of dec) if (o.dec === 'lamp') hole({ x: o.x, y: o.y - 50 }, 200); for (const f of G.fires) hole(f, f.r * 2.500, .8); for (const e of G.en) if (e.b.glow) hole(e, e.b.boss ? 240 : 70, .8); for (const b of G.bad) hole(b, 50, .8); dg.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(dark, x0, y0, dark.width / D, dark.height / D);
+
+  // 빛
+  ctx.globalCompositeOperation = 'lighter';
+  glow('glow', p.x, p.y - 20, 150, .2);
+  for (const o of dec) if (o.dec === 'lamp') glow('glow', o.x, o.y - 54, 90 + Math.sin(G.time * 7 + o.x) * 5, .65);
+  for (const f of G.fires) { const a = Math.min(1, f.t * 2, (f.T - f.t) * 5), n = 7; for (let i = 0; i < n; i++) { const q = (G.time * 1.300 + i / n) % 1, an = i * 2.400; glow(f.evo ? 'glowB' : 'glowR', f.x + Math.cos(an) * f.r * .62, f.y + Math.sin(an) * f.r * .4 - q * 34, (1 - q) * 21 + 5, a * (1 - q) * .8); glow('glow', f.x + Math.cos(an) * f.r * .55, f.y + Math.sin(an) * f.r * .36 - q * 20, (1 - q) * 12, a * (1 - q)); } }
+  for (const e of G.en) if (e.b.glow && inV(e)) glow(e.b.glow, e.x, e.y - e.r, e.b.boss ? 130 : 38, e.b.boss ? .4 : .5);
+  for (const s of G.shots) if (s.k !== 'bean' && inV(s, 30)) glow(s.k === 'fan' ? 'glowB' : 'glow', s.x, s.y, s.r * 2, .35);
+  for (const w of G.wep) if (w.pos) for (const [x, y] of w.pos) glow('glow', x, y, 24, .45);
+  for (const i of G.items) if (i.k !== 'coin' && inV(i)) glow('glow', i.x, i.y - 16, i.k === 'chest' ? 70 + Math.sin(G.time * 4) * 8 : 38, .5);
+  for (const f of G.fx) {
+    const q = f.t / f.T;
+    if (f.k === 'bolt') { let x = f.from ? f.from.x : f.x + 40 * Math.sin(f.seed), y = f.from ? f.from.y : f.y - 460; const n = f.from ? 5 : 10, sx = x, sy = y; ctx.beginPath(); ctx.moveTo(x, y); for (let i = 1; i <= n; i++) { const j = i < n ? 17 : 0; ctx.lineTo(sx + (f.x - sx) * i / n + Math.sin(f.seed * i * 9 + (q * 4 | 0)) * j, sy + (f.y - sy) * i / n); } ctx.strokeStyle = `rgba(150,170,255,${q * .7})`; ctx.lineWidth = 13 * q; ctx.stroke(); ctx.strokeStyle = `rgba(255,250,215,${q})`; ctx.lineWidth = 4; ctx.stroke(); glow('glow', f.x, f.y, f.r * 1.500, q); }
+    else if (f.k === 'slash') { const s = f.side ? -1 : 1, u = 1 - q; ctx.lineCap = 'butt'; for (let i = 0; i < 5; i++) { ctx.strokeStyle = `rgba(${i < 2 ? '255,255,245' : '150,205,255'},${q * (1 - i * .17)})`; ctx.lineWidth = 9 - i; const r = f.r * (.95 - i * .085), a0 = f.a - f.h * s, a1 = f.a - f.h * s + 2 * f.h * s * Math.min(1, u * 1.900 + .25); ctx.beginPath(); ctx.arc(p.x, p.y - 12, r, a0, a1, s < 0); ctx.stroke(); } }
+    else if (f.k === 'pop') glow('glow', f.x, f.y, f.r * (1.500 - q * .4), q);
+    else if (f.k === 'ring') { ctx.strokeStyle = `rgba(${f.col},${q})`; ctx.lineWidth = 24 * q; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1 - q * .8), 0, TAU); ctx.stroke(); }
+    else if (f.k === 'aim') { ctx.strokeStyle = `rgba(255,80,60,${.75 - q * .5})`; ctx.lineWidth = 38 * (1 - q) + 5; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + Math.cos(f.a) * 480, f.y + Math.sin(f.a) * 480); ctx.stroke(); }
+    else if (f.k === 'soul') glow('glowP', f.x, f.y - (1 - q) * 34 - 12, 22 * q + 6, q * .6);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const b of G.bad) spr(S.orb, b.x, b.y, 1.150, { mid: 1 });
+  for (const q of G.parts) { ctx.globalAlpha = Math.min(1, q.t * 3); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1;
+  // 체력 막대
+  if (G.state === 'play') { const w = 46; ctx.fillStyle = INK; ctx.fillRect(p.x - w / 2 - 1.500, p.y + 10, w + 3, 8); ctx.fillStyle = p.hp / G.s.hp < .3 ? '#ff5d47' : '#74cf8c'; ctx.fillRect(p.x - w / 2, p.y + 11.500, w * clamp(p.hp / G.s.hp, 0, 1), 5); }
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  for (const q of G.txt) { ctx.globalAlpha = Math.min(1, q.t * 4); ctx.font = `700 ${q.name ? 20 : q.crit ? 21 : q.bad || q.heal ? 19 : 14}px "Gowun Batang",serif`; ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.fillStyle = q.bad ? '#ff7a66' : q.heal ? '#8fe6a4' : q.crit || q.name ? '#ffd968' : '#fff8ea'; ctx.strokeText(q.s, q.x, q.y); ctx.fillText(q.s, q.x, q.y); } ctx.globalAlpha = 1;
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (G.flash > 0) { ctx.fillStyle = `rgba(255,240,205,${Math.min(.75, G.flash)})`; ctx.fillRect(0, 0, W, H); }
+  if (G.freeze > 0) { ctx.fillStyle = 'rgba(150,220,255,.12)'; ctx.fillRect(0, 0, W, H); }
+  const low = p.hp / G.s.hp; if (p.hurt > 0 || low < .3) { const a = Math.max(p.hurt * 1.500, low < .3 ? .22 + Math.sin(G.time * 5) * .08 : 0), v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .55); v.addColorStop(0, 'rgba(190,20,30,0)'); v.addColorStop(1, `rgba(190,20,30,${a})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
+  // 화면 밖 보물함 방향
+  for (const i of G.items) if (i.k === 'chest' && !inV(i, -20)) { const a = Math.atan2(i.y - p.y, i.x - p.x), r = Math.min(W, H) * .36, x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r; ctx.save(); ctx.translate(x, y); ctx.drawImage(S.chest.c, -15, -13, 30, 25); ctx.rotate(a); ctx.fillStyle = '#ffd968'; ctx.beginPath(); ctx.moveTo(32, 0); ctx.lineTo(20, -8); ctx.lineTo(20, 8); ctx.fill(); ctx.restore(); }
+  if (stick.on && G.state === 'play') { ctx.fillStyle = 'rgba(255,240,205,.12)'; ctx.strokeStyle = 'rgba(255,240,205,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x, stick.y, 52, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,240,205,.6)'; ctx.beginPath(); ctx.arc(stick.x + stick.dx, stick.y + stick.dy, 22, 0, TAU); ctx.fill(); }
+}
+
+// ---------- 첫 화면 그림 ----------
+function drawTitle() {
+  const t = G.time, hz = titleHz || clamp(H - 400, H * .34, H * .62);
+  if (!scene) {
+    scene = document.createElement('canvas'); scene.width = W * DPR; scene.height = H * DPR; const g = scene.getContext('2d'); g.scale(DPR, DPR);
+    let q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#241a47'); q.addColorStop(.45, '#5c3568'); q.addColorStop(.72, '#c0596a'); q.addColorStop(1, '#e58a63'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) { g.globalAlpha = .2 + hash(i, 3) * .7; g.fillStyle = '#fff1d8'; g.fill(ell(hash(i, 1) * W, hash(i, 2) * H * .45, .6 + hash(i, 5) * 1.200)); } g.globalAlpha = 1;
+    const mr = Math.min(W * .34, hz * .46), mx = W / 2, my = hz - mr * .55; q = g.createRadialGradient(mx, my, mr * .8, mx, my, mr * 2.200); q.addColorStop(0, 'rgba(255,220,160,.45)'); q.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+    form(g, ell(mx, my, mr), '#ffeec4', '#f3c98e', mr * .12, 0); g.save(); g.clip(ell(mx, my, mr)); g.globalAlpha = .3; for (const [a, b, r] of [[-.4, -.3, .2], [.3, .1, .28], [-.2, .45, .16], [.45, -.45, .12]]) g.fill(Object.assign(ell(mx + a * mr, my + b * mr, r * mr, r * mr * .8)), (g.fillStyle = '#d99a6c', 'nonzero')); g.restore(); g.globalAlpha = 1;
+    [['#8d4568', .09, 0, 90], ['#62345f', .05, 5, 70], ['#3f2750', .0, 9, 52]].forEach(([c, up, sd, amp]) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 20; x += 20) g.lineTo(x, hz - H * up - (Math.sin(x * .006 + sd) + Math.sin(x * .013 + sd * 2) * .5 + Math.sin(x * .031 + sd) * .16) * amp * Math.min(1, W / 700)); g.lineTo(W, H); g.fill(); });
+    g.fillStyle = '#28203f'; g.fillRect(0, hz + 6, W, H); q = g.createLinearGradient(0, hz, 0, H); q.addColorStop(0, '#3a3a55'); q.addColorStop(1, '#17111f'); g.fillStyle = q; g.beginPath(); g.moveTo(0, H); g.lineTo(0, hz + 14); g.quadraticCurveTo(W / 2, hz - 14, W, hz + 14); g.lineTo(W, H); g.fill();
+    const put = (n, x, y, k, f = 1) => { const s = S[n]; g.save(); g.translate(x, y); g.scale(f * k, k); g.drawImage(s.c, -s.w / 2, -s.h, s.w, s.h); g.restore(); }, k = clamp(H / 640, .75, 1.500);
+    put('pine', Math.max(20, W * .07), hz + 60, k * 1.900); put('pine', W - Math.max(30, W * .05), hz + 40, k * 1.600, -1); put('totem', W * .2, hz + 42, k); put('lamp', W * .8, hz + 46, k * 1.100); put('grave', W * .68, hz + 14, k * .7); for (let i = 0; i < 16; i++) put('reed', hash(i, 8) * W, hz + 40 + hash(i, 9) * 26, k);
+  }
+  ctx.drawImage(scene, 0, 0, W, H);
+  const k = clamp(H / 760, .7, 1.300), g = (n, x, y, s, o) => spr(S[n], x, y, s * k, o), sp = Math.min(W * .4, 420);
+  g('maiden', W / 2 - sp * .95, hz - 60 * k + Math.sin(t * 1.300) * 9, 1, { a: .9 }); g('wisp', W / 2 - sp * .6, hz - 16 + Math.sin(t * 2) * 8, .8); g('wisp', W / 2 + sp * .72, hz - 80 * k + Math.sin(t * 1.700 + 2) * 10, .7, { flip: -1 });
+  g('dokkaebi', W / 2 + sp * .98, hz + 30, 1.100, { flip: -1, rot: Math.sin(t * 1.500) * .03 }); g('egg', W / 2 - sp * .72, hz + 34, .95, { rot: Math.sin(t * 3) * .1 }); g('gangsi', W / 2 + sp * .5, hz + 26 - Math.max(0, Math.sin(t * 5)) * 10, .9, { flip: -1 });
+  g(Math.sin(t * 14) > 0 ? 'crow' : 'crow2', (t * 60) % (W + 200) - 100, H * .17 + Math.sin(t) * 12, .8);
+  ctx.globalCompositeOperation = 'lighter'; glow('glow', W / 2, hz - 10, 110 * k, .3); glow('glow', W * .8, hz - 10, 70 * k, .6); glow('glowB', W / 2 - sp * .6, hz - 36, 60 * k, .6); glow('glowB', W / 2 + sp * .72, hz - 100 * k, 55 * k, .6); ctx.globalCompositeOperation = 'source-over';
+  drawHero(W / 2, hz + 36, save.sel, { k: 1.650 * k });
+  for (let i = 0; i < 3; i++) { const a = t * 1.400 + i * TAU / 3; spr(S.talis, W / 2 + Math.cos(a) * 88 * k, hz - 40 * k + Math.sin(a) * 26 * k, 1.200 * k, { mid: 1, rot: Math.cos(a) * .4 }); }
+}

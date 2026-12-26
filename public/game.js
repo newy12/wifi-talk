@@ -1,0 +1,364 @@
+// 게임 규칙. 그리기와 분리되어 있어 update(dt)만으로도 돌아간다.
+const G = { state: 'title', t: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], time: 0 };
+const VIEW = { w: 1100, h: 640 };        // 화면에 보이는 세계의 크기 (render 가 갱신)
+const input = { x: 0, y: 0 };
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const LV = 6;                            // 무기 최고 단계 (장신구는 5)
+
+let save = { coins: 0, up: {}, chars: ['mudang'], sel: 'mudang', best: 0, kills: 0, wins: 0, opt: { snd: true, mus: true, shake: true } };
+try { const s = JSON.parse(localStorage.getItem('firstrooster.v1')); if (s) save = { ...save, ...s, opt: { ...save.opt, ...s.opt } }; } catch {}
+const store = () => { try { localStorage.setItem('firstrooster.v1', JSON.stringify(save)); } catch {} };
+
+function newRun(ch = save.sel) {
+  Object.assign(G, {
+    state: 'play', t: 0, ch, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [],
+    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, pend: 0, chests: [], ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
+    p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0 }
+  });
+  addWeapon(CHARS[ch].w); calc(); G.p.hp = G.s.hp;
+  G.rerolls = 1 + G.s.reroll; G.revives = G.s.revive;
+}
+function calc() {
+  const s = { dmg: 1, hp: 100, move: 1, cd: 0, area: 1, luck: 0, gold: 1, xp: 1, mag: 1, armor: 0, regen: 0, reroll: 0, revive: 0, amt: 0 };
+  const add = (o, n = 1) => { for (const k in o) s[k] += o[k] * n; };
+  add(CHARS[G.ch].s);
+  for (const k in G.pas) add(PASSIVES[k].s, G.pas[k]);
+  for (const k in SHRINE) add(SHRINE[k].s, save.up[k] || 0);
+  s.amt = (G.pas.ring >= 2) + (G.pas.ring >= 4);
+  s.cd = 1 - Math.min(.6, s.cd);
+  const old = G.s?.hp; G.s = s;
+  if (old && s.hp > old && G.t > 0) G.p.hp += s.hp - old;
+}
+const addWeapon = id => G.wep.push({ id, lv: 1, evo: 0, t: .3, a: 0 });
+const wst = w => WEAPONS[w.id].st(w.lv, w.evo);
+
+// ---------- 요괴 ----------
+const hpScale = () => { const m = G.t / 60; return 1 + m * .15 + m * m * .05 + m ** 3 * .006 + (m > 12 ? (m - 12) ** 2 * .3 : 0); };
+function foe(type, x, y, o = {}) {
+  const b = FOES[type], e = {
+    type, b, x, y, vx: 0, vy: 0, kx: 0, ky: 0, r: b.r, k: b.k, hp: b.hp * (b.boss ? 1 + Math.max(0, G.t - NIGHT) / 60 * .4 : hpScale()),
+    v: b.v * rnd(.9, 1.1), dmg: b.dmg * (1 + G.t / 540), ph: rnd(TAU), t: rnd(1, 2.5), hit: 0, stun: 0, face: 1, hb: 0, hd: 0, born: .35, ...o
+  };
+  if (o.elite) { e.hp = b.hp * hpScale() * 14 + 60; e.r *= 1.7; e.k *= 1.75; e.v *= .95; e.dmg *= 1.4; }
+  e.max = e.hp; G.en.push(e); return e;
+}
+function edge(a = rnd(TAU)) {
+  const c = Math.cos(a), s = Math.sin(a), R = Math.min((VIEW.w / 2 + 60) / Math.max(.001, Math.abs(c)), (VIEW.h / 2 + 70) / Math.max(.001, Math.abs(s)));
+  return [G.p.x + c * R, G.p.y + s * R];
+}
+function roll(tbl) { let s = 0; for (const k in tbl) s += tbl[k]; s *= Math.random(); for (const k in tbl) if ((s -= tbl[k]) <= 0) return k; }
+
+const grid = new Map(), CELL = 64, key = (x, y) => (x + 32768) * 65536 + y + 32768;
+function regrid() {
+  grid.clear();
+  for (const e of G.en) { const k = key(Math.floor(e.x / CELL), Math.floor(e.y / CELL)), c = grid.get(k); c ? c.push(e) : grid.set(k, [e]); }
+}
+function near(x, y, r, fn) {          // 원과 겹치는 요괴마다 fn. true 를 돌려주면 멈춘다
+  const R = r + 50;
+  for (let i = Math.floor((x - R) / CELL); i <= (x + R) / CELL; i++) for (let j = Math.floor((y - R) / CELL); j <= (y + R) / CELL; j++) {
+    const c = grid.get(key(i, j)); if (c) for (const e of c) { if (e.dead) continue; const dx = e.x - x, dy = e.y - y, d = r + e.r; if (dx * dx + dy * dy < d * d && fn(e)) return; }
+  }
+}
+const onScreen = (e, m = 20) => Math.abs(e.x - G.p.x) < VIEW.w / 2 + m && Math.abs(e.y - G.p.y) < VIEW.h / 2 + m;
+function nearest(n, x = G.p.x, y = G.p.y) {
+  return G.en.filter(e => !e.dead && e.type !== 'pot' && onScreen(e)).map(e => [(e.x - x) ** 2 + (e.y - y) ** 2, e]).sort((a, b) => a[0] - b[0]).slice(0, n).map(a => a[1]);
+}
+
+function hurt(e, dmg, src, kx = 0, ky = 0) {
+  if (e.dead) return;
+  const h = e.par || e; if (h.dead) return;
+  dmg *= G.s.dmg * rnd(.9, 1.1); const crit = Math.random() < .05 + G.s.luck * .15; if (crit) dmg *= 2;
+  G.by[src] = (G.by[src] || 0) + Math.min(dmg, Math.max(0, h.hp));
+  h.hp -= dmg; e.hit = h.hit = .09;
+  const w = h.b.heavy ?? 1, kk = h.elite ? .3 : w; h.kx += kx * kk; h.ky += ky * kk;
+  if (h.type !== 'pot' && G.txt.length < 70) G.txt.push({ x: e.x + rnd(-8, 8), y: e.y - e.r * 1.5, s: Math.round(dmg), t: .6, crit });
+  Snd.play('hit'); if (h.hp <= 0) die(h);
+}
+function die(e) {
+  e.dead = true;
+  if (e.type === 'pot') { burst(e.x, e.y - 10, '#b8734a', 10); dropItem(e.x, e.y); Snd.play('kill'); return; }
+  G.kills++; Snd.play('kill');
+  burst(e.x, e.y - e.r, { wisp: '#8ff0ee', egg: '#f5ecdc', gangsi: '#a9c79a', water: '#6cc9b5', shade: '#8f74c9' }[e.type] || '#cdbfe6', e.b.boss ? 60 : e.elite ? 24 : 6);
+  G.fx.push({ k: 'soul', x: e.x, y: e.y, t: .4, T: .4, e });
+  if (e.b.boss || e.elite) {
+    G.items.push({ k: 'chest', x: e.x, y: e.y, n: e.b.boss ? 3 : 1, t: 0 });
+    for (let i = 0; i < (e.b.boss ? 14 : 5); i++) G.items.push({ k: 'coin', x: e.x + rnd(-50, 50), y: e.y + rnd(-40, 40), t: 0 });
+    gem(e.x, e.y + 10, e.b.xp * (e.elite ? 10 : 1));
+    if (e.b.boss) { G.shake = 1; G.flash = .5; G.slow = .7; Snd.play('boom'); for (const s of G.en) if (s.par === e) { s.dead = true; burst(s.x, s.y, '#6cc9b5', 8); } G.bad.length = 0; G.zones = []; }
+  } else {
+    gem(e.x, e.y, e.b.xp);
+    if (Math.random() < .022 * G.s.gold) G.items.push({ k: 'coin', x: e.x, y: e.y, t: 0 });
+    else if (Math.random() < .0022 * (1 + G.s.luck)) dropItem(e.x, e.y, true);
+  }
+}
+function dropItem(x, y, rare) {
+  const k = roll(rare ? { cake: 4, lode: 2, bomb: 1.500, ice: 1.500 } : { coin: 5, cake: 4, lode: 1.200, bomb: 1.200, ice: 1.200 });
+  if (k === 'coin') for (let i = 0; i < 3; i++) G.items.push({ k, x: x + rnd(-18, 18), y: y + rnd(-14, 14), t: 0 }); else G.items.push({ k, x, y, t: 0 });
+}
+function gem(x, y, v) {
+  if (G.gems.length > 380) { const g = pick(G.gems); if (!g.go) { g.v += v; return; } }   // 너무 많이 쌓이면 합친다
+  G.gems.push({ x: x + rnd(-8, 8), y: y + rnd(-6, 6), v, go: 0 });
+}
+function burst(x, y, col, n) { for (let i = 0; i < n && G.parts.length < 420; i++) { const a = rnd(TAU), v = rnd(30, 190); G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: rnd(.25, .65), T: .65, r: rnd(1.500, 4), col }); } }
+
+function hitPlayer(d) {
+  const p = G.p; if (p.inv > 0 || G.state !== 'play' || G.flash > 1) return;
+  d = Math.max(1, d - G.s.armor); p.hp -= d; p.inv = .55; p.hurt = .3; G.shake = Math.max(G.shake, .45); Snd.play('hurt');
+  G.txt.push({ x: p.x, y: p.y - 60, s: '-' + Math.round(d), t: .8, bad: 1 }); burst(p.x, p.y - 20, '#ff6a55', 8);
+  if (p.hp <= 0) {
+    if (G.revives > 0) { G.revives--; p.hp = G.s.hp * .6; p.inv = 3; blast(320, 120, '환생'); toast('환생', '한 번 더 일어선다'); }
+    else { p.hp = 0; G.state = 'dying'; G.dieT = 1.500; Snd.play('dead'); }
+  }
+}
+function blast(r, dmg, src) {
+  G.fx.push({ k: 'ring', x: G.p.x, y: G.p.y, r, t: .5, T: .5, col: '255,220,140' }); G.shake = .8; Snd.play('boom');
+  for (const e of G.en) if (!e.dead && e.type !== 'pot' && Math.hypot(e.x - G.p.x, e.y - G.p.y) < r) { const a = Math.atan2(e.y - G.p.y, e.x - G.p.x); hurt(e, dmg, src, Math.cos(a) * 420, Math.sin(a) * 420); }
+}
+let toast = () => {};                  // ui.js 가 채운다
+
+// ---------- 무기 ----------
+// 사거리 안에 요괴가 있으면 그쪽을, 없으면 걷던 쪽을 겨눈다
+const aim = (p, r) => { const e = nearest(1)[0]; return e && Math.hypot(e.x - p.x, e.y - p.y) < r ? Math.atan2(e.y - p.y, e.x - p.x) : Math.atan2(p.fy, p.fx); };
+const FIRE = {
+  talis(w, s, p) {
+    const ts = nearest(s.n + G.s.amt); if (!ts.length) return .2; Snd.play('talis');
+    for (let i = 0; i < s.n + G.s.amt; i++) {
+      const e = ts[i % ts.length], a = Math.atan2(e.y - p.y, e.x - p.x) + rnd(-.5, .5);
+      G.shots.push({ k: 'talis', x: p.x, y: p.y - 20, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, tg: e, r: 11, dmg: s.dmg, pc: s.pierce, t: 2.200, src: w.id, boom: w.evo, hit: new Set });
+    }
+  },
+  bean(w, s, p) {
+    Snd.play('bean'); const n = s.n + G.s.amt * 2, base = aim(p, 380);
+    for (let i = 0; i < n; i++) { const a = w.evo ? w.a + i / n * TAU : base + (i - (n - 1) / 2) * .13 + rnd(-.04, .04), v = rnd(390, 480); G.shots.push({ k: 'bean', x: p.x, y: p.y - 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 8, dmg: s.dmg, pc: s.pierce, t: .85, src: w.id, hit: new Set }); }
+    w.a += .2;
+  },
+  bolt(w, s) {
+    const c = G.en.filter(e => !e.dead && e.type !== 'pot' && onScreen(e, -10)); if (!c.length) return .2; Snd.play('bolt');
+    for (let i = 0; i < s.n + G.s.amt; i++) strike(pick(c), s, w.evo ? 3 : 0, w.id);
+  },
+  blade(w, s, p) {
+    Snd.play('blade'); const r = s.r * G.s.area, a = aim(p, r * 1.5), n = 1 + G.s.amt;
+    for (let i = 0; i < (w.evo ? 1 : n); i++) {
+      const dir = a + i * Math.PI, half = w.evo ? Math.PI : 1.15 + (i > 1 ? .4 : 0);
+      G.fx.push({ k: 'slash', a: dir, h: half, r, t: .26, T: .26, side: w.a & 1 });
+      near(p.x, p.y, r, e => { let d = Math.atan2(e.y - p.y, e.x - p.x) - dir; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < half || Math.hypot(e.x - p.x, e.y - p.y) < 34) { hurt(e, s.dmg, w.id, Math.cos(dir + d) * 210, Math.sin(dir + d) * 210); if (w.evo) p.hp = Math.min(G.s.hp, p.hp + .16); } });
+    }
+    w.a++;
+  },
+  drum(w, s) { w.q = 1 + w.evo + G.s.amt; w.qt = 0; },
+  fire(w, s, p) {
+    Snd.play('fire');
+    for (let i = 0; i < s.n + G.s.amt; i++) { const e = pick(nearest(12)), a = rnd(TAU), d = rnd(30, 120), x = e && i ? e.x : p.x + Math.cos(a) * d, y = e && i ? e.y : p.y + Math.sin(a) * d * .8; G.fires.push({ x, y, r: s.r * G.s.area, dmg: s.dmg, t: 3.400, T: 3.400, tick: 0, evo: w.evo }); }
+  },
+  fan(w, s, p) {
+    Snd.play('fan'); const n = s.n + G.s.amt, e = nearest(1)[0], b = e ? Math.atan2(e.y - p.y, e.x - p.x) : Math.atan2(p.fy, p.fx);
+    for (let i = 0; i < n; i++) { const a = b + (w.evo ? i / n * TAU : (i - (n - 1) / 2) * .5); G.shots.push({ k: 'fan', x: p.x, y: p.y - 14, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, r: s.r * G.s.area, dmg: s.dmg, pc: 999, t: 3, age: 0, src: w.id, evo: w.evo, hit: new Set, back: 0 }); }
+  }
+};
+function strike(e, s, chain, src, from) {
+  const r = s.r * G.s.area; G.fx.push({ k: 'bolt', x: e.x, y: e.y, r, t: .24, T: .24, from, seed: rnd(99) }); G.shake = Math.max(G.shake, .12);
+  near(e.x, e.y, r, q => { hurt(q, s.dmg * (from ? .55 : 1), src); });
+  if (chain) { let to; near(e.x, e.y, 190, q => { if (q !== e && q.type !== 'pot' && Math.random() < .3) { to = q; return true; } }); if (to) strike(to, s, chain - 1, src, { x: e.x, y: e.y }); }
+}
+function weapons(dt) {
+  const p = G.p;
+  for (const w of G.wep) {
+    const s = wst(w);
+    if (w.id === 'bell') {
+      const n = s.n + G.s.amt, R = s.r * G.s.area; w.a += dt * 2.900; w.pos = [];
+      for (let k = 0; k <= w.evo; k++) for (let i = 0; i < n; i++) {
+        const a = (k ? -w.a * .8 : w.a) + i / n * TAU, r = R * (k ? 1.65 : 1), x = p.x + Math.cos(a) * r, y = p.y - 12 + Math.sin(a) * r; w.pos.push([x, y, a]);
+        near(x, y, 15 * G.s.area, e => { if (e.hb <= 0) { e.hb = .42; const d = Math.atan2(e.y - p.y, e.x - p.x); hurt(e, s.dmg, w.id, Math.cos(d) * 150, Math.sin(d) * 150); } });
+      }
+      continue;
+    }
+    if (w.q > 0 && (w.qt -= dt) <= 0) { w.q--; w.qt = .22; Snd.play('drum'); G.waves.push({ x: p.x, y: p.y, r: 10, R: s.r * G.s.area, dmg: s.dmg, evo: w.evo, hit: new Set }); }
+    if ((w.t -= dt) <= 0) w.t = FIRE[w.id](w, s, p) || s.cd * G.s.cd;
+  }
+  for (const q of G.waves) {
+    q.r += dt * 520; near(q.x, q.y, Math.min(q.r, q.R), e => { if (!q.hit.has(e)) { q.hit.add(e); const a = Math.atan2(e.y - q.y, e.x - q.x); hurt(e, q.dmg, 'drum', Math.cos(a) * 330, Math.sin(a) * 330); if (q.evo && !e.b.boss && !e.par) e.stun = .7; } });
+  }
+  G.waves = G.waves.filter(q => q.r < q.R);
+  for (const s of G.shots) {
+    s.t -= dt;
+    if (s.k === 'talis') {
+      if (!s.tg || s.tg.dead || s.hit.has(s.tg)) { s.tg = null; let b = 1e9; near(s.x, s.y, 200, e => { if (e.type !== 'pot' && !s.hit.has(e)) { const d = (e.x - s.x) ** 2 + (e.y - s.y) ** 2; if (d < b) { b = d; s.tg = e; } } }); }
+      if (s.tg) { const a = Math.atan2(s.tg.y - s.y, s.tg.x - s.x), k = 1 - Math.exp(-dt * 9); s.vx += (Math.cos(a) * 440 - s.vx) * k; s.vy += (Math.sin(a) * 440 - s.vy) * k; }
+    } else if (s.k === 'fan') {
+      s.age += dt; if (s.age > .42) { if (!s.back) { s.back = 1; s.hit.clear(); } const a = Math.atan2(p.y - 14 - s.y, p.x - s.x), k = 1 - Math.exp(-dt * 5), v = 340 + s.age * 260; s.vx += (Math.cos(a) * v - s.vx) * k; s.vy += (Math.sin(a) * v - s.vy) * k; if (Math.hypot(p.x - s.x, p.y - s.y) < 26) s.t = 0; }
+      if (s.evo) near(s.x, s.y, 90, e => { if (!e.b.boss && !e.par) { e.kx += (s.x - e.x) * dt * 14; e.ky += (s.y - e.y) * dt * 14; } });
+    }
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.t > 0) near(s.x, s.y, s.r, e => {
+      if (s.hit.has(e)) return; s.hit.add(e); hurt(e, s.dmg, s.src, s.vx * .28, s.vy * .28);
+      if (s.boom) { G.fx.push({ k: 'pop', x: s.x, y: s.y, r: 46 * G.s.area, t: .22, T: .22 }); near(s.x, s.y, 46 * G.s.area, q => { if (q !== e) hurt(q, s.dmg * .5, s.src); }); }
+      if (--s.pc <= 0) { s.t = 0; return true; }
+    });
+  }
+  G.shots = G.shots.filter(s => s.t > 0);
+  for (const f of G.fires) {
+    f.t -= dt; if (f.evo) { let to; near(f.x, f.y, 150, e => { if (e.type !== 'pot') { to = e; return true; } }); if (to) { const a = Math.atan2(to.y - f.y, to.x - f.x); f.x += Math.cos(a) * 75 * dt; f.y += Math.sin(a) * 75 * dt; } }
+    if ((f.tick -= dt) <= 0) { f.tick = .3; near(f.x, f.y, f.r, e => { hurt(e, f.dmg, 'fire'); }); }
+  }
+  G.fires = G.fires.filter(f => f.t > 0);
+}
+
+// ---------- 요괴의 움직임 ----------
+const shot = (x, y, a, v, dmg) => G.bad.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg, t: 7 });
+const ringShot = (e, n, v, off = 0) => { for (let i = 0; i < n; i++) shot(e.x, e.y - 20, off + i / n * TAU, v, e.dmg * .55); };
+function zone(x, y, r, T, dmg) { G.zones.push({ x, y, r, t: T, T, dmg }); }
+
+function bossAI(e, dt, a, d) {
+  const rage = e.hp < e.max * .45 ? 1.4 : 1; e.t -= dt * rage; let v = e.v * rage;
+  if (e.dashT > 0) { e.dashT -= dt; e.vx = e.dx; e.vy = e.dy; if (Math.random() < .5) burst(e.x, e.y, '#ffb49a', 1); return; }
+  if (e.wait > 0) { e.wait -= dt; e.vx = e.vy = 0; if (e.wait <= 0 && e.then) { const f = e.then; e.then = null; f(); } return; }
+  if (e.type === 'dokkaebi' && e.t <= 0) {
+    e.t = 3.200; e.n = (e.n || 0) + 1;
+    if (e.n % 3) { const x = G.p.x + G.p.fx * 30 * G.p.moving, y = G.p.y + G.p.fy * 30 * G.p.moving; zone(x, y, 105, .95, e.dmg * 1.200); e.leap = { x0: e.x, y0: e.y, x, y, t: 0, T: .95 }; e.wait = 1.300; }
+    else { e.wait = .5; for (let i = 0; i < 7; i++) foe('wisp', e.x + Math.cos(i) * 60, e.y + Math.sin(i) * 60); ringShot(e, 12, 150); }
+  } else if (e.type === 'fox' && e.t <= 0) {
+    e.t = 2.500; e.n = (e.n || 0) + 1;
+    if (e.n % 3 === 0) { e.wait = .7; G.fx.push({ k: 'aim', x: e.x, y: e.y, a, t: .7, T: .7 }); e.then = () => { e.dashT = .7; e.dx = Math.cos(a) * 640; e.dy = Math.sin(a) * 640; }; }
+    else if (e.n % 3 === 1) { e.wait = .5; ringShot(e, 18, 165, rnd(1)); } else { e.wait = .4; for (let i = -4; i <= 4; i++) shot(e.x, e.y - 20, a + i * .17, 230, e.dmg * .55); }
+  } else if (e.type === 'reaper') {
+    e.sp = (e.sp || 0) - dt; if (e.sp <= 0 && e.t > 1.200) { e.sp = .17; e.sa = (e.sa || 0) + .37; shot(e.x, e.y - 30, e.sa, 170, e.dmg * .5); shot(e.x, e.y - 30, e.sa + Math.PI, 170, e.dmg * .5); }
+    if (e.t <= 0) { e.t = 4.500; burst(e.x, e.y - 40, '#b48cff', 24); const q = rnd(TAU); e.x = G.p.x + Math.cos(q) * 270; e.y = G.p.y + Math.sin(q) * 220; burst(e.x, e.y - 40, '#b48cff', 24); e.wait = .6; for (let i = 0; i < 5; i++) zone(G.p.x + (i ? rnd(-170, 170) : 0), G.p.y + (i ? rnd(-140, 140) : 0), 62, 1 + i * .12, e.dmg); }
+  } else if (e.type === 'imugi') {
+    // 크게 휘돌며 스쳐 지나간다
+    e.h ??= a; let da = Math.atan2(Math.sin(a - e.h), Math.cos(a - e.h)); e.h += clamp(da, -1.500 * dt, 1.500 * dt) * (d < 150 ? .15 : 1); v *= d > 420 ? 1.7 : 1.150;
+    e.vx = Math.cos(e.h) * v; e.vy = Math.sin(e.h) * v;
+    if (e.t <= 0) { e.t = 3.100; e.n = (e.n || 0) + 1; if (e.n % 2) for (let i = -5; i <= 5; i++) shot(e.x, e.y, a + i * .13, 235, e.dmg * .5); else for (let i = 0; i < 7; i++) zone(G.p.x + (i ? rnd(-230, 230) : 0), G.p.y + (i ? rnd(-170, 170) : 0), 58, 1.050 + i * .09, e.dmg * .9); }
+    return;
+  }
+  e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v;
+}
+function foes(dt) {
+  const p = G.p, ice = G.freeze > 0;
+  for (const e of G.en) {
+    if (e.dead) continue;
+    e.hit -= dt; e.hb -= dt; e.born -= dt; e.ph += dt;
+    if (e.type === 'pot') { if (Math.hypot(e.x - p.x, e.y - p.y) > VIEW.w * 1.3) e.dead = true; continue; }
+    if (e.par) { const h = e.par.hist, q = h[Math.min(h.length - 1, e.idx)]; if (q) { e.x = q[0]; e.y = q[1]; } }
+    else {
+      const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx);
+      if (Math.abs(dx) > 6) e.face = dx > 0 ? 1 : -1;
+      const held = (ice && !e.b.boss) || e.stun > 0; e.stun -= dt;
+      if (held) e.vx = e.vy = 0;
+      else if (e.b.boss) bossAI(e, dt, a, d);
+      else {
+        let v = e.v; const ai = e.b.ai;
+        if (ai === 'line') { v = e.v; e.vx = Math.cos(e.dir) * v; e.vy = Math.sin(e.dir) * v; e.face = e.vx > 0 ? 1 : -1; }
+        else {
+          if (ai === 'hop') v *= Math.max(0, Math.sin(e.ph * 6)) * 2.100;
+          else if (ai === 'dash') { e.t -= dt; if (e.t < 0 && e.t > -.45) v = 0; else if (e.t <= -.45 && e.t > -.95) { v = 330; if (!e.da) e.da = a; } else if (e.t <= -.95) { e.t = rnd(2.200, 3.500); e.da = 0; } }
+          else if (ai === 'shoot') { e.t -= dt; if (d < 230) v *= .25; if (e.t < 0 && d < 420 && G.bad.length < 90) { e.t = rnd(2.800, 4); shot(e.x, e.y - 16, a, 165, e.dmg * .8); } }
+          const aa = e.da || a; e.vx = Math.cos(aa) * v; e.vy = Math.sin(aa) * v;
+        }
+      }
+      e.x += (e.vx + e.kx) * dt; e.y += (e.vy + e.ky) * dt; const f = Math.exp(-dt * 7); e.kx *= f; e.ky *= f;
+      if (e.type === 'imugi') { (e.hist ??= []).unshift([e.x, e.y]); if (e.hist.length > 400) e.hist.pop(); }
+      if (e.leap) { const l = e.leap; l.t += dt; const k = Math.min(1, l.t / l.T); e.x = l.x0 + (l.x - l.x0) * k; e.y = l.y0 + (l.y - l.y0) * k; e.z = Math.sin(k * Math.PI) * 130; if (k >= 1) { e.leap = null; e.z = 0; G.shake = .7; Snd.play('boom'); burst(e.x, e.y, '#b7a58e', 20); } }
+      if (d > Math.max(VIEW.w, VIEW.h) * .95) { if (e.type === 'crow') e.dead = true; else if (!e.b.boss) [e.x, e.y] = edge(p.moving ? Math.atan2(p.fy, p.fx) + rnd(-1, 1) : undefined); }
+    }
+    if (e.born < 0 && !e.z && !(ice && !e.b.boss) && Math.hypot(p.x - e.x, p.y - e.y) < e.r * .8 + 11) hitPlayer(e.dmg);
+  }
+  // 서로 밀어내기
+  for (const c of grid.values()) for (let i = 0; i < c.length; i++) { const a = c[i]; if (a.par || a.type === 'pot' || a.b.ai === 'line') continue; for (let j = i + 1; j < c.length && j < i + 7; j++) { const b = c[j]; if (b.par || b.type === 'pot' || b.b.ai === 'line') continue; const dx = b.x - a.x, dy = b.y - a.y, m = (a.r + b.r) * .85, q = dx * dx + dy * dy; if (q < m * m && q > .01) { const d = Math.sqrt(q), s = (m - d) / d * .18, wa = a.b.boss || a.elite ? .05 : 1, wb = b.b.boss || b.elite ? .05 : 1; a.x -= dx * s * wa; a.y -= dy * s * wa; b.x += dx * s * wb; b.y += dy * s * wb; } } }
+  for (const b of G.bad) { b.t -= dt; if (!ice) { b.x += b.vx * dt; b.y += b.vy * dt; } if (Math.hypot(b.x - p.x, b.y - (p.y - 18)) < 17) { b.t = 0; hitPlayer(b.dmg); } }
+  G.bad = G.bad.filter(b => b.t > 0 && onScreen(b, 200));
+  for (const z of G.zones) if ((z.t -= dt) <= 0) { G.fx.push({ k: 'ring', x: z.x, y: z.y, r: z.r, t: .3, T: .3, col: '255,110,80' }); G.shake = Math.max(G.shake, .3); burst(z.x, z.y, '#ff8a62', 8); if (Math.hypot(p.x - z.x, p.y - z.y) < z.r) hitPlayer(z.dmg); }
+  G.zones = G.zones.filter(z => z.t > 0); G.en = G.en.filter(e => !e.dead);
+}
+function director(dt) {
+  const st = STAGES.findLastIndex(s => G.t >= s[0]); if (st > G.stage) { G.stage = st; if (st < 4) toast(STAGES[st][1], STAGES[st][2]); }
+  const w = WAVES[Math.min(WAVES.length - 1, G.t / 30 | 0)], late = Math.max(0, G.t - NIGHT) / 60;
+  const alive = G.en.length, want = Math.min(300, w[0] + late * 20); G.spawn += dt * (w[1] * (1 + G.t / 900) + late * 2) * (alive < want * .5 ? 2.200 : 1);
+  while (G.spawn >= 1) { G.spawn--; if (alive < want) foe(roll(w[2]), ...edge()); }
+  while (G.ev < EVENTS.length && G.t >= EVENTS[G.ev][0]) { const [, k, a] = EVENTS[G.ev++]; happen(k, a); }
+  if (G.endless) { if ((G.bossT -= dt) <= 0) { G.bossT = 75; happen('boss', pick(['dokkaebi', 'fox', 'reaper', 'imugi'])); happen('elite', 'shade'); } }
+  if ((G.potT -= dt) <= 0) { G.potT = rnd(9, 15); if (G.en.filter(e => e.type === 'pot').length < 5) foe('pot', ...edge(G.p.moving ? Math.atan2(G.p.fy, G.p.fx) + rnd(-.7, .7) : undefined), { hp: 1 }).hp = 1; }
+  if (!G.won && G.t >= NIGHT) { G.won = true; G.state = 'dawn'; G.dawnT = 0; Snd.play('crow'); for (const e of G.en) { burst(e.x, e.y - 14, '#ffd98a', 4); } G.kills += G.en.filter(e => e.type !== 'pot' && !e.par).length; G.en = []; G.bad = []; G.zones = []; G.flash = .9; }
+}
+function happen(k, a) {
+  if (k === 'boss') {
+    const e = foe(a, ...edge()); Snd.play('boss'); toast(FOES[a].n, '요괴의 우두머리가 나타났다', 1); G.shake = .6;
+    if (a === 'imugi') { e.hist = []; for (let i = 1; i <= 15; i++) { const s = foe('seg', e.x, e.y, { par: e, idx: i * 19, i }); s.r = 27 - i * .9; s.k = 1.050 - i * .038; } }
+  } else if (k === 'elite') foe(a, ...edge(), { elite: 1 });
+  else if (k === 'crows') { const b = rnd(TAU); for (let i = 0; i < 26; i++) { const [x, y] = edge(b + rnd(-.4, .4)); foe('crow', x + rnd(-80, 80), y + rnd(-80, 80), { dir: Math.atan2(G.p.y - y, G.p.x - x) + rnd(-.18, .18) }); } }
+  else if (k === 'ring') { const R = Math.min(400, Math.hypot(VIEW.w, VIEW.h) * .42), n = 30; for (let i = 0; i < n; i++) foe(a, G.p.x + Math.cos(i / n * TAU) * R, G.p.y + Math.sin(i / n * TAU) * R, { born: .8 }); }
+}
+
+// ---------- 줍기와 성장 ----------
+function pickups(dt) {
+  const p = G.p, R = 62 * G.s.mag;
+  for (const g of G.gems) {
+    const dx = p.x - g.x, dy = p.y - 14 - g.y, d = Math.hypot(dx, dy); if (d < R) g.go ||= 60;
+    if (g.go) { g.go += dt * 1300; g.x += dx / d * Math.min(d, g.go * dt); g.y += dy / d * Math.min(d, g.go * dt); if (d < 22) { g.v2 = 1; G.xp += g.v * G.s.xp; Snd.play('gem'); } }
+  }
+  G.gems = G.gems.filter(g => !g.v2);
+  while (G.xp >= G.need) { G.xp -= G.need; G.lv++; G.need = Math.round(4 + G.lv * 3.4 + Math.max(0, G.lv - 9) ** 1.7 * 1.25); G.pend++; }
+  for (const it of G.items) {
+    it.t += dt; const dx = p.x - it.x, dy = p.y - it.y, d = Math.hypot(dx, dy) || 1;
+    if (it.k === 'coin' && (it.go || d < R)) { it.go = (it.go || 60) + dt * 1200; it.x += dx / d * Math.min(d, it.go * dt); it.y += dy / d * Math.min(d, it.go * dt); }
+    if (d < (it.k === 'chest' ? 40 : 30)) {
+      it.got = 1;
+      switch (it.k) {
+        case 'coin': G.coins += G.s.gold; Snd.play('coin'); break;
+        case 'cake': p.hp = Math.min(G.s.hp, p.hp + 40); G.txt.push({ x: p.x, y: p.y - 60, s: '+40', t: .9, heal: 1 }); Snd.play('item'); break;
+        case 'lode': for (const g of G.gems) g.go ||= 200; Snd.play('item'); break;
+        case 'bomb': G.flash = .6; blast(Math.hypot(VIEW.w, VIEW.h) * .55, 90 + G.t * .8, 'bomb'); break;
+        case 'ice': G.freeze = 5; Snd.play('item'); break;
+        case 'chest': G.chests.push(it.n); break;
+      }
+      if (ITEMS[it.k] && it.k !== 'cake') G.txt.push({ x: p.x, y: p.y - 66, s: ITEMS[it.k][0], t: 1, name: 1 });
+    }
+  }
+  G.items = G.items.filter(i => !i.got && (i.t < 90 || i.k === 'chest'));
+}
+const maxed = w => w.lv >= LV;
+const canEvo = w => !w.evo && maxed(w) && G.pas[WEAPONS[w.id].p];
+function pool() {
+  const o = [];
+  for (const w of G.wep) if (!maxed(w)) o.push({ k: 'w', id: w.id, up: w.lv, wt: 1.350 });
+  if (G.wep.length < 5) for (const id in WEAPONS) if (!G.wep.some(w => w.id === id)) o.push({ k: 'w', id, up: 0, wt: G.wep.length < 3 ? 1.300 : .8 });
+  const np = Object.keys(G.pas).length;
+  for (const id in PASSIVES) { const l = G.pas[id] || 0; if (l ? l < 5 : np < 5) o.push({ k: 'p', id, up: l, wt: G.wep.some(w => WEAPONS[w.id].p === id) && !l ? 1.500 : .85 }); }
+  return o;
+}
+function choices(n = Math.random() < .12 + G.s.luck * .5 ? 4 : 3) {
+  const o = pool(), r = [];
+  while (r.length < n && o.length) { let s = o.reduce((a, b) => a + b.wt, 0) * Math.random(), i = 0; while (i < o.length - 1 && (s -= o[i].wt) > 0) i++; r.push(...o.splice(i, 1)); }
+  if (!r.length) r.push({ k: 'x', id: 'cake', up: 0 }, { k: 'x', id: 'coin', up: 0 });
+  return r;
+}
+function take(c) {
+  if (c.k === 'w') { const w = G.wep.find(w => w.id === c.id); w ? w.lv++ : addWeapon(c.id); }
+  else if (c.k === 'p') { G.pas[c.id] = (G.pas[c.id] || 0) + 1; calc(); }
+  else if (c.id === 'cake') G.p.hp = Math.min(G.s.hp, G.p.hp + 40); else G.coins += 25;
+}
+function openChest(n) {               // 각성할 수 있으면 각성이 먼저
+  const got = [];
+  for (let i = 0; i < n; i++) {
+    const w = G.wep.find(canEvo); if (w) { w.evo = 1; got.push({ k: 'e', id: w.id }); continue; }
+    const o = pool().filter(c => c.up); const c = o.length ? pick(o) : { k: 'x', id: 'coin', up: 0 }; take(c); got.push(c);
+  }
+  return got;
+}
+
+function update(dt) {
+  G.time += dt; if (G.slow > 0) { G.slow -= dt; dt *= .35; }
+  const p = G.p; G.shake = Math.max(0, G.shake - dt * 2.200); G.flash = Math.max(0, G.flash - dt * 1.500);
+  for (const k of ['fx', 'parts', 'txt']) { for (const o of G[k]) o.t -= dt; G[k] = G[k].filter(o => o.t > 0); }
+  for (const q of G.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 160 * dt; q.vx *= .97; }
+  for (const q of G.txt) q.y -= dt * 42;
+  if (G.state === 'dying') { if ((G.dieT -= dt) <= 0) G.state = 'over'; return; }
+  if (G.state === 'dawn') { G.dawnT += dt; for (const g of G.gems) g.go ||= 200; pickups(dt); if (G.dawnT > 3.200) G.state = 'win'; return; }
+  if (G.state !== 'play') return;
+  G.t += dt; G.freeze -= dt; p.inv -= dt; p.hurt -= dt; p.hp = Math.min(G.s.hp, p.hp + G.s.regen * dt);
+  const m = Math.hypot(input.x, input.y); p.moving = m > .15;
+  if (p.moving) { const k = Math.min(1, m) / m, v = 142 * G.s.move; p.x += input.x * k * v * dt; p.y += input.y * k * v * dt; p.fx = input.x / m; p.fy = input.y / m; if (Math.abs(p.fx) > .15) p.face = p.fx > 0 ? 1 : -1; p.walk += dt * 11 * G.s.move; }
+  regrid(); weapons(dt); foes(dt); pickups(dt); if (G.state === 'play') director(dt);
+  Snd.heat = clamp(G.t / NIGHT, 0, 1);
+}
