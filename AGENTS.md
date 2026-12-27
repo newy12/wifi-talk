@@ -9,3 +9,4 @@
 - iOS 앱은 `ios/` 에 있다. `public/` 을 고친 뒤 `npm run ios:sync` 로 앱에 복사한다. 앱에서만 하는 일(저장 이중 보관, 진동)은 `public/app.js`
 - 앱(Capacitor) 안에서는 `IN_APP` 이 true 이고 후원 계좌를 숨긴다. 저장하는 정보가 바뀌면 `public/privacy.html` 도 고친다
 - 글꼴은 `public/fonts/` 에 나눠 담았다. 게임 문구에 쓰인 글자는 작은 파일에, 나머지 한글은 `-rest` 파일에 있어 새 글자를 써도 깨지지 않는다
+- 안드로이드 앱은 `android/` 에 있다. `npm run android:apk` 는 시험용(.dev), `npm run android:bundle` 은 스토어용이다. 뒤로 가기, 전체 화면, 시작 그림은 `MainActivity.java`, 게임 쪽 처리는 `public/app.js` 의 `onBack`. 업로드 키는 저장소 밖에 둔다

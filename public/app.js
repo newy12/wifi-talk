@@ -24,4 +24,12 @@ if (IN_APP) {
   // 앱에서는 누르지 않아도 첫 화면부터 음악을 튼다. 전화 등으로 소리가 끊기면 다음에 누를 때 되살린다
   addEventListener('load', () => Snd.init());
   addEventListener('pointerdown', () => { if (Snd.ctx?.state !== 'running') Snd.init(); }, true);
+  // 안드로이드의 뒤로 가기 단추. 첫 화면에서만 false 를 돌려주어 앱을 나간다 (MainActivity.java 가 부른다)
+  window.onBack = () => {
+    if (G.state === 'play') pause();
+    else if (G.state === 'pause') $('#b-go') ? resume() : pause();
+    else if (live()) return true;
+    else { const b = $('#b-back') || (G.state === 'end' && $('#b-home')); if (!b) return false; b.click(); }
+    return true;
+  };
 }

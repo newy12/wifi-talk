@@ -36,8 +36,9 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-# generated native folders (ios 는 아이콘과 설정을 직접 고치므로 올린다)
-/android
+# 안드로이드 업로드 키 (ios, android 폴더는 아이콘과 설정을 직접 고치므로 올린다)
+*.keystore
+keystore.properties
 
 # Cloudflare
 .wrangler/
