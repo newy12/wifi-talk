@@ -445,9 +445,9 @@ function treasure(dt) {
 // 맵마다 다른 지형 효과
 function terrain(dt, m) {
   const p = G.p, o = M();
-  if (o.slip) { const v = 146 * G.s.move, k = 1 - Math.exp(-dt * (p.moving ? 5.500 : 2.800)), u = p.moving ? Math.min(1, m) / m : 0; p.vx += (input.x * u * v - p.vx) * k; p.vy += (input.y * u * v - p.vy) * k; p.x += p.vx * dt; p.y += p.vy * dt; }
+  if (o.slip) { const v = 146 * G.s.move, k = 1 - Math.exp(-dt * (p.moving ? 5.500 : o.slip)), u = p.moving ? Math.min(1, m) / m : 0; p.vx += (input.x * u * v - p.vx) * k; p.vy += (input.y * u * v - p.vy) * k; p.x += p.vx * dt; p.y += p.vy * dt; }
   if (o.wind) {
-    if (G.wind > 0) { G.wind -= dt; const f = Math.min(1, G.wind, 7 - G.wind) * 58; p.x += Math.cos(G.windA) * f * dt; p.y += Math.sin(G.windA) * f * dt; for (const e of G.en) if (!e.b.boss && !e.par && e.type !== 'pot') { e.x += Math.cos(G.windA) * f * .6 * dt; e.y += Math.sin(G.windA) * f * .6 * dt; } }
+    if (G.wind > 0) { G.wind -= dt; const f = Math.min(1, G.wind, 7 - G.wind) * o.wind; p.x += Math.cos(G.windA) * f * dt; p.y += Math.sin(G.windA) * f * dt; for (const e of G.en) if (!e.b.boss && !e.par && e.type !== 'pot') { e.x += Math.cos(G.windA) * f * .6 * dt; e.y += Math.sin(G.windA) * f * .6 * dt; } }
     else if ((G.envT -= dt) <= 0) { G.envT = rnd(24, 34); G.wind = 7; G.windA = pick([0, Math.PI]) + rnd(-.5, .5); G.txt.push({ x: p.x, y: p.y - 78, s: '눈보라!', t: 1.400, name: 1 }); Snd.play('fan'); }
   }
   if (o.erupt && (G.envT -= dt) <= 0) {
