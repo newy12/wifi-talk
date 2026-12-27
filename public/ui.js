@@ -22,7 +22,7 @@ function tavern() {
 }
 
 // ---------- 첫 화면 ----------
-let stats = null;
+let stats = null, buying = '';
 const owned = k => !CHARS[k].cost || save.chars.includes(k);
 const statLine = () => stats ? `오늘 ${num(stats.today_players)}명이 플레이했어요 · 누적 ${num(stats.total_plays)}판` : '';
 function home(err = '') {
@@ -41,8 +41,8 @@ function home(err = '') {
   const keep = () => { save.name = $('#nick').value; store(); };
   $('#nick').addEventListener('input', keep);
   on('.char', b => {
-    keep(); const k = b.dataset.c;
-    if (!owned(k)) { if (save.coins < CHARS[k].cost) return home(`${CHARS[k].n}: 엽전이 ${num(CHARS[k].cost - save.coins)}개 모자라요`); save.coins -= CHARS[k].cost; save.chars.push(k); Snd.play('chest'); }
+    keep(); const k = b.dataset.c, ask = buying === k; buying = '';
+    if (!owned(k)) { if (save.coins < CHARS[k].cost) return home(`${CHARS[k].n}: 엽전이 ${num(CHARS[k].cost - save.coins)}개 모자라요`); if (!ask) { buying = k; return home(`${CHARS[k].n} · ${CHARS[k].job}. 한 번 더 누르면 엽전 ${num(CHARS[k].cost)}개로 데려와요`); } save.coins -= CHARS[k].cost; save.chars.push(k); Snd.play('chest'); }
     save.sel = k; store(); home();
   });
   on('#b-rank', () => rank('all')); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
@@ -61,7 +61,7 @@ function maps() {
 function begin() {
   if (!CHARS[save.sel] || !owned(save.sel)) save.sel = 'mudang';
   if (badName()) return; const name = nick(); if (!MAPS[save.map]) save.map = 'field';
-  save.name = name; store(); document.activeElement?.blur(); Snd.init(); Snd.step = 0;
+  save.name = name; delete save.pend; store(); document.activeElement?.blur(); Snd.init(); Snd.step = 0;
   const run = Net.start(name, save.sel, save.map); const mine = G.runNo = (G.runNo || 0) + 1;
   run.then(d => { if (G.runNo !== mine) return; if (!d?.name) return; G.name = d.name; if (d.name !== name && G.state === 'play') toast(esc(d.name), '같은 이름이 있어 번호를 붙였어요'); }, () => {});
   run.catch(e => { if (/BANNED_NAME|BAD_NAME/.test(e.message) && G.runNo === mine && G.t < 15) home('쓸 수 없는 이름이에요. 다른 이름을 적어 주세요'); });
@@ -78,9 +78,10 @@ async function rank(scope, map = '') {
   try {
     const d = await Net.board(scope, map || null); if (no !== rankNo) return; stats = d.stats;
     ov.querySelector('.sum').innerHTML = `오늘 ${num(stats.today_players)}명이 ${num(stats.today_plays)}판<br>누적 ${num(stats.total_players)}명이 ${num(stats.total_plays)}판 플레이${d.me ? ` · 내 순위 ${num(d.me)}위` : ''}`;
-    ov.querySelector('.rank').innerHTML = d.rows.map((r, i) => `<li class="${r.me && scope !== 'mine' ? 'me' : ''}"><span class="n ${scope !== 'mine' && i < 3 ? 'top' : ''}">${i + 1}</span><div>${scope !== 'mine' && save.hide?.includes(r.name) ? '가린 이름' : esc(r.name)}${scope === 'mine' || r.me || save.hide?.includes(r.name) ? '' : `<button class="rep" data-r="${i}" aria-label="${esc(r.name)} 이름 신고">신고</button>`}<small>${!map && MAPS[r.map] ? MAPS[r.map].s + ' · ' : ''}${CHARS[r.ch]?.job || ''} · 레벨 ${+r.level}${(r.weapons || []).map(w => ICON[w] ? img(w) : '').join('')}</small></div><div class="t">${mmss(+r.seconds)}<small>${scope === 'mine' ? esc(new Date(r.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })) + ' · ' : ''}${num(+r.kills)}마리</small></div></li>`).join('') || `<li class="none">${scope === 'mine' ? '아직 남긴 기록이 없어요' : '아직 기록이 없어요. 첫 번째로 이름을 올려 보세요'}</li>`;
+    ov.querySelector('.rank').innerHTML = d.rows.map((r, i) => `<li class="${r.me && scope !== 'mine' ? 'me' : ''}"><span class="n ${scope !== 'mine' && i < 3 ? 'top' : ''}">${i + 1}</span><div>${scope !== 'mine' && save.hide?.includes(r.name) ? '가린 이름' : esc(r.name)}${scope === 'mine' || r.me ? '' : save.hide?.includes(r.name) ? `<button class="rep" data-r="${i}" data-undo="1">다시 보기</button>` : `<button class="rep" data-r="${i}" aria-label="${esc(r.name)} 이름 신고">신고</button>`}<small>${!map && MAPS[r.map] ? MAPS[r.map].s + ' · ' : ''}${CHARS[r.ch]?.job || ''} · 레벨 ${+r.level}${(r.weapons || []).map(w => ICON[w] ? img(w) : '').join('')}</small></div><div class="t">${mmss(+r.seconds)}<small>${scope === 'mine' ? esc(new Date(r.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })) + ' · ' : ''}${num(+r.kills)}마리</small></div></li>`).join('') || `<li class="none">${scope === 'mine' ? '아직 남긴 기록이 없어요' : '아직 기록이 없어요. 첫 번째로 이름을 올려 보세요'}</li>`;
     // 두 번 눌러야 신고된다. 신고한 이름은 이 기기에서 바로 가린다
     on('.rep', b => {
+      if (b.dataset.undo) { const name = d.rows[b.dataset.r].name; save.hide = save.hide.filter(n => n !== name); store(); Net.unreport(name).catch(() => {}); rank(scope, map); return; }
       if (!b.classList.contains('ask')) { b.classList.add('ask'); b.textContent = '이름을 신고할까요?'; return; }
       const name = d.rows[b.dataset.r].name; b.disabled = true;
       Net.report(name).then(() => { save.hide = [...(save.hide || []), name].slice(-200); store(); if (no === rankNo) rank(scope, map); }, () => { b.disabled = false; b.classList.remove('ask'); b.textContent = '신고하지 못했어요'; });
@@ -96,7 +97,7 @@ function shop() {
 function settings(ret) {
   const o = save.opt, b = (k, n) => `<button class="btn ${o[k] ? 'on' : ''}" data-o="${k}" aria-pressed="${o[k]}">${n} ${o[k] ? '켬' : '끔'}</button>`;
   show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}</div>
-  <dl class="how"><dt>이동</dt><dd>WASD, 방향키, 또는 화면을 끌기</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>스페이스 키나 오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>기록</dt><dd>도중에 닫아도 그때까지의 기록이 남는다. 이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
+  <dl class="how"><dt>이동</dt><dd>${IN_APP ? '화면을 누른 채 끌기' : 'WASD, 방향키, 또는 화면을 끌기'}</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>${IN_APP ? '' : '스페이스 키나 '}오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>기록</dt><dd>도중에 닫아도 그때까지의 기록이 남는다. 이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
   <div class="row foot"><button class="btn" id="b-back">돌아가기</button></div><p class="fine"><a href="${SITE}/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><button id="b-forget">순위표에서 내 기록 지우기</button><span>버전 ${esc(String(APP_VERSION).slice(0, 7))}</span></p></section>`);
   on('#b-forget', b => {
     if (!b.classList.contains('ask')) { b.classList.add('ask'); b.textContent = '되돌릴 수 없어요. 한 번 더 누르면 지워요'; return; }
@@ -141,12 +142,22 @@ function pause() {
 const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || ['bomb', 'skill', 'mirror', 'treasure'].includes(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k === 'skill' ? 'sk_' + G.ch : k === 'treasure' ? 't_' + G.ch : k)}<span>${k === 'bomb' ? '신기전' : k === 'skill' ? SKILLS[G.ch].n : k === 'mirror' ? '구리거울' : k === 'treasure' ? PASSIVES['t_' + G.ch].n : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
 
 const result = () => ({ sec: Math.floor(G.t), kills: G.kills, lv: G.lv, weps: G.wep.map(w => w.id) });
+const earn = win => Math.round(G.coins + G.t / 10 + G.kills / 40) + (win ? 150 : 0);
+// 판 도중의 엽전과 기록을 기기에도 적어 둔다. 앱이 꺼지면 다음에 켤 때 챙긴다
+const live = () => ['play', 'pause', 'level', 'chest', 'dying', 'dawn', 'choose'].includes(G.state);
+function stash() { save.pend = { coins: earn(false), map: G.map, run: Net.run, r: result() }; store(); }
+function claim() {
+  const p = save.pend; if (!p) return 0; delete save.pend;
+  save.coins += p.coins; (save.mb ??= {})[p.map] = Math.max(save.mb[p.map] || 0, p.r.sec); save.best = Math.max(save.best, p.r.sec); save.kills += p.r.kills;
+  if (p.run && p.r.sec >= 5) Net.queue(p.run, p.r, true); store(); return p.coins;
+}
+setInterval(() => { if (live()) stash(); }, 10000);
 // 판 도중에 창을 닫거나 다른 앱으로 넘어가면 그때까지의 기록을 남긴다
-const keep = () => { if (['play', 'pause', 'level', 'chest', 'dying', 'dawn', 'choose'].includes(G.state)) Net.progress(result()); };
+const keep = () => { if (live()) { Net.progress(result()); stash(); } };
 addEventListener('pagehide', keep);
 function finish(win) {                // 판이 끝났을 때
-  const r = result(), coins = Math.round(G.coins + G.t / 10 + G.kills / 40) + (win ? 150 : 0), best = r.sec > (save.mb?.[G.map] || 0);
-  save.coins += coins; (save.mb ??= {})[G.map] = Math.max(save.mb[G.map] || 0, r.sec); save.best = Math.max(save.best, r.sec); save.kills += r.kills; if (G.won) save.wins++; store(); G.state = 'end'; $('#hud').hidden = true;
+  const r = result(), coins = earn(win), best = r.sec > (save.mb?.[G.map] || 0);
+  delete save.pend; save.coins += coins; (save.mb ??= {})[G.map] = Math.max(save.mb[G.map] || 0, r.sec); save.best = Math.max(save.best, r.sec); save.kills += r.kills; if (G.won) save.wins++; store(); G.state = 'end'; $('#hud').hidden = true;
   let msg = '기록을 남기는 중이에요', no = 0;
   const draw = () => {
     back = draw; show(`<section class="sheet"><h2>${G.won ? '날이 밝았다' : '밤에 스러지다'}</h2><p>${esc(G.name || '')} · ${M().n}${best ? ' · 내 최고 기록' : ''}</p>
@@ -155,7 +166,14 @@ function finish(win) {                // 판이 끝났을 때
     on('#b-again', () => { back = null; begin(); }); on('#b-maps', () => { back = null; maps(); }); on('#b-rank', () => rank('all', G.map)); on('#b-home', () => { back = null; home(); });
   };
   const put = m => { msg = m; const e = $('#saved'); if (e && G.state === 'end') e.textContent = m; };
-  const send = () => Net.finish(r).then(d => put(`${M().n} 오늘 ${num(d.today)}위, 전체 ${num(d.all)}위에 올랐어요`)).catch(() => { if (++no < 3) setTimeout(send, 2500 * no); else put('인터넷 연결 문제로 이번 기록은 순위표에 올리지 못했어요'); });
+  const starting = Net.starting; let run = null;
+  const send = () => starting.then(d => { run = d.run; Net.queue(run, r); return Net.finish(run, r); })
+    .then(d => { Net.unqueue(run); put(`${M().n} 오늘 ${num(d.today)}위, 전체 ${num(d.all)}위에 올랐어요`); })
+    .catch(e => {
+      if (run && e.refused) { Net.unqueue(run); put('이번 기록은 순위표에 올리지 못했어요'); }
+      else if (run && ++no < 3) setTimeout(send, 2500 * no);
+      else put(run ? '인터넷이 이어지면 기록을 자동으로 올릴게요' : '인터넷 없이 시작한 판이라 순위표에는 오르지 않아요');
+    });
   draw(); send();
 }
 function dawn() {
@@ -218,5 +236,7 @@ slow = slow * .98 + (dt > .024 ? .02 : 0); avg = avg * .97 + dt * .03; tuneQuali
   render(dt); if (G.state !== 'title' && !$('#hud').hidden) hud();
 }
 makeArt(); resize(); Snd.set(save.opt.snd, save.opt.mus); home(); requestAnimationFrame(frame);
+{ const n = claim(); if (n) toast(`엽전 ${num(n)}개`, '지난 판에서 번 것을 챙겼어요'); }
+Net.flush(); addEventListener('online', () => Net.flush());
 document.fonts?.load('400 72px "East Sea Dokdo"', '첫닭').catch(() => {});
 Net.stats().then(d => { stats = d; const e = $('.stat'); if (e) e.textContent = statLine(); }).catch(() => {});
