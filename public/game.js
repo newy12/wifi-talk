@@ -8,13 +8,14 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const LV = 6;                            // 무기 최고 단계 (장신구는 5)
 
 let save = { coins: 0, up: {}, chars: ['mudang'], sel: 'mudang', best: 0, kills: 0, wins: 0, opt: { snd: true, mus: true, shake: true } };
-try { const s = JSON.parse(localStorage.getItem('firstrooster.v1')); if (s) save = { ...save, ...s, opt: { ...save.opt, ...s.opt } }; if (!save.mb) save.mb = save.best ? { field: save.best } : {}; } catch {}
+try { const s = JSON.parse(localStorage.getItem('firstrooster.v1')); if (s) save = { ...save, ...s, opt: { ...save.opt, ...s.opt } }; if (!save.mb) save.mb = save.best ? { field: save.best } : {};
+  if (s && !save.free4) { if (save.chars.includes('seonbi')) save.coins += 300; } save.free4 = 1; /* 무료가 된 유생을 샀던 사람에게 엽전을 돌려준다 */ } catch {}
 const store = () => { try { localStorage.setItem('firstrooster.v1', JSON.stringify(save)); } catch {} };
 
 const M = () => MAPS[G.map] || MAPS.field;
 function newRun(ch = save.sel, map = save.map || 'field') {
   Object.assign(G, {
-    state: 'play', t: 0, ch, map: MAPS[map] ? map : 'field', bossN: 0, envT: 6, wind: 0, windA: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], lobs: [],
+    state: 'play', t: 0, ch, map: MAPS[map] ? map : 'field', bossN: 0, rain: null, trT: 2, trN: 0, trG: 0, envT: 6, wind: 0, windA: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], lobs: [],
     lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, pend: 0, chests: [], ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
     p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0, cast: 0, sk: 0, ward: 0, zeal: 0, dash: 0, vx: 0, vy: 0 }
   });
@@ -22,7 +23,7 @@ function newRun(ch = save.sel, map = save.map || 'field') {
   G.rerolls = 1 + G.s.reroll; G.revives = G.s.revive;
 }
 function calc() {
-  const s = { dmg: 1, hp: 100, move: 1, cd: 0, area: 1, luck: 0, gold: 1, xp: 1, mag: 1, armor: 0, regen: 0, reroll: 0, revive: 0, amt: 0, crit: 0, mirror: 0, rage: 0, skill: 0 };
+  const s = { dmg: 1, hp: 100, move: 1, cd: 0, area: 1, luck: 0, gold: 1, xp: 1, mag: 1, armor: 0, regen: 0, reroll: 0, revive: 0, amt: 0, crit: 0, mirror: 0, rage: 0, skill: 0, ink: 0, brew: 0, critd: 0 };
   const add = (o, n = 1) => { for (const k in o) s[k] += o[k] * n; };
   add(CHARS[G.ch].s);
   for (const k in G.pas) add(PASSIVES[k].s, G.pas[k]);
@@ -71,7 +72,9 @@ function nearest(n, x = G.p.x, y = G.p.y) {
 function hurt(e, dmg, src, kx = 0, ky = 0) {
   if (e.dead) return;
   const h = e.par || e; if (h.dead) return;
-  dmg *= G.s.dmg * rnd(.9, 1.1) * (1 + G.s.rage * (1 - G.p.hp / G.s.hp)); const crit = Math.random() < .05 + G.s.luck * .15 + G.s.crit; if (crit) dmg *= 2;
+  if (G.s.ink) { if (e.slow > 0) dmg *= 1 + G.s.ink * .12; if (Math.random() < G.s.ink * .07) e.slow = Math.max(e.slow || 0, 2.5); }
+  if (G.s.brew && G.p.hp > G.s.hp * .8) dmg *= 1 + G.s.brew * .07;
+  dmg *= G.s.dmg * rnd(.9, 1.1) * (1 + G.s.rage * (1 - G.p.hp / G.s.hp)); const crit = Math.random() < .05 + G.s.luck * .15 + G.s.crit; if (crit) dmg *= 2 + G.s.critd;
   G.by[src] = (G.by[src] || 0) + Math.min(dmg, Math.max(0, h.hp));
   h.hp -= dmg; e.hit = h.hit = .09;
   const w = h.b.heavy ?? 1, kk = h.elite ? .3 : w; h.kx += kx * kk; h.ky += ky * kk;
@@ -81,7 +84,7 @@ function hurt(e, dmg, src, kx = 0, ky = 0) {
 function die(e) {
   e.dead = true;
   if (e.type === 'pot') { burst(e.x, e.y - 10, '#b8734a', 10); dropItem(e.x, e.y); Snd.play('kill'); return; }
-  G.kills++; Snd.play('kill');
+  G.kills++; G.trN++; Snd.play('kill');
   burst(e.x, e.y - e.r, { wisp: '#8ff0ee', egg: '#f5ecdc', gangsi: '#a9c79a', water: '#6cc9b5', shade: '#8f74c9' }[e.type] || '#cdbfe6', e.b.boss ? 60 : e.elite ? 24 : 6);
   G.fx.push({ k: 'soul', x: e.x, y: e.y, t: .4, T: .4, e });
   if (e.b.boss || e.elite) {
@@ -132,6 +135,13 @@ function skill() {
   } else if (G.ch === 'seonbi') {
     Snd.play('drum'); Snd.play('blade'); G.fx.push({ k: 'inkwave', x: p.x, y: p.y, r: 430, t: .7, T: .7 }); G.bad.length = 0;
     all(430, (e, a) => { hurt(e, 55 * k, 'skill', Math.cos(a) * 620, Math.sin(a) * 620); e.slow = 5; });
+  } else if (G.ch === 'hunter') {
+    Snd.play('fan'); const c = nearest(60); G.rain = []; for (let i = 0; i < 18; i++) { const e = c.length ? c[i % c.length] : null; G.rain.push({ e, x: e ? e.x : p.x + rnd(-300, 300), y: e ? e.y : p.y + rnd(-200, 200), t: .25 + i * .06, dmg: 62 * k }); }
+  } else if (G.ch === 'herb') {
+    Snd.play('fire'); p.hp = Math.min(G.s.hp, p.hp + 30); G.txt.push({ x: p.x, y: p.y - 60, s: '+30', t: .9, heal: 1 }); G.fires.push({ x: p.x, y: p.y, r: 185, dmg: 9 * k, t: 6, T: 6, tick: 0, herb: 1 });
+  } else if (G.ch === 'duri') {
+    Snd.play('boom'); G.shake = 1; G.fx.push({ k: 'slam', x: p.x, y: p.y, r: 235, t: .55, T: .55 }); burst(p.x, p.y, '#e8c08a', 26);
+    all(235, (e, a) => { hurt(e, 95 * k, 'skill', Math.cos(a) * 760, Math.sin(a) * 760); if (!e.b.boss && !e.par) e.stun = .8; }); for (let i = 0; i < 4; i++) G.items.push({ k: 'coin', x: p.x + rnd(-70, 70), y: p.y + rnd(-60, 60), t: 0 });
   } else { Snd.play('blade'); Snd.play('fan'); p.dash = .24; p.inv = Math.max(p.inv, .5); p.dhit = new Set; p.dx = p.fx; p.dy = p.fy; G.fx.push({ k: 'dash', x: p.x, y: p.y, a: Math.atan2(p.fy, p.fx), r: 270, t: .45, T: .45 }); }
   return true;
 }
@@ -251,9 +261,11 @@ function weapons(dt) {
   G.shots = G.shots.filter(s => s.t > 0);
   for (const f of G.fires) {
     f.t -= dt; if (f.evo) { let to; near(f.x, f.y, 150, e => { if (e.type !== 'pot') { to = e; return true; } }); if (to) { const a = Math.atan2(to.y - f.y, to.x - f.x); f.x += Math.cos(a) * 75 * dt; f.y += Math.sin(a) * 75 * dt; } }
-    if ((f.tick -= dt) <= 0) { f.tick = .3; near(f.x, f.y, f.r, e => { hurt(e, f.dmg, f.salt ? 'salt' : 'fire'); if (f.salt) e.slow = Math.max(e.slow || 0, .8); }); }
+    if (f.herb && Math.hypot(p.x - f.x, p.y - f.y) < f.r) p.hp = Math.min(G.s.hp, p.hp + dt * 3);
+    if ((f.tick -= dt) <= 0) { f.tick = .3; near(f.x, f.y, f.r, e => { hurt(e, f.dmg, f.herb ? 'skill' : f.salt ? 'salt' : 'fire'); if (f.salt || f.herb) e.slow = Math.max(e.slow || 0, .8); }); }
   }
   G.fires = G.fires.filter(f => f.t > 0);
+  if (G.rain) { for (const a of G.rain) if ((a.t -= dt) <= 0) { if (a.e && !a.e.dead) { a.x = a.e.x; a.y = a.e.y; } G.fx.push({ k: 'arrowhit', x: a.x, y: a.y, r: 48, t: .3, T: .3 }); Snd.play('talis'); near(a.x, a.y, 48, e => { hurt(e, a.dmg, 'skill'); }); } G.rain = G.rain.filter(a => a.t > 0); }
 }
 
 // ---------- 요괴의 움직임 ----------
@@ -356,7 +368,7 @@ function pickups(dt) {
   const p = G.p, R = 62 * G.s.mag;
   for (const g of G.gems) {
     const dx = p.x - g.x, dy = p.y - 14 - g.y, d = Math.hypot(dx, dy); if (d < R) g.go ||= 60;
-    if (g.go) { g.go += dt * 1300; g.x += dx / d * Math.min(d, g.go * dt); g.y += dy / d * Math.min(d, g.go * dt); if (d < 22) { g.v2 = 1; G.xp += g.v * G.s.xp; Snd.play('gem'); } }
+    if (g.go) { g.go += dt * 1300; g.x += dx / d * Math.min(d, g.go * dt); g.y += dy / d * Math.min(d, g.go * dt); if (d < 22) { g.v2 = 1; G.xp += g.v * G.s.xp; if (G.s.brew && ++G.trG >= 12) { G.trG = 0; p.hp = Math.min(G.s.hp, p.hp + G.s.brew); } Snd.play('gem'); } }
   }
   G.gems = G.gems.filter(g => !g.v2);
   while (G.xp >= G.need) { G.xp -= G.need; G.lv++; G.need = Math.round(4 + G.lv * 3.4 + Math.max(0, G.lv - 9) ** 1.7 * 1.25); G.pend++; }
@@ -387,8 +399,8 @@ function pool() {
   const o = [];
   for (const w of G.wep) if (!maxed(w)) o.push({ k: 'w', id: w.id, up: w.lv, wt: 1.700 });
   if (G.wep.length < 5) for (const id in WEAPONS) if (!G.wep.some(w => w.id === id)) o.push({ k: 'w', id, up: 0, wt: G.wep.length < 3 ? 1.300 : .8 });
-  const np = Object.keys(G.pas).length;
-  for (const id in PASSIVES) { const l = G.pas[id] || 0; if (l ? l < 5 : np < 5) o.push({ k: 'p', id, up: l, wt: G.wep.some(w => WEAPONS[w.id].p === id) && !l ? 3 : .75 }); }
+  const np = Object.keys(G.pas).filter(k => !PASSIVES[k].ch).length;
+  for (const id in PASSIVES) { const l = G.pas[id] || 0, own = PASSIVES[id].ch; if (own && own !== G.ch) continue; if (own ? l < 5 : l ? l < 5 : np < 5) o.push({ k: 'p', id, up: l, wt: G.wep.some(w => WEAPONS[w.id].p === id) && !l ? 3 : own ? (l ? 1.5 : 3) : .75 }); }
   return o;
 }
 function choices(n = Math.random() < .12 + G.s.luck * .5 ? 4 : 3) {
@@ -411,6 +423,20 @@ function openChest(n) {               // 각성할 수 있으면 각성이 먼�
   return got;
 }
 
+// 전용 보물 가운데 스스로 움직이는 것
+function treasure(dt) {
+  const p = G.p, k = 1 + G.t / 200, a = G.pas.t_mudang, b = G.pas.t_hunter, c = G.pas.t_duri;
+  if (a && G.trN >= 25) {
+    G.trN = 0; const r = 130 + a * 14; Snd.play('bell'); G.fx.push({ k: 'gut', x: p.x, y: p.y, r, t: .7, T: .7 });
+    near(p.x, p.y, r, e => { hurt(e, (14 + a * 10) * k, 'treasure'); });
+  }
+  if ((b || c) && (G.trT -= dt) <= 0) {
+    if (b) {
+      let e = null; for (const q of G.en) if (!q.dead && !q.par && q.type !== 'pot' && Math.hypot(q.x - p.x, q.y - p.y) < 420 && (!e || q.hp > e.hp)) e = q;
+      G.trT = e ? 2.5 : .3; if (e) { Snd.play('fan'); G.fx.push({ k: 'hawk', x: e.x, y: e.y, t: .5, T: .5 }); near(e.x, e.y, 40, q => { hurt(q, (30 + b * 26) * k, 'treasure'); }); }
+    } else { G.trT = 8; p.ward = Math.max(p.ward, .3 + c * .4); }
+  }
+}
 // 맵마다 다른 지형 효과
 function terrain(dt, m) {
   const p = G.p, o = M();
@@ -436,7 +462,7 @@ function update(dt) {
   G.t += dt; G.freeze -= dt; p.inv -= dt; p.hurt -= dt; p.cast -= dt; p.sk -= dt; p.ward -= dt; p.zeal -= dt; p.hp = Math.min(G.s.hp, p.hp + G.s.regen * dt);
   const m = Math.hypot(input.x, input.y); p.moving = m > .15;
   if (p.moving) { const k = Math.min(1, m) / m, v = 142 * G.s.move; if (!M().slip) { p.x += input.x * k * v * dt; p.y += input.y * k * v * dt; } p.fx = input.x / m; p.fy = input.y / m; if (Math.abs(p.fx) > .15) p.face = p.fx > 0 ? 1 : -1; p.walk += dt * 11 * G.s.move; }
-  terrain(dt, m);
+  terrain(dt, m); treasure(dt);
   if (p.dash > 0) {
     p.dash -= dt; p.x += p.dx * 1100 * dt; p.y += p.dy * 1100 * dt;
     for (const e of G.en) if (!e.dead && !p.dhit.has(e) && Math.hypot(e.x - p.x, e.y - p.y) < e.r + 62) { p.dhit.add(e); hurt(e, 70 * (1 + G.t / 200), 'skill', p.dy * 260, -p.dx * 260); }

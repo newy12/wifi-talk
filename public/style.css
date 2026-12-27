@@ -41,7 +41,8 @@ body:has(#ov.dim) #toast{visibility:hidden}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #17111f}.btn:disabled{opacity:.5;cursor:default}
 .go{background:var(--red);font-size:22px;min-height:58px}
 .char{display:flex;align-items:center;gap:6px;text-align:left;padding:4px 8px;line-height:1.200}.char canvas{width:38px;height:46px;flex:none}.char small{display:block;font-size:13px;color:#d9c9e6}.char.on{background:var(--jade);border-color:var(--gold)}.char.lock canvas{filter:brightness(.25)}
-.cdesc{margin:0;font-size:14px;text-shadow:0 1px 3px #000}
+.menu .row.chars{gap:6px}.chars .char{flex-direction:column;text-align:center;gap:0;padding:4px 2px;font-size:14px}.chars .char canvas{width:42px;height:51px}
+.cdesc b{display:inline-block;font-size:16px;color:var(--gold);background:#211830e6;border-radius:7px;padding:1px 12px;margin-bottom:3px}.cdesc{margin:0;font-size:14px;text-shadow:0 1px 3px #000}
 
 .sheet{width:min(680px,100%);background:var(--paper);color:var(--ink);border:4px solid var(--ink);outline:2px solid var(--paper2);outline-offset:-11px;border-radius:12px;padding:24px clamp(18px,4vw,32px);box-shadow:0 14px 0 #0006}
 .sheet h2{margin:0 0 4px;text-align:center;font:400 54px/1 "East Sea Dokdo","Gowun Batang",serif;color:var(--red)}.sheet p{margin:4px 0 14px;text-align:center}

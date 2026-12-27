@@ -23,14 +23,15 @@ function tavern() {
 
 // ---------- 첫 화면 ----------
 let stats = null;
+const owned = k => !CHARS[k].cost || save.chars.includes(k);
 const statLine = () => stats ? `오늘 ${num(stats.today_players)}명이 플레이했어요 · 누적 ${num(stats.total_plays)}판` : '';
 function home(err = '') {
   G.state = 'title'; $('#hud').hidden = true; $('#toast').className = '';
   const c = CHARS[save.sel];
   show(`<section class="home"><header><h1>첫닭</h1><p>첫닭이 울 때까지 12분, 귀신의 밤에서 살아남아라</p></header>
   <form class="menu" autocomplete="off">
-    <p class="cdesc">${c.d}<br>기술 · ${SKILLS[save.sel].n}: ${SKILLS[save.sel].d}</p>
-    <div class="row">${Object.entries(CHARS).map(([k, c]) => { const own = save.chars.includes(k); return `<button type="button" class="btn char ${k === save.sel ? 'on' : ''} ${own ? '' : 'lock'}" data-c="${k}"><canvas width="114" height="138"></canvas><span>${c.n}<small>${own ? c.job : `엽전 ${c.cost}`}</small></span></button>`; }).join('')}</div>
+    <p class="cdesc"><b>${c.n} · ${c.job}</b><br>${c.d}<br>기술 · ${SKILLS[save.sel].n}: ${SKILLS[save.sel].d}</p>
+    <div class="row chars">${Object.entries(CHARS).map(([k, c]) => { const own = owned(k); return `<button type="button" class="btn char ${k === save.sel ? 'on' : ''} ${own ? '' : 'lock'}" data-c="${k}" aria-label="${c.n}, ${c.job}${own ? '' : `, 엽전 ${c.cost}`}"><canvas width="114" height="138"></canvas><span>${own ? c.n : num(c.cost)}</span></button>`; }).join('')}</div>
     <div class="name"><label for="nick">이름</label><input id="nick" maxlength="10" placeholder="순위표에 올릴 이름" value="${esc(save.name || '')}" enterkeyhint="go"></div>
     <p class="err" role="alert" ${err ? '' : 'hidden'}>${err}</p>
     <button class="btn go">밤을 맞이한다</button>
@@ -41,7 +42,7 @@ function home(err = '') {
   $('#nick').addEventListener('input', keep);
   on('.char', b => {
     keep(); const k = b.dataset.c;
-    if (!save.chars.includes(k)) { if (save.coins < CHARS[k].cost) return home(`${CHARS[k].n}: 엽전이 ${num(CHARS[k].cost - save.coins)}개 모자라요`); save.coins -= CHARS[k].cost; save.chars.push(k); Snd.play('chest'); }
+    if (!owned(k)) { if (save.coins < CHARS[k].cost) return home(`${CHARS[k].n}: 엽전이 ${num(CHARS[k].cost - save.coins)}개 모자라요`); save.coins -= CHARS[k].cost; save.chars.push(k); Snd.play('chest'); }
     save.sel = k; store(); home();
   });
   on('#b-rank', () => rank('all')); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
@@ -58,6 +59,7 @@ function maps() {
   if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.map.on').focus({ preventScroll: true });
 }
 function begin() {
+  if (!CHARS[save.sel] || !owned(save.sel)) save.sel = 'mudang';
   if (badName()) return; const name = nick(); if (!MAPS[save.map]) save.map = 'field';
   save.name = name; store(); document.activeElement?.blur(); Snd.init(); Snd.step = 0;
   const run = Net.start(name, save.sel, save.map); const mine = G.runNo = (G.runNo || 0) + 1;
@@ -104,8 +106,9 @@ function card(c) {
   const w = c.k === 'w', d = w ? WEAPONS[c.id] : PASSIVES[c.id];
   let pair = '';
   if (w) { const ok = G.pas[d.p]; pair = `<span class="pair ${ok ? 'ok' : ''}">${img(d.p)}${ok ? `${PASSIVES[d.p].n} 있음` : `${PASSIVES[d.p].n}${josa(PASSIVES[d.p].n)} 짝`}</span>`; }
+  else if (d.ch) pair = `<span class="pair ok">${CHARS[d.ch].job} 전용 보물</span>`;
   else { const m = Object.entries(WEAPONS).find(([, x]) => x.p === c.id); if (m) { const ok = G.wep.some(x => x.id === m[0]); pair = `<span class="pair ${ok ? 'ok' : ''}">${img(m[0])}${m[1].n}의 짝</span>`; } }
-  return `${img(c.id)}<em>${c.up ? `${c.up} → ${c.up + 1}단계` : w ? '새 무기' : '새 장신구'}</em><strong>${d.n}</strong><p>${w && c.up ? diff(c.id, c.up) : d.d}</p>${pair}`;
+  return `${img(c.id)}<em>${c.up ? `${c.up} → ${c.up + 1}단계` : w ? '새 무기' : d.ch ? '새 보물' : '새 장신구'}</em><strong>${d.n}</strong><p>${w && c.up ? diff(c.id, c.up) : d.d}</p>${pair}`;
 }
 const josa = s => { const c = s.charCodeAt(s.length - 1) - 44032; return c >= 0 && c % 28 ? '과' : '와'; };
 function levelUp(list = choices()) {
@@ -125,7 +128,7 @@ function pause() {
   show(`<section class="sheet" style="max-width:440px"><h2>숨을 고른다</h2><p>${mmss(G.t)} · 레벨 ${G.lv} · ${num(G.kills)}마리</p>${bars()}<div style="display:grid;gap:9px"><button class="btn go" id="b-go">계속한다</button><button class="btn" id="b-set">설정</button><button class="btn" id="b-quit">여기서 끝낸다</button></div></section>`);
   on('#b-go', resume); on('#b-set', () => settings(pause)); on('#b-quit', () => finish(false));
 }
-const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || ['bomb', 'skill', 'mirror'].includes(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k === 'skill' ? 'sk_' + G.ch : k)}<span>${k === 'bomb' ? '신기전' : k === 'skill' ? SKILLS[G.ch].n : k === 'mirror' ? '구리거울' : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
+const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || ['bomb', 'skill', 'mirror', 'treasure'].includes(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k === 'skill' ? 'sk_' + G.ch : k === 'treasure' ? 't_' + G.ch : k)}<span>${k === 'bomb' ? '신기전' : k === 'skill' ? SKILLS[G.ch].n : k === 'mirror' ? '구리거울' : k === 'treasure' ? PASSIVES['t_' + G.ch].n : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
 
 const result = () => ({ sec: Math.floor(G.t), kills: G.kills, lv: G.lv, weps: G.wep.map(w => w.id) });
 // 판 도중에 창을 닫거나 다른 앱으로 넘어가면 그때까지의 기록을 남긴다
