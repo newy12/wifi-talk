@@ -116,6 +116,8 @@ const FOES = {
   spider: { n: '왕거미',   hp: 10,  v: 96, dmg: 6,  r: 13, xp: 1, k: .62, ai: 'zig' },
   snowy:  { n: '눈각시',   hp: 50,  v: 52, dmg: 12, r: 16, xp: 3, k: .84, ai: 'shoot', fly: 1 },
   yaksha: { n: '야차',    hp: 62,  v: 64, dmg: 15, r: 17, xp: 4, k: .84, ai: 'dash', glow: 'glowR' },
+  beom:   { n: '장산범',   hp: 56,  v: 66, dmg: 14, r: 18, xp: 4, k: .8, ai: 'stalk' },
+  bulga:  { n: '불가사리',  hp: 230, v: 84, dmg: 12, r: 18, xp: 6, k: .72, ai: 'eat', heavy: .35 },
   dokkaebi: { n: '도깨비 대장', hp: 1500, v: 62, dmg: 22, r: 44, xp: 60, k: 1.15, boss: 1, heavy: 0 },
   fox:      { n: '구미호',     hp: 4600, v: 74, dmg: 24, r: 40, xp: 110, k: 1.1, boss: 1, heavy: 0, glow: 'glowR' },
   reaper:   { n: '저승사자',    hp: 10500, v: 66, dmg: 28, r: 38, xp: 170, k: 1.1, boss: 1, heavy: 0, fly: 1, glow: 'glowP' },
@@ -141,19 +143,21 @@ const MAPS = {
     decor: [['deadtree', .3], ['lava', .56], ['bones', .76], ['brazier', .9], ['totem', 1]] }
 };
 const BOSS_SLOT = { hp: [1500, 4600, 10500, 19000], dmg: [22, 24, 28, 32], xp: [60, 110, 170, 300] };   // 3, 6, 9, 11분 두목의 세기
+// 불가사리: 구슬과 엽전을 먹고 자란다. max: 이만큼 먹으면 다 자란다, back: 잡으면 먹은 경험치를 이 배로 토해 낸다
+const EATER = { max: 40, back: 1.5, coins: 3 };
 // 30초마다: [유지할 마릿수, 초당 등장, {종류: 비중}]
 const WAVES = [
   [16, 1.5, { egg: 1 }], [28, 2, { egg: 4, wisp: 1 }], [36, 2.6, { egg: 3, wisp: 3 }], [44, 3, { egg: 3, wisp: 1, maiden: 2 }],
   [54, 3.4, { wisp: 3, maiden: 3 }], [58, 3.6, { egg: 4, maiden: 2, broom: 1 }], [62, 3.8, { maiden: 3, broom: 2 }], [78, 4.6, { wisp: 5, gangsi: 2 }],
-  [74, 4.4, { egg: 3, gangsi: 3 }], [78, 4.6, { gangsi: 2, water: 1, maiden: 3 }], [84, 5, { broom: 2, water: 1, wisp: 4 }], [92, 5.2, { gangsi: 3, maiden: 3, water: 1 }],
-  [108, 6, { gangsi: 3, broom: 2, shade: .4 }], [124, 7, { wisp: 6, maiden: 3, shade: .6 }], [128, 7, { gangsi: 3, water: 2, shade: .8 }], [140, 7.600, { broom: 3, maiden: 4, shade: .8 }],
-  [150, 8, { gangsi: 4, water: 2, shade: 1 }], [160, 8.500, { wisp: 5, broom: 3, shade: 1.300 }], [168, 9, { maiden: 4, gangsi: 4, shade: 1.500 }], [178, 9.500, { gangsi: 4, water: 2, shade: 2 }],
-  [190, 10, { broom: 4, gangsi: 3, shade: 2 }], [200, 11, { maiden: 4, water: 2, shade: 3 }], [210, 11, { gangsi: 4, broom: 3, shade: 3 }], [220, 12, { gangsi: 3, maiden: 3, water: 2, shade: 4 }]
+  [74, 4.4, { egg: 3, gangsi: 3 }], [78, 4.6, { gangsi: 2, beom: 1, maiden: 3 }], [84, 5, { broom: 2, water: 1, wisp: 4 }], [92, 5.2, { gangsi: 3, maiden: 3, water: 1 }],
+  [108, 6, { gangsi: 3, broom: 2, beom: 1, shade: .4 }], [124, 7, { wisp: 6, maiden: 3, shade: .6 }], [128, 7, { gangsi: 3, water: 2, shade: .8 }], [140, 7.600, { broom: 2, beom: 1.5, maiden: 4, shade: .8 }],
+  [150, 8, { gangsi: 4, water: 2, shade: 1 }], [160, 8.500, { wisp: 5, broom: 2, beom: 1.5, shade: 1.300 }], [168, 9, { maiden: 4, gangsi: 4, shade: 1.500 }], [178, 9.500, { gangsi: 4, water: 2, shade: 2 }],
+  [190, 10, { broom: 3, beom: 2, gangsi: 3, shade: 2 }], [200, 11, { maiden: 4, water: 2, shade: 3 }], [210, 11, { gangsi: 4, broom: 3, shade: 3 }], [220, 12, { gangsi: 3, maiden: 3, water: 1.5, beom: 1.5, shade: 4 }]
 ];
 const EVENTS = [
-  [60, 'elite', 'egg'], [90, 'crows'], [120, 'ring', 'egg'], [150, 'elite', 'maiden'], [180, 'boss', 'dokkaebi'], [225, 'crows'], [240, 'elite', 'gangsi'], [275, 'ring', 'wisp'],
-  [318, 'elite', 'broom'], [342, 'crows'], [360, 'boss', 'fox'], [410, 'ring', 'maiden'], [430, 'elite', 'water'], [465, 'crows'], [490, 'elite', 'gangsi'], [520, 'ring', 'gangsi'],
-  [540, 'boss', 'reaper'], [580, 'crows'], [600, 'elite', 'shade'], [630, 'ring', 'broom'], [660, 'boss', 'imugi'], [690, 'elite', 'shade']
+  [60, 'elite', 'egg'], [90, 'crows'], [120, 'ring', 'egg'], [150, 'elite', 'maiden'], [180, 'boss', 'dokkaebi'], [205, 'eater'], [225, 'crows'], [240, 'elite', 'gangsi'], [275, 'ring', 'wisp'],
+  [318, 'elite', 'broom'], [330, 'eater'], [342, 'crows'], [360, 'boss', 'fox'], [410, 'ring', 'maiden'], [430, 'elite', 'water'], [450, 'eater'], [465, 'crows'], [490, 'elite', 'gangsi'], [520, 'ring', 'gangsi'],
+  [540, 'boss', 'reaper'], [575, 'eater'], [580, 'crows'], [600, 'elite', 'shade'], [630, 'ring', 'broom'], [660, 'boss', 'imugi'], [690, 'elite', 'shade']
 ];
 // 성황당: 엽전으로 사는 영구 강화
 const SHRINE = {

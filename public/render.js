@@ -43,6 +43,8 @@ function drawFoe(e) {
     case 'spider': y -= Math.abs(Math.sin(e.ph * 13)) * 3; sx = 1 + Math.sin(e.ph * 26) * .05; break;
     case 'snowy': y -= 9 + Math.sin(e.ph * 3) * 5; rot = Math.sin(e.ph * 2) * .06; break;
     case 'yaksha': rot = Math.sin(e.ph * 8) * .08 + (e.da ? .3 * e.face : 0); y -= Math.abs(Math.sin(e.ph * 8)) * 4; break;
+    case 'beom': y -= Math.abs(Math.sin(e.ph * 9)) * 4; rot = e.da ? .12 * e.face : 0; if (e.hunt && e.t > .4) { sy = .78; sx = 1.1; rot = Math.sin(e.ph * 50) * .04; } a = 1 - (e.veil || 0) * (e.hit > 0 ? .3 : .86); break;
+    case 'bulga': y -= Math.abs(Math.sin(e.ph * 6)) * 3; e.chew = (e.chew || 0) - 1 / 60; if (e.chew > 0) { sx = 1.12; sy = .9; } rot = Math.sin(e.ph * 6) * .04; break;
     case 'yama': y -= Math.abs(Math.sin(e.ph * 3)) * 4; rot = Math.sin(e.ph * 3) * .03; break;
     case 'water': sx = 1 + Math.sin(e.ph * 4) * .06; sy = 1 - Math.sin(e.ph * 4) * .06; break;
     case 'shade': sx = 1 + Math.sin(e.ph * 2.500) * .05; sy = 1 + Math.cos(e.ph * 2.500) * .04; break;
@@ -51,7 +53,7 @@ function drawFoe(e) {
     case 'reaper': y -= 14 + Math.sin(e.ph * 2.500) * 6; break;
   }
   if (e.born > 0) { const k = 1 - e.born / .35; a *= clamp(k, .15, 1); }
-  if (!e.b.boss && !e.par) ctx.drawImage(S.shadow.c, e.x - e.r * 1.300, e.y - e.r * .42, e.r * 2.600, e.r); else if (e.type !== 'imugi') { const r = e.r * 1.500; ctx.drawImage(S.shadow.c, e.x - r, e.y - r * .4, r * 2, r * .8); }
+  if (!e.b.boss && !e.par && !(e.veil > .5)) ctx.drawImage(S.shadow.c, e.x - e.r * 1.300, e.y - e.r * .42, e.r * 2.600, e.r); else if (e.type !== 'imugi') { const r = e.r * 1.500; ctx.drawImage(S.shadow.c, e.x - r, e.y - r * .4, r * 2, r * .8); }
   if (e.type === 'imugi') spr(s, e.x, e.y, e.k, { mid: 1, rot: Math.abs(e.h || 0) > Math.PI / 2 && Math.cos(e.h) < 0 ? (e.h || 0) - Math.PI : e.h || 0, flip: Math.cos(e.h || 0) < 0 ? -1 : 1, flash: e.hit > 0 && 2 });
   else if (e.par) spr(s, e.x, e.y, e.k, { mid: 1, flash: e.hit > 0 && 2 });
   else { if (e.elite) { ctx.globalCompositeOperation = 'lighter'; glow('glowR', e.x, e.y - e.r, e.r * 2.700, .55 + Math.sin(G.time * 5) * .12); ctx.globalCompositeOperation = 'source-over'; } spr(s, e.x, y + 3, e.k, { flip: e.face, rot, sx, sy, a, flash: e.hit > 0 && (e.b.boss ? 2 : 3) }); }
@@ -178,7 +180,7 @@ function minimap(dt) {
   for (const e of G.en) if (e.type === 'pot') dot(e, 2.2, '#d99a63'); else if (!e.b.boss && !e.elite) dot(e, e.par ? 2 : 1.2, 'rgba(255,110,90,.7)');
   for (const i of G.items) if (i.k !== 'coin' && i.k !== 'chest') dot(i, 2.6, '#8fe9ff');
   mg.strokeStyle = 'rgba(255,240,205,.55)'; mg.strokeRect(c - VIEW.w / 2 * k, c - (VIEW.h / 2 + 16) * k, VIEW.w * k, VIEW.h * k);
-  for (const e of G.en) if (e.elite) dot(e, 3, '#ff9a4c', 1); else if (e.b.boss) { dot(e, 5.5, INK, 1); dot(e, 4.5, '#ff3b30', 1); }
+  for (const e of G.en) if (e.type === 'bulga') dot(e, 3.2, '#ffb84a', 1); else if (e.elite) dot(e, 3, '#ff9a4c', 1); else if (e.b.boss) { dot(e, 5.5, INK, 1); dot(e, 4.5, '#ff3b30', 1); }
   for (const i of G.items) if (i.k === 'chest') { dot(i, 4.5, INK, 1); dot(i, 3.5, '#ffd968', 1); }
   if (G.altar && (G.altar.t > 12 || Math.sin(G.time * 9) > -.3)) { let [x, y] = at(G.altar); x = clamp(x, 8, w - 8); y = clamp(y, 8, w - 8); mg.beginPath(); mg.moveTo(x, y - 7); mg.lineTo(x + 6, y); mg.lineTo(x, y + 7); mg.lineTo(x - 6, y); mg.closePath(); mg.fillStyle = '#6fe39a'; mg.fill(); mg.strokeStyle = INK; mg.lineWidth = 2; mg.stroke(); }
   if (G.kid?.st === 'lost') { let [x, y] = at(G.kid); x = clamp(x, 7, w - 7); y = clamp(y, 7, w - 7); mg.beginPath(); mg.arc(x, y, 4.5, 0, TAU); mg.strokeStyle = INK; mg.lineWidth = 5; mg.stroke(); mg.strokeStyle = '#eafaff'; mg.lineWidth = 2.4; mg.stroke(); }

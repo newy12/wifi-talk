@@ -63,6 +63,12 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   G.p.x += 600; run(3); ok(Math.hypot(G.kid.x - G.p.x, G.kid.y - G.p.y) < 60, '뒤처진다'); G.altar.x = G.p.x; G.altar.y = G.p.y; run(.1); ok(G.kid.st === 'guard' && G.kidNew && G.wish, '지킴이가 되지 않는다');
   foe('shade', G.p.x + 200, G.p.y).hp = 1e6; run(3); ok(G.by.kid > 0, '돕지 않는다'); G.en = []; G.p.inv = 0; G.p.hp = 5; hitPlayer(99); ok(G.state === 'play' && !G.kid && Math.abs(G.p.hp - G.s.hp * KID.save) < 1e-9, '대신 막아 주지 않는다'); G.p.inv = 0; hitPlayer(999); ok(G.state === 'dying', '두 번 막아 주면 안 된다');
   lost(); G.kid.st = 'follow'; G.kid.x = G.p.x; G.kid.y = G.p.y; for (let i = 0; i < 600 && G.kid; i++) { G.p.inv = 9; if (!G.en.length) foe('shade', G.p.x, G.p.y).hp = 1e6; update(1 / 60); } ok(!G.kid && G.kidT > 100, '달아나지 않는다'); newRun('mudang'); ok(!G.kid && G.kidT === KID.first, '다음 판에 남는다'); }`, { Math, console })();
+// 장산범은 숨었다가 드러내고 덮치며, 불가사리는 먹고 자랐다가 모두 토해 낸다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error('요괴: ' + m); }, set = () => { newRun('mudang'); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = 9999; G.altarT = G.kidT = 9999; input.x = input.y = 0; }, run = (s, f) => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); f?.(); } };
+  for (const w of WAVES) for (const k in w[2]) ok(FOES[k], k); set(); let e = foe('beom', 420, 0), hid = 0, vis = 0, near0 = 1e9; run(9, () => { hid = Math.max(hid, e.veil || 0); if (e.da) { vis = Math.max(vis, 1 - e.veil); near0 = Math.min(near0, Math.hypot(e.x, e.y)); } }); ok(hid === 1, '숨지 않는다'); ok(vis === 1 && near0 < 60, '드러내고 덮치지 않는다 ' + near0);
+  set(); happen('eater'); e = G.en[0]; e.x = 300; e.y = 0; const r = e.r, h = e.max; for (let i = 0; i < 12; i++) G.gems.push({ x: 300 + i * 12, y: 40, v: 2, go: 0 }); G.items.push({ k: 'coin', x: 320, y: 20, t: 0 }); run(8); ok(e.ate === 13 && e.meal === 24 && e.gold === 1 && e.r > r && e.max > h, '먹지 않는다 ' + e.ate); ok(!G.gems.length, '먹은 구슬이 남는다');
+  G.p.x = 9000; die(e); ok(Math.abs(G.gems.reduce((a, g) => a + g.v, 0) - 36 - FOES.bulga.xp) < 1e-9 && G.items.filter(i => i.k === 'coin').length >= 4, '토해 내지 않는다'); }`, { Math, console })();
 // 구슬이 많이 쌓여도 잡은 자리에 떨어지고, 경험치 총량은 그대로다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);
