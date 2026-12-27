@@ -44,7 +44,7 @@ function home(err = '') {
     if (!save.chars.includes(k)) { if (save.coins < CHARS[k].cost) return home(`${CHARS[k].n}: 엽전이 ${num(CHARS[k].cost - save.coins)}개 모자라요`); save.coins -= CHARS[k].cost; save.chars.push(k); Snd.play('chest'); }
     save.sel = k; store(); home();
   });
-  on('#b-rank', () => rank('today')); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
+  on('#b-rank', () => rank('all')); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
   ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); });
 }
 const nick = () => (save.name || '').replace(/\s+/g, ' ').trim();
@@ -70,7 +70,7 @@ function begin() {
 // ---------- 순위표 ----------
 let rankNo = 0;
 async function rank(scope, map = '') {
-  const no = ++rankNo, tabs = { today: '오늘', all: '전체', mine: '내 기록' };
+  const no = ++rankNo, tabs = { all: '전체', today: '오늘', mine: '내 기록' };
   show(`<section class="sheet"><h2>순위표</h2><p class="sum">기록을 불러오는 중이에요</p><div class="row">${Object.entries(tabs).map(([k, n]) => `<button class="btn ${k === scope ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div><div class="row chips">${[['', '모든 맵'], ...Object.entries(MAPS).map(([k, m]) => [k, m.s])].map(([k, n]) => `<button class="btn ${k === map ? 'on' : ''}" data-map="${k}">${n}</button>`).join('')}</div><ol class="rank" style="margin-top:10px"></ol><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
   on('[data-s]', b => rank(b.dataset.s, map)); on('[data-map]', b => rank(scope, b.dataset.map)); on('#b-back', () => { rankNo++; back ? back() : home(); });
   try {
@@ -88,7 +88,7 @@ function shop() {
 function settings(ret) {
   const o = save.opt, b = (k, n) => `<button class="btn ${o[k] ? 'on' : ''}" data-o="${k}" aria-pressed="${o[k]}">${n} ${o[k] ? '켬' : '끔'}</button>`;
   show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}</div>
-  <dl class="how"><dt>이동</dt><dd>WASD, 방향키, 또는 화면을 끌기</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>스페이스 키나 오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>기록</dt><dd>이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
+  <dl class="how"><dt>이동</dt><dd>WASD, 방향키, 또는 화면을 끌기</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>스페이스 키나 오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>기록</dt><dd>도중에 닫아도 그때까지의 기록이 남는다. 이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
   <div class="row foot"><button class="btn" id="b-back">돌아가기</button></div><p style="margin:12px 0 0;font-size:13px">버전 ${esc(String(APP_VERSION).slice(0, 7))}</p></section>`);
   on('[data-o]', x => { o[x.dataset.o] = !o[x.dataset.o]; store(); Snd.set(o.snd, o.mus); settings(ret); }); on('#b-back', () => ret());
 }
@@ -127,15 +127,19 @@ function pause() {
 }
 const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || ['bomb', 'skill', 'mirror'].includes(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k === 'skill' ? 'sk_' + G.ch : k)}<span>${k === 'bomb' ? '신기전' : k === 'skill' ? SKILLS[G.ch].n : k === 'mirror' ? '구리거울' : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
 
+const result = () => ({ sec: Math.floor(G.t), kills: G.kills, lv: G.lv, weps: G.wep.map(w => w.id) });
+// 판 도중에 창을 닫거나 다른 앱으로 넘어가면 그때까지의 기록을 남긴다
+const keep = () => { if (['play', 'pause', 'level', 'chest', 'dying', 'dawn', 'choose'].includes(G.state)) Net.progress(result()); };
+addEventListener('pagehide', keep);
 function finish(win) {                // 판이 끝났을 때
-  const r = { sec: Math.floor(G.t), kills: G.kills, lv: G.lv, weps: G.wep.map(w => w.id) }, coins = Math.round(G.coins + G.t / 10 + G.kills / 40) + (win ? 150 : 0), best = r.sec > (save.mb?.[G.map] || 0);
+  const r = result(), coins = Math.round(G.coins + G.t / 10 + G.kills / 40) + (win ? 150 : 0), best = r.sec > (save.mb?.[G.map] || 0);
   save.coins += coins; (save.mb ??= {})[G.map] = Math.max(save.mb[G.map] || 0, r.sec); save.best = Math.max(save.best, r.sec); save.kills += r.kills; if (G.won) save.wins++; store(); G.state = 'end'; $('#hud').hidden = true;
   let msg = '기록을 남기는 중이에요', no = 0;
   const draw = () => {
     back = draw; show(`<section class="sheet"><h2>${G.won ? '날이 밝았다' : '밤에 스러지다'}</h2><p>${esc(G.name || '')} · ${M().n}${best ? ' · 내 최고 기록' : ''}</p>
     <div class="nums"><div><b>${mmss(r.sec)}</b><span>버틴 시간</span></div><div><b>${num(r.kills)}</b><span>처치</span></div><div><b>${r.lv}</b><span>레벨</span></div><div><b>+${num(coins)}</b><span>엽전</span></div></div>${bars()}
     <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-maps">다른 맵</button><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div>${coffee(G.won ? '함께 새벽을 맞은 개발자에게 커피 한 잔' : '다음 밤도 만들 수 있게, 개발자에게 커피 한 잔')}</section>`); bindCoffee();
-    on('#b-again', () => { back = null; begin(); }); on('#b-maps', () => { back = null; maps(); }); on('#b-rank', () => rank('today', G.map)); on('#b-home', () => { back = null; home(); });
+    on('#b-again', () => { back = null; begin(); }); on('#b-maps', () => { back = null; maps(); }); on('#b-rank', () => rank('all', G.map)); on('#b-home', () => { back = null; home(); });
   };
   const put = m => { msg = m; const e = $('#saved'); if (e && G.state === 'end') e.textContent = m; };
   const send = () => Net.finish(r).then(d => put(`${M().n} 오늘 ${num(d.today)}위, 전체 ${num(d.all)}위에 올랐어요`)).catch(() => { if (++no < 3) setTimeout(send, 2500 * no); else put('인터넷 연결 문제로 이번 기록은 순위표에 올리지 못했어요'); });
@@ -173,7 +177,7 @@ for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if
 cv.addEventListener('contextmenu', e => e.preventDefault());
 $('#pause').addEventListener('click', pause);
 $('#skill').addEventListener('pointerdown', e => { e.preventDefault(); skill(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'play') pause(); Snd.ctx?.suspend(); } else Snd.ctx?.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); if (G.state === 'play') pause(); Snd.ctx?.suspend(); } else Snd.ctx?.resume(); });
 addEventListener('blur', () => { if (G.state === 'play') pause(); });
 addEventListener('resize', resize);
 
@@ -202,4 +206,4 @@ slow = slow * .98 + (dt > .024 ? .02 : 0); avg = avg * .97 + dt * .03; tuneQuali
 }
 makeArt(); resize(); Snd.set(save.opt.snd, save.opt.mus); home(); requestAnimationFrame(frame);
 document.fonts?.load('400 72px "East Sea Dokdo"', '첫닭').catch(() => {});
-Net.board('today').then(d => { stats = d.stats; const e = $('.stat'); if (e) e.textContent = statLine(); }).catch(() => {});
+Net.stats().then(d => { stats = d; const e = $('.stat'); if (e) e.textContent = statLine(); }).catch(() => {});
