@@ -11,7 +11,7 @@ toast = (a, b, bad) => { const t = $('#toast'); t.className = ''; t.innerHTML = 
 
 // ---------- 개발자에게 커피 한 잔 ----------
 const cup = '<svg class="cup" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 5q-4 4 0 8M26 4q-4 5 0 9" fill="none" stroke="#a88a62" stroke-width="3" stroke-linecap="round"/><path d="M35 22h4a6 6 0 0 1 0 13h-5" fill="none" stroke="#2a1c2b" stroke-width="4"/><path d="M7 18h29l-3 21q-1 4-5 4H15q-4 0-5-4Z" fill="#c4362b" stroke="#2a1c2b" stroke-width="3" stroke-linejoin="round"/><path d="M9 24h25l-1 7H10Z" fill="#ffd968"/></svg>';
-const coffee = line => `<aside class="coffee">${cup}<div><b>${line}</b><span class="acct">${DONATE.bank} ${DONATE.number} ${DONATE.holder}</span></div><button type="button" class="btn" id="b-copy">계좌 복사</button></aside>`;
+const coffee = line => IN_APP ? '' : `<aside class="coffee">${cup}<div><b>${line}</b><span class="acct">${DONATE.bank} ${DONATE.number} ${DONATE.holder}</span></div><button type="button" class="btn" id="b-copy">계좌 복사</button></aside>`;
 const bindCoffee = () => on('#b-copy', async b => {
   try { await navigator.clipboard.writeText(`${DONATE.bank} ${DONATE.number} ${DONATE.holder}`); b.textContent = '복사했어요'; setTimeout(() => b.textContent = '계좌 복사', 2000); }
   catch { getSelection().selectAllChildren(ov.querySelector('.acct')); b.textContent = '길게 눌러 복사'; }
@@ -35,7 +35,7 @@ function home(err = '') {
     <div class="name"><label for="nick">이름</label><input id="nick" maxlength="10" placeholder="순위표에 올릴 이름" value="${esc(save.name || '')}" enterkeyhint="go"></div>
     <p class="err" role="alert" ${err ? '' : 'hidden'}>${err}</p>
     <button class="btn go">밤을 맞이한다</button>
-    <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button><button type="button" class="btn" id="b-cup">커피 한 잔</button></div>
+    <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button>${IN_APP ? '' : '<button type="button" class="btn" id="b-cup">커피 한 잔</button>'}</div>
     <p class="stat">${statLine()}</p></form></section>`, false);
   ov.querySelectorAll('.char').forEach(b => { b.querySelector('canvas').getContext('2d').drawImage(heroFrame(b.dataset.c, 'idle').c, 27, 0, 318, 384, 0, 0, 114, 138); });
   const keep = () => { save.name = $('#nick').value; store(); };
@@ -78,7 +78,13 @@ async function rank(scope, map = '') {
   try {
     const d = await Net.board(scope, map || null); if (no !== rankNo) return; stats = d.stats;
     ov.querySelector('.sum').innerHTML = `오늘 ${num(stats.today_players)}명이 ${num(stats.today_plays)}판<br>누적 ${num(stats.total_players)}명이 ${num(stats.total_plays)}판 플레이${d.me ? ` · 내 순위 ${num(d.me)}위` : ''}`;
-    ov.querySelector('.rank').innerHTML = d.rows.map((r, i) => `<li class="${r.me && scope !== 'mine' ? 'me' : ''}"><span class="n ${scope !== 'mine' && i < 3 ? 'top' : ''}">${i + 1}</span><div>${esc(r.name)}<small>${!map && MAPS[r.map] ? MAPS[r.map].s + ' · ' : ''}${CHARS[r.ch]?.job || ''} · 레벨 ${+r.level}${(r.weapons || []).map(w => ICON[w] ? img(w) : '').join('')}</small></div><div class="t">${mmss(+r.seconds)}<small>${scope === 'mine' ? esc(new Date(r.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })) + ' · ' : ''}${num(+r.kills)}마리</small></div></li>`).join('') || `<li class="none">${scope === 'mine' ? '아직 남긴 기록이 없어요' : '아직 기록이 없어요. 첫 번째로 이름을 올려 보세요'}</li>`;
+    ov.querySelector('.rank').innerHTML = d.rows.map((r, i) => `<li class="${r.me && scope !== 'mine' ? 'me' : ''}"><span class="n ${scope !== 'mine' && i < 3 ? 'top' : ''}">${i + 1}</span><div>${scope !== 'mine' && save.hide?.includes(r.name) ? '가린 이름' : esc(r.name)}${scope === 'mine' || r.me || save.hide?.includes(r.name) ? '' : `<button class="rep" data-r="${i}" aria-label="${esc(r.name)} 이름 신고">신고</button>`}<small>${!map && MAPS[r.map] ? MAPS[r.map].s + ' · ' : ''}${CHARS[r.ch]?.job || ''} · 레벨 ${+r.level}${(r.weapons || []).map(w => ICON[w] ? img(w) : '').join('')}</small></div><div class="t">${mmss(+r.seconds)}<small>${scope === 'mine' ? esc(new Date(r.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })) + ' · ' : ''}${num(+r.kills)}마리</small></div></li>`).join('') || `<li class="none">${scope === 'mine' ? '아직 남긴 기록이 없어요' : '아직 기록이 없어요. 첫 번째로 이름을 올려 보세요'}</li>`;
+    // 두 번 눌러야 신고된다. 신고한 이름은 이 기기에서 바로 가린다
+    on('.rep', b => {
+      if (!b.classList.contains('ask')) { b.classList.add('ask'); b.textContent = '이름을 신고할까요?'; return; }
+      const name = d.rows[b.dataset.r].name; b.disabled = true;
+      Net.report(name).then(() => { save.hide = [...(save.hide || []), name].slice(-200); store(); if (no === rankNo) rank(scope, map); }, () => { b.disabled = false; b.classList.remove('ask'); b.textContent = '신고하지 못했어요'; });
+    });
   } catch { if (no === rankNo) { ov.querySelector('.sum').textContent = '순위표를 불러오지 못했어요'; ov.querySelector('.rank').innerHTML = '<li class="none">인터넷 연결을 확인하고 다시 눌러 주세요</li>'; } }
 }
 
@@ -91,7 +97,11 @@ function settings(ret) {
   const o = save.opt, b = (k, n) => `<button class="btn ${o[k] ? 'on' : ''}" data-o="${k}" aria-pressed="${o[k]}">${n} ${o[k] ? '켬' : '끔'}</button>`;
   show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}</div>
   <dl class="how"><dt>이동</dt><dd>WASD, 방향키, 또는 화면을 끌기</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>스페이스 키나 오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>기록</dt><dd>도중에 닫아도 그때까지의 기록이 남는다. 이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
-  <div class="row foot"><button class="btn" id="b-back">돌아가기</button></div><p style="margin:12px 0 0;font-size:13px">버전 ${esc(String(APP_VERSION).slice(0, 7))}</p></section>`);
+  <div class="row foot"><button class="btn" id="b-back">돌아가기</button></div><p class="fine"><a href="${SITE}/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><button id="b-forget">순위표에서 내 기록 지우기</button><span>버전 ${esc(String(APP_VERSION).slice(0, 7))}</span></p></section>`);
+  on('#b-forget', b => {
+    if (!b.classList.contains('ask')) { b.classList.add('ask'); b.textContent = '되돌릴 수 없어요. 한 번 더 누르면 지워요'; return; }
+    b.disabled = true; Net.forget().then(() => { stats = null; b.textContent = '내 기록을 지웠어요. 엽전과 강화는 그대로예요'; }, () => { b.disabled = false; b.classList.remove('ask'); b.textContent = '지우지 못했어요. 다시 눌러 주세요'; });
+  });
   on('[data-o]', x => { o[x.dataset.o] = !o[x.dataset.o]; store(); Snd.set(o.snd, o.mus); settings(ret); }); on('#b-back', () => ret());
 }
 

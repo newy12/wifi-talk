@@ -20,6 +20,8 @@ const Net = {
     const body = new URLSearchParams({ p_run: this.run, p_player: this.id(), p_seconds: r.sec, p_kills: r.kills, p_level: r.lv, p_weapons: r.weps.join(',') });
     try { navigator.sendBeacon(`${SUPABASE.url}/rest/v1/rpc/game_progress?apikey=${SUPABASE.key}`, body); } catch {}
   },
+  report(name) { return this.rpc('game_report', { p_player: this.id(), p_name: name }); },
+  async forget() { await this.rpc('game_forget', { p_player: this.id() }); this.cache = {}; this.run = null; },
   stats() { return this.rpc('game_stats', {}); },
   async board(scope, map = null) {       // 같은 순위표를 20초 안에 다시 열면 받아 둔 것을 쓴다
     const k = scope + map, c = this.cache[k]; if (c && Date.now() - c.at < 20000) return c.d;
