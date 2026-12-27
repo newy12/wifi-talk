@@ -1,0 +1,7 @@
+{
+  "appId": "com.newy12.firstrooster",
+  "appName": "첫닭",
+  "webDir": "public",
+  "backgroundColor": "#241a47",
+  "ios": { "contentInset": "never", "scrollEnabled": false }
+}

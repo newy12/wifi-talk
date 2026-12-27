@@ -6,7 +6,19 @@
     "dev": "wrangler dev",
     "test": "node test/sim.mjs",
     "db:push": "supabase db push",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "ios:sync": "npx -y -p node@24 cap sync ios && echo \"window.APP_VERSION = '$npm_package_version';\" > ios/App/App/public/version.js",
+    "ios:open": "open ios/App/App.xcodeproj"
   },
-  "devDependencies": { "supabase": "^2.118.0", "wrangler": "^4.145.0" }
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "supabase": "^2.118.0",
+    "wrangler": "^4.145.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3"
+  }
 }

@@ -96,7 +96,7 @@ function shop() {
 }
 function settings(ret) {
   const o = save.opt, b = (k, n) => `<button class="btn ${o[k] ? 'on' : ''}" data-o="${k}" aria-pressed="${o[k]}">${n} ${o[k] ? '켬' : '끔'}</button>`;
-  show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}</div>
+  show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}${IN_APP ? b('vib', '진동') : ''}</div>
   <dl class="how"><dt>이동</dt><dd>${IN_APP ? '화면을 누른 채 끌기' : 'WASD, 방향키, 또는 화면을 끌기'}</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>${IN_APP ? '' : '스페이스 키나 '}오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>기록</dt><dd>도중에 닫아도 그때까지의 기록이 남는다. 이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
   <div class="row foot"><button class="btn" id="b-back">돌아가기</button></div><p class="fine"><a href="${SITE}/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><a href="mailto:${CONTACT}">문의 ${CONTACT}</a><button id="b-forget">순위표에서 내 기록 지우기</button><span>버전 ${esc(String(APP_VERSION).slice(0, 7))}</span></p></section>`);
   on('#b-forget', b => {

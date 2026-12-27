@@ -1,0 +1,20 @@
+// 앱(Capacitor) 안에서만 하는 일: 저장 데이터 이중 보관과 진동. 웹에서는 아무것도 하지 않는다
+if (IN_APP) {
+  const KEY = 'firstrooster.v1', call = (plugin, fn, o) => Capacitor.nativePromise(plugin, fn, o).catch(() => {});
+  // iOS 는 공간이 모자라면 웹 저장소를 비울 수 있다. 앱 저장소에도 적어 두고, 비었으면 되살린다
+  const mirror = json => call('Preferences', 'set', { key: KEY, value: json });
+  const had = localStorage.getItem(KEY);
+  if (had) { onStore = mirror; mirror(had); }
+  else Capacitor.nativePromise('Preferences', 'get', { key: KEY }).then(r => {
+    if (r?.value) { localStorage.setItem(KEY, r.value); if (localStorage.getItem(KEY)) return location.reload(); }
+    onStore = mirror; store();
+  }, () => { onStore = mirror; });
+  // 소리가 나는 순간에 맞춰 떤다. 소리를 꺼도 진동은 따로 켜고 끈다
+  const FEEL = { tick: 'LIGHT', hurt: 'MEDIUM', level: 'LIGHT', boss: 'HEAVY', boom: 'HEAVY', chest: 'MEDIUM', evo: 'SUCCESS', dead: 'ERROR', crow: 'SUCCESS' };
+  const play = Snd.play; let last = 0;
+  Snd.play = function (n) {
+    const f = FEEL[n], now = performance.now();
+    if (f && save.opt.vib !== false && now - last > 90) { last = now; /^(SUCCESS|ERROR)$/.test(f) ? call('Haptics', 'notification', { type: f }) : call('Haptics', 'impact', { style: f }); }
+    return play.call(this, n);
+  };
+}
