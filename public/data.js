@@ -2,6 +2,12 @@
 const NIGHT = 720;                       // 첫닭이 우는 시각 (초)
 const STAGES = [[0, '해시', '어스름이 깔린다'], [180, '자시', '귀신의 시간'], [360, '축시', '가장 깊은 밤'], [540, '인시', '범도 숨는 시간'], [720, '묘시', '동이 튼다']];
 
+// 직접 쓰는 기술. cd 는 초
+const SKILLS = {
+  mudang:   { n: '굿판', d: '둘레의 요괴를 굳히고 체력을 되찾는다', cd: 38 },
+  seonbi:   { n: '일필휘지', d: '먹물 파도로 모두 밀어내고 느리게 한다', cd: 32 },
+  geomgaek: { n: '섬광베기', d: '무적으로 내달리며 길을 벤다', cd: 13 }
+};
 const CHARS = {
   mudang:   { n: '연화', job: '무당', w: 'talis', cost: 0,   d: '부적으로 시작. 경험치를 15% 더 얻는다.', s: { xp: .15 } },
   seonbi:   { n: '유생', job: '선비', w: 'fan',   cost: 300, d: '부채로 시작. 무기를 12% 더 빨리 쓴다.', s: { cd: .12 } },
@@ -25,7 +31,15 @@ const WEAPONS = {
   fire: { n: '도깨비불', p: 'clock', d: '땅에 불을 놓아 밟는 요괴를 태운다', evo: '푸른 들불', ed: '불이 커지고 요괴를 따라다닌다',
     st: (l, e) => ({ dmg: 5 + l * 2 + e * 9, n: 1 + (l >> 1) + e, r: 36 + l * 4 + e * 16, cd: 2.4 - l * .1 - e * .3 }) },
   fan: { n: '부채', p: 'magnet', d: '날아갔다 돌아오며 모두 벤다', evo: '회오리 부채', ed: '커다란 부채가 요괴를 끌어모은다',
-    st: (l, e) => ({ dmg: 12 + l * 5 + e * 18, n: 1 + ((l - 1) / 2 | 0) + e * 2, cd: 1.9 - l * .1 - e * .2, r: 20 + l * 1.5 + e * 16 }) }
+    st: (l, e) => ({ dmg: 12 + l * 5 + e * 18, n: 1 + ((l - 1) / 2 | 0) + e * 2, cd: 1.9 - l * .1 - e * .2, r: 20 + l * 1.5 + e * 16 }) },
+  tiger: { n: '호랑이 혼령', p: 'tally', d: '호랑이가 달려 나가 길목의 요괴를 모두 들이받는다', evo: '산군', ed: '커다란 산군이 잇달아 내달리며 물어뜯는다',
+    st: (l, e) => ({ dmg: 20 + l * 8 + e * 32, n: 1 + (l > 3) + e, r: 30 + l * 2 + e * 14, cd: 3.2 - l * .16 - e * .4 }) },
+  hen: { n: '수탉', p: 'millet', d: '곁을 따라다니며 요괴를 쫀다', evo: '봉황', ed: '봉황이 되어 쪼는 자리마다 불꽃이 터진다',
+    st: (l, e) => ({ dmg: 12 + l * 5 + e * 22, n: 1 + (l >> 1) + e, cd: .8 - l * .05 - e * .14 }) },
+  salt: { n: '소금', p: 'gat', d: '몰려 있는 곳에 뿌려 요괴를 느리게 한다', evo: '소금밭', ed: '소금이 넓게 터지고 자리에 오래 남는다',
+    st: (l, e) => ({ dmg: 16 + l * 6 + e * 22, n: 1 + (l > 2) + (l > 5) + e, r: 54 + l * 5 + e * 22, cd: 2.1 - l * .1 - e * .3 }) },
+  bow: { n: '각궁', p: 'persim', d: '가장 튼튼한 요괴를 겨눠 줄줄이 꿰뚫는다', evo: '백발백중', ed: '화살이 셋으로 갈라지고 두목에게 두 배로 박힌다',
+    st: (l, e) => ({ dmg: 26 + l * 11 + e * 40, n: 1 + (l > 3) + e * 2, pierce: 3 + l + e * 8, cd: 1.7 - l * .09 - e * .2 }) }
 };
 const PASSIVES = {
   ink:     { n: '먹',     d: '피해 +10%',            s: { dmg: .1 } },
@@ -37,9 +51,14 @@ const PASSIVES = {
   clock:   { n: '물시계',   d: '무기 대기 시간 -7%',    s: { cd: .07 } },
   magnet:  { n: '자철석',   d: '줍는 거리 +28%, 경험치 +4%', s: { mag: .28, xp: .04 } },
   gat:     { n: '갓',     d: '받는 피해 -1.5',       s: { armor: 1.5 } },
-  persim:  { n: '곶감',    d: '1초에 체력 +0.4',      s: { regen: .4 } }
+  persim:  { n: '곶감',    d: '1초에 체력 +0.4',      s: { regen: .4 } },
+  tally:   { n: '호패',    d: '치명타 확률 +6%',       s: { crit: .06 } },
+  millet:  { n: '좁쌀',    d: '경험치 +8%',          s: { xp: .08 } },
+  mirror:  { n: '구리거울',  d: '맞으면 둘레에 피해 25를 되돌린다', s: { mirror: 25 } },
+  wine:    { n: '막걸리',   d: '체력이 낮을수록 피해가 는다 (최대 +14%)', s: { rage: .14 } }
 };
-const ITEMS = { cake: ['떡', '체력 40 회복'], lode: ['지남철', '떨어진 구슬을 모두 끌어온다'], bomb: ['신기전', '화면의 요괴를 쓸어버린다'], ice: ['동장군', '요괴가 5초간 얼어붙는다'] };
+const ITEMS = { cake: ['떡', '체력 40 회복'], lode: ['지남철', '떨어진 구슬을 모두 끌어온다'], bomb: ['신기전', '화면의 요괴를 쓸어버린다'], ice: ['동장군', '요괴가 5초간 얼어붙는다'],
+  ward: ['호신부', '6초간 다치지 않는다'], zeal: ['신명', '8초간 무기가 두 배로 빨라진다'], dew: ['감로수', '체력을 모두 되찾는다'] };
 
 // hp, 속도, 피해, 몸집, 경험치
 const FOES = {
@@ -62,14 +81,14 @@ const FOES = {
 const WAVES = [
   [16, 1.5, { egg: 1 }], [28, 2, { egg: 4, wisp: 1 }], [36, 2.6, { egg: 3, wisp: 3 }], [44, 3, { egg: 3, wisp: 1, maiden: 2 }],
   [54, 3.4, { wisp: 3, maiden: 3 }], [58, 3.6, { egg: 4, maiden: 2, broom: 1 }], [62, 3.8, { maiden: 3, broom: 2 }], [78, 4.6, { wisp: 5, gangsi: 2 }],
-  [82, 4.8, { egg: 3, gangsi: 3 }], [88, 5, { gangsi: 2, water: 1, maiden: 3 }], [98, 5.6, { broom: 2, water: 1, wisp: 4 }], [100, 5.6, { gangsi: 3, maiden: 3, water: 1 }],
+  [74, 4.4, { egg: 3, gangsi: 3 }], [78, 4.6, { gangsi: 2, water: 1, maiden: 3 }], [84, 5, { broom: 2, water: 1, wisp: 4 }], [92, 5.2, { gangsi: 3, maiden: 3, water: 1 }],
   [108, 6, { gangsi: 3, broom: 2, shade: .4 }], [124, 7, { wisp: 6, maiden: 3, shade: .6 }], [128, 7, { gangsi: 3, water: 2, shade: .8 }], [140, 7.600, { broom: 3, maiden: 4, shade: .8 }],
   [150, 8, { gangsi: 4, water: 2, shade: 1 }], [160, 8.500, { wisp: 5, broom: 3, shade: 1.300 }], [168, 9, { maiden: 4, gangsi: 4, shade: 1.500 }], [178, 9.500, { gangsi: 4, water: 2, shade: 2 }],
   [190, 10, { broom: 4, gangsi: 3, shade: 2 }], [200, 11, { maiden: 4, water: 2, shade: 3 }], [210, 11, { gangsi: 4, broom: 3, shade: 3 }], [220, 12, { gangsi: 3, maiden: 3, water: 2, shade: 4 }]
 ];
 const EVENTS = [
-  [60, 'elite', 'egg'], [90, 'crows'], [120, 'ring', 'egg'], [150, 'elite', 'maiden'], [180, 'boss', 'dokkaebi'], [225, 'crows'], [240, 'elite', 'gangsi'], [285, 'ring', 'wisp'],
-  [310, 'elite', 'broom'], [335, 'crows'], [360, 'boss', 'fox'], [410, 'ring', 'maiden'], [430, 'elite', 'water'], [465, 'crows'], [490, 'elite', 'gangsi'], [520, 'ring', 'gangsi'],
+  [60, 'elite', 'egg'], [90, 'crows'], [120, 'ring', 'egg'], [150, 'elite', 'maiden'], [180, 'boss', 'dokkaebi'], [225, 'crows'], [240, 'elite', 'gangsi'], [275, 'ring', 'wisp'],
+  [318, 'elite', 'broom'], [342, 'crows'], [360, 'boss', 'fox'], [410, 'ring', 'maiden'], [430, 'elite', 'water'], [465, 'crows'], [490, 'elite', 'gangsi'], [520, 'ring', 'gangsi'],
   [540, 'boss', 'reaper'], [580, 'crows'], [600, 'elite', 'shade'], [630, 'ring', 'broom'], [660, 'boss', 'imugi'], [690, 'elite', 'shade']
 ];
 // 성황당: 엽전으로 사는 영구 강화
@@ -80,5 +99,6 @@ const SHRINE = {
   gold:   { n: '재물운',  d: '엽전 +15%',       max: 4, c: 70,  s: { gold: .15 } },
   xp:     { n: '깨달음',  d: '경험치 +5%',      max: 4, c: 90,  s: { xp: .05 } },
   reroll: { n: '다시 뽑기', d: '한 판에 +1번',    max: 4, c: 60,  s: { reroll: 1 } },
+  skill:  { n: '수련',   d: '기술 대기 시간 -7%',  max: 4, c: 80,  s: { skill: .07 } },
   revive: { n: '환생',   d: '쓰러지면 한 번 일어난다', max: 1, c: 500, s: { revive: 1 } }
 };

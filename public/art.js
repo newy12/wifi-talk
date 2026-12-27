@@ -177,6 +177,26 @@ function makeArt() {
     form(g, 'M26 42 L3 18 Q26 -8 49 18Z', '#f8efd8', '#c6a79a', 5, 2); form(g, 'M10 25 Q26 6 42 25 L49 18 Q26 -8 3 18Z', '#3d8fb0', '#2a5a88', 3, 1.6);
     line(g, 'M26 40 L11 13 M26 40 L21 7 M26 40 L31 7 M26 40 L41 13', '#6a4a4a', 1.4); dot(g, 26, 40, 3, 3, '#d8432e');
   });
+  S.arrow = mk(56, 16, g => { line(g, 'M6 8 L44 8', INK, 5); line(g, 'M6 8 L44 8', '#c98f56', 2.400); form(g, 'M40 2 L54 8 L40 14 L43 8Z', '#eef4f8', '#8fa6bd', 2, 1.600); form(g, 'M2 2 L13 8 L2 14 L7 8Z', '#e5483a', '#99223a', 1, 1.400); });
+  S.gourd = mk(28, 28, g => { form(g, ell(14, 15, 11, 10), '#d8a552', '#8e5a31', 3, 2); form(g, ell(14, 10, 9.500, 4.500), '#ffffff', '#ccd6e4', 2, 1.800); });
+  S.tiger = mk(124, 76, g => {
+    line(g, 'M20 38 Q2 34 6 14', INK, 11); line(g, 'M20 38 Q2 34 6 14', '#f2a24a', 6.500); line(g, 'M9 28 L4 27 M7 19 L3 20', INK, 3);
+    for (const d of ['M26 46 Q14 58 8 66 L20 68 Q32 60 38 52Z', 'M78 48 Q96 58 106 68 L94 72 Q78 64 68 54Z']) form(g, d, '#d8813a', '#9a4a34', 4, 2.400);
+    form(g, 'M16 38 Q22 22 46 24 Q70 18 90 26 Q98 40 86 52 Q60 60 34 56 Q14 54 16 38Z', '#f7ab50', '#bf5f38', 8, 2.600); form(g, 'M34 53 Q58 59 82 52 Q62 47 34 53Z', '#fff3da', '#dcbfae', 2, 0);
+    for (const d of ['M34 24 Q38 34 33 42', 'M47 23 Q52 34 46 45', 'M61 21 Q66 32 60 44', 'M24 33 Q28 40 24 47']) line(g, d, INK, 4);
+    for (const d of ['M34 50 Q26 64 26 72 L38 72 Q44 62 48 54Z', 'M72 50 Q86 60 88 72 L76 73 Q66 64 62 55Z']) form(g, d, '#f7ab50', '#bf5f38', 4, 2.400);
+    form(g, ell(82, 13, 6, 6), '#f7ab50', '#bf5f38', 2, 2.200); form(g, ell(105, 12, 6, 6), '#f7ab50', '#bf5f38', 2, 2.200); form(g, 'M74 28 Q74 10 95 10 Q115 11 115 28 Q115 46 96 48 Q75 47 74 28Z', '#f9b45c', '#c8693c', 5, 2.600);
+    form(g, 'M86 34 Q98 27 114 33 Q114 47 98 48 Q86 46 86 34Z', '#fff6e2', '#dcc2b0', 3, 1.600); line(g, 'M89 13 L103 13 M91 17.500 L101 17.500 M96 11 L96 21', INK, 2.600);
+    line(g, 'M83 22 L92 25.500 M110 22 L103 25.500', INK, 3); dot(g, 89, 28, 3, 3.400, '#ffe36e'); dot(g, 106, 28, 3, 3.400, '#ffe36e'); dot(g, 90, 28, 1.400, 2.800, INK); dot(g, 107, 28, 1.400, 2.800, INK); form(g, ell(101, 33.500, 4, 2.600), '#e5647a', '#99223a', 1, 1.500);
+    form(g, 'M90 38 Q101 43 112 37 Q109 47 100 47 Q92 46 90 38Z', '#7d2236', '#7d2236', 0, 1.700); g.fillStyle = '#fff'; g.fill(new Path2D('M92.500 39 l2.500 5 l2.500 -4Z M105 40 l2 4 l3 -5.500Z'));
+  });
+  const hen = (b, w, c, tail) => mk(56, 56, g => {
+    tail.forEach((t, i) => { const d = `M16 34 Q${6 - i * 2} ${26 - i * 6} ${10 + i * 5} ${15 - i * 4}`; line(g, d, INK, 8); line(g, d, t, 4.500); });
+    line(g, 'M25 46 L24 53 L29 53 M33 46 L33 53 L38 53', INK, 4); line(g, 'M25 46 L24 53 L28 53 M33 46 L33 53 L37 53', '#f2a83c', 2);
+    form(g, 'M12 31 Q18 26 27 29 Q31 18 38 16 Q47 17 46 27 Q47 48 29 48 Q13 47 12 31Z', b[0], b[1], 5, 2.300); form(g, 'M18 33 Q27 30 34 36 Q29 45 21 42 Q17 39 18 33Z', w[0], w[1], 3, 1.900);
+    form(g, 'M32 17 Q29 8 35 11 Q37 4 41 10 Q47 7 45 17 Q39 14 32 17Z', c[0], c[1], 2, 1.900); form(g, 'M45 22 L54 25.500 L45 28Z', '#ffc24a', '#d9822c', 1, 1.700); form(g, ell(44, 31, 2.600, 4), c[0], c[1], 1, 1.500); dot(g, 41, 22, 2.200, 2.900, INK); dot(g, 41.600, 21.200, .8, 1, '#fff');
+  });
+  S.hen = hen(['#fff6e4', '#d8bfae'], ['#e59a4c', '#a8562f'], ['#e5483a', '#99223a'], ['#2f7a6b', '#35508c', '#e5483a']); S.phoenix = hen(['#ffb14a', '#e0503a'], ['#ffe27a', '#f0913c'], ['#ff5d6c', '#a8224a'], ['#ffd968', '#ff7a4c', '#e5486a']);
   S.orb = mk(24, 24, g => { const r = g.createRadialGradient(12, 12, 1, 12, 12, 11); r.addColorStop(0, '#fff'); r.addColorStop(.35, '#ff9db0'); r.addColorStop(.7, '#e0315c'); r.addColorStop(1, '#e0315c00'); g.fillStyle = r; g.fillRect(0, 0, 24, 24); });
   for (const [n, col] of [['glow', '255,214,140'], ['glowB', '110,225,240'], ['glowR', '255,96,80'], ['glowW', '255,255,255'], ['glowP', '190,130,255']])
     S[n] = mk(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, `rgba(${col},.9)`); r.addColorStop(.3, `rgba(${col},.35)`); r.addColorStop(1, `rgba(${col},0)`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, 2);
@@ -243,5 +263,18 @@ function makeArt() {
   ic('lode', g => { put(g, S.gem1, 13, 34, 1); put(g, S.gem2, 35, 35, 1); form(g, 'M12 5 L20 5 L20 17 Q20 21 24 21 Q28 21 28 17 L28 5 L36 5 L36 18 Q35 30 24 30 Q13 30 12 18Z', '#e0503a', '#8f2230', 4); line(g, 'M13 9 L20 9 M28 9 L36 9', '#fff3d6', 4); });
   ic('coin', g => put(g, S.coin, 24, 24, 1.9)); ic('chest', g => put(g, S.chest, 24, 25, .8));
   ic('sound', g => { form(g, 'M6 18 L15 18 L26 8 L26 40 L15 30 L6 30Z', '#ecd9a0', '#c9a868', 3); line(g, 'M32 17 Q38 24 32 31 M37 11 Q47 24 37 37', '#ecd9a0', 3); });
-  for (const k of ['cake', 'bomb', 'ice', 'lode']) { const im = new Image(); im.src = ICON[k]; S['i_' + k] = { c: im, f: im, w: 34, h: 34 }; }
+  ic('tiger', g => { g.drawImage(S.tiger.c, 68 * 3, 0, 52 * 3, 52 * 3, 1, 1, 46, 46); });
+  ic('hen', g => put(g, S.hen, 24, 23, .84)); ic('salt', g => { put(g, S.gourd, 24, 28, 1.350); for (const [x, y] of [[12, 9], [24, 5], [35, 10], [18, 14], [30, 15]]) form(g, ell(x, y, 2.600, 2.600), '#fff', '#b9c6d6', 1, 1.300); });
+  ic('bow', g => { line(g, 'M14 5 Q44 10 36 24 Q44 38 14 43', INK, 8); line(g, 'M14 5 Q44 10 36 24 Q44 38 14 43', '#c0703c', 4.500); line(g, 'M14 5 L14 43', '#fff3d6', 1.600); put(g, S.arrow, 23, 24, .8); });
+  ic('tally', g => { line(g, 'M24 12 Q14 6 20 2 Q30 2 24 12', '#e5483a', 2.600); form(g, 'M14 14 Q24 6 34 14 L34 44 L14 44Z', '#c98f56', '#7d4a34', 4); line(g, 'M24 19 L24 38 M19 23 L29 23 M19.500 30 L28.500 30', '#3a2438', 2.400); dot(g, 24, 13.500, 2, 2, INK); });
+  ic('millet', g => { form(g, 'M5 25 L43 25 Q41 43 24 43 Q7 43 5 25Z', '#a86b43', '#5d3330', 5); form(g, 'M6 25 Q12 12 24 11 Q37 12 42 25Z', '#ffd968', '#d99a3c', 4); for (const [x, y] of [[15, 21], [21, 16], [28, 17], [33, 22], [24, 22]]) dot(g, x, y, 1.500, 1.500, '#a8682c'); });
+  ic('mirror', g => { form(g, 'M20 34 L28 34 L30 46 L18 46Z', '#c98f56', '#7d4a34', 2); form(g, ell(24, 20, 17), '#d9a052', '#8e5a31', 4); form(g, ell(24, 20, 12), '#c9f2e6', '#6fb3a8', 4, 1.800); line(g, 'M18 20 L25 13 M20 25 L29 16', '#fff', 2.400); });
+  ic('wine', g => { form(g, 'M17 5 L31 5 L30 13 Q42 20 40 34 Q38 45 24 45 Q10 45 8 34 Q6 20 18 13Z', '#8fd0b8', '#3f8274', 6); line(g, 'M16 14 L32 14', '#e5483a', 3.400); form(g, 'M15 24 L33 24 L33 36 L15 36Z', '#fff3d6', '#dcc2a5', 2, 1.700); line(g, 'M19 27.500 L29 27.500 M24 27.500 L24 33.500 M19.500 33.500 L28.500 33.500', '#3a2438', 2); });
+  ic('ward', g => { form(g, 'M24 3 L41 9 Q42 32 24 45 Q6 32 7 9Z', '#ffe07a', '#d9963c', 5); line(g, 'M24 11 L24 35 M15 17 L33 17 M16 23 L32 30 M32 23 L16 30', '#c4362b', 2.800); });
+  ic('zeal', g => { form(g, 'M24 2 Q29 13 38 20 Q46 32 37 42 Q30 47 24 46 Q12 46 9 34 Q8 24 16 18 Q16 24 20 25 Q18 12 24 2Z', '#ff8a4c', '#c4362b', 5); form(g, 'M25 23 Q34 32 30 40 Q26 44 21 41 Q15 35 25 23Z', '#ffe27a', '#f2a83c', 2, 0); });
+  ic('dew', g => { form(g, 'M20 9 Q20 3 25 3 Q30 3 29 9 Q28 14 33 17 Q43 24 39 36 Q35 45 24 45 Q12 45 9 36 Q6 24 16 17 Q21 14 20 9Z', '#e9b45c', '#a8682c', 6); line(g, 'M15 18 Q24 23 34 18', '#c4362b', 3); dot(g, 24, 33, 5.500, 7, '#a9ecf2'); dot(g, 22.500, 31, 1.700, 2.400, '#fff'); });
+  ic('sk_mudang', g => { put(g, S.glow, 24, 24, .75); put(g, S.bell, 24, 23, 1.250); line(g, 'M5 14 Q2 24 5 34 M43 14 Q46 24 43 34', '#ffd968', 3); });
+  ic('sk_seonbi', g => { line(g, 'M5 35 Q12 14 25 27 Q34 38 43 26', INK, 11); line(g, 'M5 35 Q12 14 25 27 Q34 38 43 26', '#5a4a78', 6); line(g, 'M29 21 L41 4', INK, 7); line(g, 'M29 21 L41 4', '#c98f56', 3.600); });
+  ic('sk_geomgaek', g => { form(g, 'M3 41 Q20 32 44 4 Q36 34 8 45Z', '#ffffff', '#8fc0e8', 4); line(g, 'M4 27 L18 19 M10 15 L24 8', '#cfe8ff', 3); });
+  for (const k of ['cake', 'bomb', 'ice', 'lode', 'ward', 'zeal', 'dew']) { const im = new Image(); im.src = ICON[k]; S['i_' + k] = { c: im, f: im, w: 34, h: 34 }; }
 }

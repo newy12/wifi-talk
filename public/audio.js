@@ -71,6 +71,8 @@ const Snd = {
       case 'bolt': this.hiss(700, .3, .5, .5); this.tone(150, 40, .3, 'sawtooth', .16); break;
       case 'drum': this.tone(160, 52, .3, 'sine', .5); this.hiss(1200, .05, .2); break;
       case 'fan': this.hiss(1100, .22, .16, .7); break;
+      case 'tiger': this.tone(150 * r, 62, .5, 'sawtooth', .2); this.tone(96, 50, .5, 'square', .07); this.hiss(420, .4, .26, .7); break;
+      case 'salt': this.hiss(5200, .13, .2, 1.500); this.tone(210, 90, .1, 'triangle', .1); break;
       case 'fire': this.hiss(500, .25, .16, .6); break;
       case 'hurt': this.tone(260, 70, .22, 'sawtooth', .2); this.hiss(400, .12, .3); break;
       case 'level': [293.7, 392, 440, 587].forEach((f, i) => this.tone(f, f, .3, 'triangle', .17, i * .07)); break;

@@ -29,7 +29,7 @@ function home(err = '') {
   const c = CHARS[save.sel];
   show(`<section class="home"><header><h1>첫닭</h1><p>첫닭이 울 때까지 12분, 귀신의 밤에서 살아남아라</p></header>
   <form class="menu" autocomplete="off">
-    <p class="cdesc">${c.d}</p>
+    <p class="cdesc">${c.d}<br>기술 · ${SKILLS[save.sel].n}: ${SKILLS[save.sel].d}</p>
     <div class="row">${Object.entries(CHARS).map(([k, c]) => { const own = save.chars.includes(k); return `<button type="button" class="btn char ${k === save.sel ? 'on' : ''} ${own ? '' : 'lock'}" data-c="${k}"><canvas width="114" height="138"></canvas><span>${c.n}<small>${own ? c.job : `엽전 ${c.cost}`}</small></span></button>`; }).join('')}</div>
     <div class="name"><label for="nick">이름</label><input id="nick" maxlength="10" placeholder="순위표에 올릴 이름" value="${esc(save.name || '')}" enterkeyhint="go"></div>
     <p class="err" role="alert" ${err ? '' : 'hidden'}>${err}</p>
@@ -54,8 +54,8 @@ function begin() {
   const run = Net.start(name, save.sel); const mine = G.runNo = (G.runNo || 0) + 1;
   run.then(d => { if (G.runNo !== mine) return; if (!d?.name) return; G.name = d.name; if (d.name !== name && G.state === 'play') toast(esc(d.name), '같은 이름이 있어 번호를 붙였어요'); }, () => {});
   run.catch(e => { if (/BANNED_NAME|BAD_NAME/.test(e.message) && G.runNo === mine && G.t < 15) home('쓸 수 없는 이름이에요. 다른 이름을 적어 주세요'); });
-  newRun(); G.name = name;  gearKey = ''; $('#hud').hidden = false; show('', false); for (const k in keys) keys[k] = 0;
-  if (!save.seen) { save.seen = 1; store(); setTimeout(() => { if (G.state === 'play' && G.t < 8) toast('움직여라', matchMedia('(pointer:coarse)').matches ? '화면을 누른 채 끌면 걷는다. 공격은 저절로 나간다' : 'WASD나 방향키로 걷는다. 공격은 저절로 나간다'); }, 2800); }
+  newRun(); G.name = name;  gearKey = ''; $('#skill img').src = ICON['sk_' + save.sel]; $('#hud').hidden = false; show('', false); for (const k in keys) keys[k] = 0;
+  if (!save.seen) { save.seen = 1; store(); setTimeout(() => { if (G.state === 'play' && G.t < 8) toast('움직여라', matchMedia('(pointer:coarse)').matches ? '화면을 끌면 걷고, 오른쪽 아래 단추로 기술을 쓴다' : 'WASD나 방향키로 걷고, 스페이스로 기술을 쓴다'); }, 2800); }
 }
 
 // ---------- 순위표 ----------
@@ -79,7 +79,7 @@ function shop() {
 function settings(ret) {
   const o = save.opt, b = (k, n) => `<button class="btn ${o[k] ? 'on' : ''}" data-o="${k}" aria-pressed="${o[k]}">${n} ${o[k] ? '켬' : '끔'}</button>`;
   show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}</div>
-  <dl class="how"><dt>이동</dt><dd>WASD, 방향키, 또는 화면을 끌기</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 떡, 지남철, 신기전, 동장군이 나온다</dd><dt>기록</dt><dd>이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
+  <dl class="how"><dt>이동</dt><dd>WASD, 방향키, 또는 화면을 끌기</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>스페이스 키나 오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>기록</dt><dd>이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
   <div class="row foot"><button class="btn" id="b-back">돌아가기</button></div><p style="margin:12px 0 0;font-size:13px">버전 ${esc(String(APP_VERSION).slice(0, 7))}</p></section>`);
   on('[data-o]', x => { o[x.dataset.o] = !o[x.dataset.o]; store(); Snd.set(o.snd, o.mus); settings(ret); }); on('#b-back', () => ret());
 }
@@ -116,7 +116,7 @@ function pause() {
   show(`<section class="sheet" style="max-width:440px"><h2>숨을 고른다</h2><p>${mmss(G.t)} · 레벨 ${G.lv} · ${num(G.kills)}마리</p>${bars()}<div style="display:grid;gap:9px"><button class="btn go" id="b-go">계속한다</button><button class="btn" id="b-set">설정</button><button class="btn" id="b-quit">여기서 끝낸다</button></div></section>`);
   on('#b-go', resume); on('#b-set', () => settings(pause)); on('#b-quit', () => finish(false));
 }
-const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || x[0] === 'bomb').sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k)}<span>${k === 'bomb' ? '신기전' : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
+const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || ['bomb', 'skill', 'mirror'].includes(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k === 'skill' ? 'sk_' + G.ch : k)}<span>${k === 'bomb' ? '신기전' : k === 'skill' ? SKILLS[G.ch].n : k === 'mirror' ? '구리거울' : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
 
 function finish(win) {                // 판이 끝났을 때
   const r = { sec: Math.floor(G.t), kills: G.kills, lv: G.lv, weps: G.wep.map(w => w.id) }, coins = Math.round(G.coins + G.t / 10 + G.kills / 40) + (win ? 150 : 0), best = r.sec > save.best;
@@ -143,6 +143,7 @@ let gearKey = '';
 function hud() {
   const T = mmss(G.t), t = $('#time'); if (t.textContent !== T) { t.textContent = T; $('#stage').textContent = G.endless ? '끝없는 밤' : STAGES[Math.max(0, G.stage)][1]; }
   $('#xp i').style.width = clamp(G.xp / G.need, 0, 1) * 100 + '%'; $('#lv').textContent = '레벨 ' + G.lv; $('#kills').textContent = num(G.kills) + '마리'; $('#coins').textContent = '엽전 ' + num(G.coins);
+  const sk = Math.max(0, G.p.sk), sb = $('#skill'); sb.className = sk ? 'wait' : ''; sb.style.setProperty('--c', sk ? sk / G.p.skT * 100 + '%' : '0%'); sb.lastElementChild.textContent = sk ? Math.ceil(sk) : '';
   const k = JSON.stringify([G.wep.map(w => [w.id, w.lv, w.evo]), G.pas]); if (k !== gearKey) { gearKey = k; $('#gear').innerHTML = G.wep.map(w => `<span class="${w.evo ? 'e' : ''}">${img(w.id)}<b>${w.evo ? '' : w.lv}</b></span>`).join('') + Object.entries(G.pas).map(([k, l]) => `<span class="p">${img(k)}<b>${l}</b></span>`).join(''); }
   const b = G.en.filter(e => e.b.boss && !e.dead).sort((a, b) => b.max - a.max)[0]; $('#boss').hidden = !b; if (b) { $('#boss span').textContent = b.b.n; $('#boss i').style.width = b.hp / b.max * 100 + '%'; }
 }
@@ -152,7 +153,7 @@ const keys = {}, MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDo
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   const c = e.code;
-  if (G.state === 'play') { if (MOVE[c]) { keys[c] = 1; e.preventDefault(); } else if (c === 'Escape' || c === 'KeyP') pause(); return; }
+  if (G.state === 'play') { if (MOVE[c]) { keys[c] = 1; e.preventDefault(); } else if (c === 'Space') { e.preventDefault(); if (!e.repeat) skill(); } else if (c === 'Escape' || c === 'KeyP') pause(); return; }
   if (c === 'Escape') { if (G.state === 'pause') $('#b-go') ? resume() : pause(); else $('#b-back')?.click(); return; }
   if (G.state === 'level') { const b = [...ov.querySelectorAll('.card')]; if (/^(Digit|Numpad)[1-4]$/.test(c)) b[+c.slice(-1) - 1]?.click(); else if (c === 'KeyR') $('#b-re')?.click(); else if (MOVE[c]) { const i = b.indexOf(document.activeElement), [x, y] = MOVE[c]; b[(i + (x || y) + b.length) % b.length].focus(); e.preventDefault(); } }
 });
@@ -162,6 +163,7 @@ cv.addEventListener('pointermove', e => { if (!stick.on || e.pointerId !== stick
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (e.pointerId === stick.id) { stick.on = false; stick.dx = stick.dy = 0; } });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 $('#pause').addEventListener('click', pause);
+$('#skill').addEventListener('pointerdown', e => { e.preventDefault(); skill(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'play') pause(); Snd.ctx?.suspend(); } else Snd.ctx?.resume(); });
 addEventListener('blur', () => { if (G.state === 'play') pause(); });
 addEventListener('resize', resize);
