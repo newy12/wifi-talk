@@ -6,8 +6,8 @@ App Store Connect 에 그대로 붙여 넣는다. 칸 이름은 화면과 조금
 
 | 칸 | 값 |
 |---|---|
-| 이름 (30자) | 첫닭 |
-| 부제 (30자) | 귀신의 밤, 12분 생존 게임 |
+| 이름 (30자) | 첫닭: 귀신의 밤 |
+| 부제 (30자) | 요괴를 물리치는 12분 생존 게임 |
 | 기본 언어 | 한국어 |
 | 번들 ID | com.newy12.firstrooster |
 | SKU | firstrooster |
@@ -19,7 +19,7 @@ App Store Connect 에 그대로 붙여 넣는다. 칸 이름은 화면과 조금
 | 지원 URL | https://wifi-graffiti.wifi-graffiti.workers.dev/privacy.html#contact |
 | 마케팅 URL (선택) | https://wifi-graffiti.wifi-graffiti.workers.dev |
 
-이름이 이미 쓰이고 있다고 나오면 `첫닭: 귀신의 밤` 으로 한다.
+"첫닭"은 다른 앱이 쓰고 있어 앱스토어 이름만 이렇게 정했다. 홈 화면과 게임 안에서는 첫닭이다.
 
 ## 프로모션 문구 (170자)
 
