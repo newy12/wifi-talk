@@ -19,6 +19,20 @@ console.log(one); for (const k in one) assert.ok(one[k] > 0, k + ' 피해 없음
 // 전용 보물은 그 캐릭터에게만 나온다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { for (const ch in CHARS) { newRun(ch); const t = pool().filter(c => PASSIVES[c.id]?.ch).map(c => c.id); if (t.join() !== 't_' + ch) throw new Error(ch + ' 보물: ' + t); } }`, { Math, console })();
+// 다 키운 뒤에는 끝없는 강화가 나오고, 벼리기는 고른 무기의 피해를 올린다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { newRun('mudang'); while (pool().length) take(pool()[0]); const d = G.s.dmg, c = choices(); if (c.map(x => x.id).join() !== 'might,reach,vigor,cake') throw new Error('끝없는 강화: ' + c.map(x => x.id));
+  for (let i = 0; i < 10; i++) { take(c[0]); take(c[1]); } if (Math.abs(G.s.dmg - d - .6) > 1e-9 || choices().some(x => x.id === 'reach')) throw new Error('강화가 쌓이지 않거나 한도를 넘는다');
+  const w = G.wep[0], b = wst(w).dmg; take({ k: 'f', id: w.id }); if (Math.abs(wst(w).dmg / b - 1.25) > 1e-9) throw new Error('벼리기');
+  const boss = on => { G.endless = on; G.items = []; const e = foe('dokkaebi', 0, 0); die(e); return !!G.items.find(i => i.k === 'chest').forge; }; if (boss(false) || !boss(true)) throw new Error('벼리기는 끝없는 밤의 두목만 준다');
+  newRun('mudang'); if (G.forge || Object.keys(G.boon).length) throw new Error('다음 판에 강화가 남는다'); }`, { Math, console })();
+// 새 도구: 허수아비, 저승 명부, 여우구슬, 금방망이
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const set = () => { newRun('mudang'); G.wep = []; G.ev = 99; G.spawn = -999; G.potT = 999; input.x = input.y = 0; }, use = k => { G.items.push({ k, x: G.p.x, y: G.p.y, t: 0 }); pickups(1 / 60); }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.hp = 100; update(1 / 60); } }, ok = (v, m) => { if (!v) throw new Error(m); };
+  set(); let e = foe('gangsi', 200, 0), b = foe('dokkaebi', 220, 0); const h = e.hp, bh = b.hp; use('ledger'); ok(Math.abs(e.hp - h / 2) < 1e-6 && b.hp > bh * .9, '저승 명부');
+  set(); use('doll'); G.p.x = 500; e = foe('gangsi', 260, 0); run(4); ok(Math.hypot(e.x, e.y) < 80, '허수아비를 쫓지 않는다'); run(2.2); ok(!G.doll && G.by.doll > 0, '허수아비가 터지지 않는다');
+  set(); use('orb'); for (let i = 0; i < 6; i++) foe('gangsi', 300 + i * 12, 0); die(G.en[0]); run(.1); ok(G.by.orb > 0, '여우구슬'); G.orb = 0; G.pops = []; const n = G.en.length; if (n) { die(G.en[0]); ok(!G.pops.length, '여우구슬이 끝나지 않는다'); }
+  set(); for (let i = 0; i < 14; i++) foe('gangsi', 150 + i * 9, 0); foe('dokkaebi', 100, 0); use('club'); ok(G.kills === 10 && !G.en.some(q => q.b.boss && q.dead) && G.items.filter(i => i.k === 'coin').length >= 10, '금방망이'); }`, { Math, console })();
 // 구슬이 많이 쌓여도 잡은 자리에 떨어지고, 경험치 총량은 그대로다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);

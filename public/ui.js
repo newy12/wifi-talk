@@ -120,6 +120,8 @@ function diff(id, l) {                // 다음 단계에서 달라지는 수치
 function card(c) {
   if (c.k === 'x') return `${img(c.id)}<strong>${c.id === 'cake' ? '떡' : '엽전 꾸러미'}</strong><p>${c.id === 'cake' ? '체력 40 회복' : '엽전 25개'}</p>`;
   if (c.k === 'e') { const w = WEAPONS[c.id]; return `${img(c.id)}<em>${w.n} 각성</em><strong>${w.evo}</strong><p>${w.ed}</p>`; }
+  if (c.k === 'b') { const b = BOONS[c.id]; return `${img(b.i)}<em>${c.up ? `${c.up}번 받음` : '새 강화'}</em><strong>${b.n}</strong><p>${b.d}</p>`; }
+  if (c.k === 'f') { const w = WEAPONS[c.id], v = n => `+${Math.round(n * FORGE * 100)}%`; return `${img(c.id)}<em>벼리기</em><strong>${c.evo ? w.evo : w.n}</strong><p>이 무기의 피해 ${c.up ? `${v(c.up)} → ` : ''}${v(c.up + 1)}</p>`; }
   const w = c.k === 'w', d = w ? WEAPONS[c.id] : PASSIVES[c.id];
   let pair = '';
   if (w) { const ok = G.pas[d.p]; pair = `<span class="pair ${ok ? 'ok' : ''}">${img(d.p)}${ok ? `${PASSIVES[d.p].n} 있음` : `${PASSIVES[d.p].n}${josa(PASSIVES[d.p].n)} 짝`}</span>`; }
@@ -130,9 +132,15 @@ function card(c) {
 const josa = s => { const c = s.charCodeAt(s.length - 1) - 44032; return c >= 0 && c % 28 ? '과' : '와'; };
 function levelUp(list = choices()) {
   G.state = 'level'; Snd.play('level');
-  show(`<section class="cards"><h2>레벨 ${G.lv - G.pend + 1}</h2><div class="pick">${list.map(c => `<button class="card">${card(c)}</button>`).join('')}</div><div class="tools"><button class="btn" id="b-re" ${G.rerolls ? '' : 'disabled'}>다시 뽑기 (${G.rerolls})</button></div></section>`);
+  show(`<section class="cards"><h2>레벨 ${G.lv - G.pend + 1}</h2><div class="pick">${list.map(c => `<button class="card">${card(c)}</button>`).join('')}</div><div class="tools"><button class="btn" id="b-re" ${G.rerolls && list.some(c => c.k === 'w' || c.k === 'p') ? '' : 'disabled'}>다시 뽑기 (${G.rerolls})</button></div></section>`);
   on('.card', (b, i) => { if (performance.now() - shownAt < 260) return; take(list[i]); G.pend--; resume(); });
   on('#b-re', () => { G.rerolls--; levelUp(); }); if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.card').focus({ preventScroll: true });
+}
+function forge() {                    // 끝없는 밤의 두목 상자: 무기 하나를 골라 벼린다
+  const list = G.wep.map(w => ({ k: 'f', id: w.id, evo: w.evo, up: w.pow || 0 })); G.state = 'level'; Snd.play('evo');
+  show(`<section class="cards"><h2>어떤 무기를 벼릴까</h2><div class="pick">${list.map(c => `<button class="card">${card(c)}</button>`).join('')}</div></section>`);
+  on('.card', (b, i) => { if (performance.now() - shownAt < 260) return; take(list[i]); G.forge--; resume(); });
+  if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.card').focus({ preventScroll: true });
 }
 function chest() {
   const got = openChest(G.chests.shift()), evo = got.some(c => c.k === 'e'); G.state = 'chest'; Snd.play(evo ? 'evo' : 'chest');
@@ -145,7 +153,7 @@ function pause() {
   show(`<section class="sheet" style="max-width:440px"><h2>숨을 고른다</h2><p>${mmss(G.t)} · 레벨 ${G.lv} · ${num(G.kills)}마리</p>${bars()}<div style="display:grid;gap:9px"><button class="btn go" id="b-go">계속한다</button><button class="btn" id="b-set">설정</button><button class="btn" id="b-quit">여기서 끝낸다</button></div></section>`);
   on('#b-go', resume); on('#b-set', () => settings(pause)); on('#b-quit', () => finish(false));
 }
-const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || ['bomb', 'skill', 'mirror', 'treasure'].includes(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k === 'skill' ? 'sk_' + G.ch : k === 'treasure' ? 't_' + G.ch : k)}<span>${k === 'bomb' ? '신기전' : k === 'skill' ? SKILLS[G.ch].n : k === 'mirror' ? '구리거울' : k === 'treasure' ? PASSIVES['t_' + G.ch].n : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
+const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || ITEMS[x[0]] || ['skill', 'mirror', 'treasure'].includes(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k === 'skill' ? 'sk_' + G.ch : k === 'treasure' ? 't_' + G.ch : k)}<span>${ITEMS[k] ? ITEMS[k][0] : k === 'skill' ? SKILLS[G.ch].n : k === 'mirror' ? '구리거울' : k === 'treasure' ? PASSIVES['t_' + G.ch].n : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
 
 const result = () => ({ sec: Math.floor(G.t), kills: G.kills, lv: G.lv, weps: G.wep.map(w => w.id) });
 const earn = win => Math.round(G.coins + G.t / 10 + G.kills / 40) + (win ? 150 : 0);
@@ -194,7 +202,7 @@ function hud() {
   const T = mmss(G.t), t = $('#time'); if (t.textContent !== T) { t.textContent = T; $('#stage').textContent = G.endless ? '끝없는 밤' : STAGES[Math.max(0, G.stage)][1]; }
   $('#xp i').style.width = clamp(G.xp / G.need, 0, 1) * 100 + '%'; $('#lv').textContent = '레벨 ' + G.lv; $('#kills').textContent = num(G.kills) + '마리'; $('#coins').textContent = '엽전 ' + num(G.coins);
   const sk = Math.max(0, G.p.sk), sb = $('#skill'); sb.className = sk ? 'wait' : ''; sb.style.setProperty('--c', sk ? sk / G.p.skT * 100 + '%' : '0%'); sb.lastElementChild.textContent = sk ? Math.ceil(sk) : '';
-  const k = JSON.stringify([G.wep.map(w => [w.id, w.lv, w.evo]), G.pas]); if (k !== gearKey) { gearKey = k; $('#gear').innerHTML = G.wep.map(w => `<span class="${w.evo ? 'e' : ''}">${img(w.id)}<b>${w.evo ? '' : w.lv}</b></span>`).join('') + Object.entries(G.pas).map(([k, l]) => `<span class="p">${img(k)}<b>${l}</b></span>`).join(''); }
+  const k = JSON.stringify([G.wep.map(w => [w.id, w.lv, w.evo, w.pow]), G.pas]); if (k !== gearKey) { gearKey = k; $('#gear').innerHTML = G.wep.map(w => `<span class="${w.evo ? 'e' : ''}">${img(w.id)}<b>${w.pow ? '+' + w.pow : w.evo ? '' : w.lv}</b></span>`).join('') + Object.entries(G.pas).map(([k, l]) => `<span class="p">${img(k)}<b>${l}</b></span>`).join(''); }
   const b = G.en.filter(e => e.b.boss && !e.dead).sort((a, b) => b.max - a.max)[0]; $('#boss').hidden = !b; if (b) { $('#boss span').textContent = b.b.n; $('#boss i').style.width = b.hp / b.max * 100 + '%'; }
 }
 
@@ -205,7 +213,7 @@ addEventListener('keydown', e => {
   const c = e.code;
   if (G.state === 'play') { if (MOVE[c]) { keys[c] = 1; e.preventDefault(); } else if (c === 'Space') { e.preventDefault(); if (!e.repeat) skill(); } else if (c === 'Escape' || c === 'KeyP') pause(); return; }
   if (c === 'Escape') { if (G.state === 'pause') $('#b-go') ? resume() : pause(); else $('#b-back')?.click(); return; }
-  if (G.state === 'level') { const b = [...ov.querySelectorAll('.card')]; if (/^(Digit|Numpad)[1-4]$/.test(c)) b[+c.slice(-1) - 1]?.click(); else if (c === 'KeyR') $('#b-re')?.click(); else if (MOVE[c]) { const i = b.indexOf(document.activeElement), [x, y] = MOVE[c]; b[(i + (x || y) + b.length) % b.length].focus(); e.preventDefault(); } }
+  if (G.state === 'level') { const b = [...ov.querySelectorAll('.card')]; if (/^(Digit|Numpad)[1-5]$/.test(c)) b[+c.slice(-1) - 1]?.click(); else if (c === 'KeyR') $('#b-re')?.click(); else if (MOVE[c]) { const i = b.indexOf(document.activeElement), [x, y] = MOVE[c]; b[(i + (x || y) + b.length) % b.length].focus(); e.preventDefault(); } }
 });
 addEventListener('keyup', e => { keys[e.code] = 0; });
 cv.addEventListener('pointerdown', e => { document.activeElement?.blur?.(); if (G.state !== 'play') return; Object.assign(stick, { on: true, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); cv.setPointerCapture(e.pointerId); });
@@ -230,7 +238,7 @@ function tuneQuality() {
   else if (slow > .6 && quality > .55) { trial = { q: quality, avg, t: G.time + 2.5 }; quality -= .2; slow = 0; resize(); }
 }
 function after() {
-  if (G.state === 'play') { if (G.chests.length) chest(); else if (G.pend > 0) levelUp(); }
+  if (G.state === 'play') { if (G.chests.length) chest(); else if (G.forge > 0) forge(); else if (G.pend > 0) levelUp(); }
   else if (G.state === 'over') finish(false); else if (G.state === 'win') dawn();
 }
 function frame(now) {
