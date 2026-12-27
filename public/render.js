@@ -84,11 +84,12 @@ function render(dt) {
   }
   const hero = () => drawHero(p.x, p.y, G.ch, { walk: p.walk, mv: p.moving, cast: p.cast, face: p.face, flash: p.hurt > .15, a: p.inv > 0 && Math.sin(G.time * 40) > 0 ? .55 : 1, rot: G.state === 'dying' ? (1.500 - G.dieT) * 1.050 : 0 });
   // 앞뒤 순서대로
-  const dec = decor(x0, y0, x1, y1), list = [...dec]; for (const e of G.en) if (inV(e)) list.push(e); for (const i of G.items) if (inV(i)) { i.item = 1; list.push(i); } list.push({ hero: 1, x: p.x, y: p.y }); if (G.doll) list.push({ doll: 1, x: G.doll.x, y: G.doll.y }); if (G.gale) list.push({ gale: 1, x: G.gale.x, y: G.gale.y }); const hw = G.wep.find(w => w.pets); if (hw) for (const c of hw.pets) list.push({ pet: c, evo: hw.evo, x: c.x, y: c.y }); list.sort((a, b) => a.y - b.y);
+  const dec = decor(x0, y0, x1, y1), list = [...dec]; for (const e of G.en) if (inV(e)) list.push(e); for (const i of G.items) if (inV(i)) { i.item = 1; list.push(i); } list.push({ hero: 1, x: p.x, y: p.y }); if (G.doll) list.push({ doll: 1, x: G.doll.x, y: G.doll.y }); if (G.altar && inV(G.altar, 160)) list.push({ altar: 1, x: G.altar.x, y: G.altar.y }); if (G.gale) list.push({ gale: 1, x: G.gale.x, y: G.gale.y }); const hw = G.wep.find(w => w.pets); if (hw) for (const c of hw.pets) list.push({ pet: c, evo: hw.evo, x: c.x, y: c.y }); list.sort((a, b) => a.y - b.y);
   for (const o of list) {
     if (o.dec === 'lava') spr(S.lava, o.x, o.y, 1);
     else if (o.dec) { const near = (S[o.dec].h > 140) && Math.abs(p.x - o.x) < 60 && p.y < o.y && p.y > o.y - 170; ctx.drawImage(S.shadow.c, o.x - S[o.dec].w * .45, o.y - 12, S[o.dec].w * .9, 22); spr(S[o.dec], o.x, o.y, 1, { a: near ? .5 : 1 }); }
     else if (o.hero) hero();
+    else if (o.altar) { ctx.drawImage(S.shadow.c, o.x - 62, o.y - 16, 124, 32); glow('glow', o.x, o.y - 60, 130 + Math.sin(G.time * 3) * 10, .55); spr(S.altar, o.x, o.y + 6, 1.1); }
     else if (o.gale) { const a = Math.min(1, G.gale.t * 2); ctx.lineCap = 'round'; for (let i = 0; i < 11; i++) { const u = i / 10, s = G.time * 11 + i * .9, r = 14 + u * 62; ctx.strokeStyle = `rgba(${i % 2 ? '215,235,250' : '140,175,215'},${a * (.9 - u * .35)})`; ctx.lineWidth = 8 - u * 2; ctx.beginPath(); ctx.ellipse(o.x + Math.sin(G.time * 5 + u * 4) * 10 * u, o.y - u * 150, r, r * .3, 0, s, s + 4.4); ctx.stroke(); } }
     else if (o.doll) { const t = G.doll.t; ctx.drawImage(S.shadow.c, o.x - 24, o.y - 8, 48, 16); spr(S.i_doll, o.x, o.y, 2, { rot: Math.sin(G.time * (t < 1.5 ? 40 : 7)) * .09 }); }
     else if (o.pet) { const c = o.pet, h = c.mv ? Math.abs(Math.sin(c.ph * 16)) * 7 : 0; ctx.drawImage(S.shadow.c, c.x - 14, c.y - 5, 28, 10); spr(o.evo ? S.phoenix : S.hen, c.x, c.y + 2 - h - (o.evo ? 6 : 0), o.evo ? .95 : .78, { flip: c.face, rot: c.mv ? Math.sin(c.ph * 16) * .14 : 0 }); }
@@ -150,7 +151,8 @@ function render(dt) {
   if (G.flash > 0) { ctx.fillStyle = `rgba(255,240,205,${Math.min(.75, G.flash)})`; ctx.fillRect(0, 0, W, H); }
   if (G.freeze > 0) { ctx.fillStyle = 'rgba(150,220,255,.12)'; ctx.fillRect(0, 0, W, H); }
   const low = p.hp / G.s.hp; if (p.hurt > 0 || low < .3) { const a = Math.max(p.hurt * 1.500, low < .3 ? .22 + Math.sin(G.time * 5) * .08 : 0), v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .55); v.addColorStop(0, 'rgba(190,20,30,0)'); v.addColorStop(1, `rgba(190,20,30,${a})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
-  // 화면 밖 보물함 방향
+  // 화면 밖 서낭당과 보물함 방향
+  if (G.altar && !inV(G.altar, -20) && (G.altar.t > 12 || Math.sin(G.time * 9) > -.3)) { const o = G.altar, a = Math.atan2(o.y - p.y, o.x - p.x), r = Math.min(W, H) * .4, x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r; ctx.save(); ctx.translate(x, y); ctx.drawImage(S.altar.c, -17, -22, 34, 43); ctx.rotate(a); ctx.fillStyle = '#8fe6a4'; ctx.beginPath(); ctx.moveTo(38, 0); ctx.lineTo(26, -8); ctx.lineTo(26, 8); ctx.fill(); ctx.restore(); }
   for (const i of G.items) if (i.k === 'chest' && !inV(i, -20)) { const a = Math.atan2(i.y - p.y, i.x - p.x), r = Math.min(W, H) * .36, x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r; ctx.save(); ctx.translate(x, y); ctx.drawImage(S.chest.c, -15, -13, 30, 25); ctx.rotate(a); ctx.fillStyle = '#ffd968'; ctx.beginPath(); ctx.moveTo(32, 0); ctx.lineTo(20, -8); ctx.lineTo(20, 8); ctx.fill(); ctx.restore(); }
   if (stick.on && G.state === 'play') { ctx.fillStyle = 'rgba(255,240,205,.12)'; ctx.strokeStyle = 'rgba(255,240,205,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x, stick.y, 52, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,240,205,.6)'; ctx.beginPath(); ctx.arc(stick.x + stick.dx, stick.y + stick.dy, 22, 0, TAU); ctx.fill(); }
 }
@@ -172,6 +174,7 @@ function minimap(dt) {
   mg.strokeStyle = 'rgba(255,240,205,.55)'; mg.strokeRect(c - VIEW.w / 2 * k, c - (VIEW.h / 2 + 16) * k, VIEW.w * k, VIEW.h * k);
   for (const e of G.en) if (e.elite) dot(e, 3, '#ff9a4c', 1); else if (e.b.boss) { dot(e, 5.5, INK, 1); dot(e, 4.5, '#ff3b30', 1); }
   for (const i of G.items) if (i.k === 'chest') { dot(i, 4.5, INK, 1); dot(i, 3.5, '#ffd968', 1); }
+  if (G.altar && (G.altar.t > 12 || Math.sin(G.time * 9) > -.3)) { let [x, y] = at(G.altar); x = clamp(x, 8, w - 8); y = clamp(y, 8, w - 8); mg.beginPath(); mg.moveTo(x, y - 7); mg.lineTo(x + 6, y); mg.lineTo(x, y + 7); mg.lineTo(x - 6, y); mg.closePath(); mg.fillStyle = '#6fe39a'; mg.fill(); mg.strokeStyle = INK; mg.lineWidth = 2; mg.stroke(); }
   dot(p, 3.6, INK); dot(p, 2.6, '#fff');
 }
 

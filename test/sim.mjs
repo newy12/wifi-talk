@@ -44,6 +44,16 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set(); put(); regrid(); G.nets.push({ x: 260, y: 0, r: 100, t: 1, T: 1, dmg: 1, evo: 0 }); run(.9); ok(wide() < 45, '투망이 모으지 않는다 ' + wide());
   set(); put(); G.items.push({ k: 'gale', x: 0, y: 0, t: 0 }); run(4); ok(G.by.gale > 0, '용오름'); run(4); ok(!G.gale, '용오름이 끝나지 않는다');
   set(); skill(); G.items.push({ k: 'tonic', x: 0, y: 0, t: 0 }); update(1 / 60); ok(skill(), '청심환'); const a = G.p.sk; run(1); ok(a - G.p.sk > 2.9, '청심환 속도'); }`, { Math, console })();
+// 서낭당: 나타났다 사라지고, 닿으면 서로 다른 소원 셋이 나오며, 소원마다 약속한 일이 일어난다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error('서낭당: ' + m); }, set = () => { newRun('mudang'); G.ev = 99; G.spawn = -9999; G.potT = 9999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); } };
+  for (const k in WISH) ok(WISHES[k], k); set(); G.altarT = .1; run(.5); ok(G.altar, '나타나지 않는다'); run(ALTAR.stay + 1); ok(!G.altar && G.altarT > 0, '사라지지 않는다');
+  G.altar = { x: G.p.x + 20, y: G.p.y, t: 9 }; run(.1); ok(new Set(G.wish).size === 3 && !G.altar, '소원 셋'); ok(!G.wish.includes('awaken') && !G.wish.includes('feast'), '못 비는 소원이 나온다');
+  set(); const w = G.wep[0]; WISH.train.go(); ok(w.lv === 3 && G.p.hp === G.s.hp / 2, '수련'); w.lv = 6; ok(WISH.awaken.ok(), '각성 조건'); WISH.awaken.go(); ok(w.evo === 1, '각성');
+  set(); const d = G.s.dmg; WISH.vow.go(); ok(Math.abs(G.s.dmg - d - .2) < 1e-9, '저주'); G.p.hp = 100; G.p.inv = 0; hitPlayer(20); ok(Math.abs(G.p.hp - 76) < 1e-9, '저주 피해 ' + G.p.hp);
+  set(); G.coins = 130; WISH.feast.go(); ok(G.coins === 30 && G.s.hp === 120 && G.p.hp === 120, '제사상'); const e = G.en.length; WISH.duel.go(); ok(G.en.length === e + 2 && G.en.every(q => q.elite), '맞대결');
+  set(); WISH.horde.go(); ok(!WISH.horde.ok(), '잔치 겹침'); G.horde = .1; run(.2); ok(G.items.filter(i => i.k === 'chest').length + G.chests.length === 3, '잔치 보물함');
+  newRun('mudang'); ok(!G.vow && !G.feast && !G.altar && G.s.hp === 100, '다음 판에 남는다'); while (pool().length) take(pool()[0]); ok(Object.keys(G.pas).filter(k => !PASSIVES[k].ch).length === 6, '장신구 칸'); }`, { Math, console })();
 // 구슬이 많이 쌓여도 잡은 자리에 떨어지고, 경험치 총량은 그대로다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);

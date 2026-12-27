@@ -17,7 +17,7 @@ const M = () => MAPS[G.map] || MAPS.field;
 function newRun(ch = save.sel, map = save.map || 'field') {
   Object.assign(G, {
     state: 'play', t: 0, ch, map: MAPS[map] ? map : 'field', bossN: 0, rain: null, trT: 2, trN: 0, trG: 0, envT: 6, wind: 0, windA: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], lobs: [],
-    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, nets: [], orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
+    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, nets: [], altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
     p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0, cast: 0, sk: 0, ward: 0, zeal: 0, dash: 0, vx: 0, vy: 0 }
   });
   addWeapon(CHARS[ch].w); calc(); G.p.hp = G.s.hp;
@@ -28,6 +28,7 @@ function calc() {
   const add = (o, n = 1) => { for (const k in o) s[k] += o[k] * n; };
   add(CHARS[G.ch].s);
   for (const k in G.pas) add(PASSIVES[k].s, G.pas[k]);
+  s.dmg += G.vow * ALTAR.vow; s.hp += G.feast * 20;
   for (const k in G.boon) add(BOONS[k].s, G.boon[k]);
   for (const k in SHRINE) add(SHRINE[k].s, save.up[k] || 0);
   s.gold *= M().gold; s.amt = (G.pas.ring >= 2) + (G.pas.ring >= 4);
@@ -140,7 +141,7 @@ function burst(x, y, col, n) { for (let i = 0; i < n && G.parts.length < 420; i+
 
 function hitPlayer(d) {
   const p = G.p; if (p.ward > 0 || p.dash > 0 || p.inv > 0 || G.state !== 'play' || G.flash > 1) return;
-  d = Math.max(1, d - G.s.armor); p.hp -= d; p.inv = .55; p.hurt = .3; G.shake = Math.max(G.shake, .45); Snd.play('hurt');
+  d = Math.max(1, d - G.s.armor) * (1 + G.vow * ALTAR.vow); p.hp -= d; p.inv = .55; p.hurt = .3; G.shake = Math.max(G.shake, .45); Snd.play('hurt');
   G.txt.push({ x: p.x, y: p.y - 60, s: '-' + Math.round(d), t: .8, bad: 1 }); burst(p.x, p.y - 20, '#ff6a55', 8);
   if (G.s.mirror) { G.fx.push({ k: 'ring', x: p.x, y: p.y, r: 130, t: .3, T: .3, col: '160,235,215' }); near(p.x, p.y, 130, e => { const a = Math.atan2(e.y - p.y, e.x - p.x); hurt(e, G.s.mirror * (1 + G.t / 240), 'mirror', Math.cos(a) * 260, Math.sin(a) * 260); }); }
   if (p.hp <= 0) {
@@ -399,7 +400,7 @@ function foes(dt) {
 function director(dt) {
   const st = STAGES.findLastIndex(s => G.t >= s[0]); if (st > G.stage) { G.stage = st; if (!st) toast(M().n, M().d); else if (st < 4) toast(STAGES[st][1], STAGES[st][2]); }
   const w = WAVES[Math.min(WAVES.length - 1, G.t / 30 | 0)], late = Math.max(0, G.t - NIGHT) / 60;
-  const alive = G.en.length, want = Math.min(300, w[0] + late * 20); G.spawn += dt * (w[1] * (1 + G.t / 900) + late * 2) * (alive < want * .5 ? 2.200 : 1);
+  const alive = G.en.length, horde = G.horde > 0 ? 2 : 1, want = Math.min(300, (w[0] + late * 20) * horde); G.spawn += dt * horde * (w[1] * (1 + G.t / 900) + late * 2) * (alive < want * .5 ? 2.200 : 1);
   while (G.spawn >= 1) { G.spawn--; if (alive < want) foe(roll(w[2]), ...edge()); }
   while (G.ev < EVENTS.length && G.t >= EVENTS[G.ev][0]) { const [, k, a] = EVENTS[G.ev++]; happen(k, a); }
   if (G.endless) { if ((G.bossT -= dt) <= 0) { G.bossT = 75; happen('boss', pick(M().bosses)); happen('elite', 'shade'); } }
@@ -453,6 +454,28 @@ function pickups(dt) {
   }
   G.items = G.items.filter(i => !i.got && (i.t < 90 || i.k === 'chest'));
 }
+// ---------- 서낭당 ----------
+// ok: 지금 빌 수 있는 소원인지, go: 이루어지는 일
+const WISH = {
+  awaken: { ok: () => G.wep.some(w => maxed(w) && !w.evo), go() { G.p.hp /= 2; const w = pick(G.wep.filter(w => maxed(w) && !w.evo)); w.evo = 1; return w; } },
+  train: { ok: () => G.wep.some(w => !maxed(w)), go() { G.p.hp /= 2; const w = pick(G.wep.filter(w => !maxed(w))); w.lv = Math.min(LV, w.lv + 2); return w; } },
+  horde: { ok: () => G.horde <= 0, go() { G.horde = ALTAR.horde; } },
+  duel: { ok: () => true, go() { const t = Object.keys(WAVES[Math.min(WAVES.length - 1, G.t / 30 | 0)][2]).filter(k => k !== 'shade' && k !== 'wisp'); for (let i = 0; i < 2; i++) happen('elite', pick(t.length ? t : ['maiden'])); } },
+  vow: { ok: () => true, go() { G.vow++; calc(); } },
+  feast: { ok: () => G.coins >= ALTAR.coins, go() { G.coins -= ALTAR.coins; G.feast++; calc(); G.p.hp = G.s.hp; } },
+  pray: { ok: () => true, go() { G.p.hp = Math.min(G.s.hp, G.p.hp + 30); G.rerolls++; } }
+};
+function wishes() { const o = Object.keys(WISH).filter(k => WISH[k].ok()), r = []; while (r.length < 3) r.push(...o.splice(Math.random() * o.length | 0, 1)); return r; }
+const chestAt = () => { const a = rnd(TAU), d = rnd(70, 120); G.items.push({ k: 'chest', x: G.p.x + Math.cos(a) * d, y: G.p.y + Math.sin(a) * d, n: 1, t: 0 }); };
+function shrine(dt) {
+  const p = G.p;
+  if (G.horde > 0 && (G.horde -= dt) <= 0) { for (let i = 0; i < 3; i++) chestAt(); Snd.play('chest'); toast('요괴 잔치', '버텨 냈다. 보물함 셋을 얻었다'); }
+  if (!G.altar) {
+    if ((G.altarT -= dt) > 0) return;
+    const a = rnd(TAU); G.altar = { x: p.x + Math.cos(a) * ALTAR.dist, y: p.y + Math.sin(a) * ALTAR.dist, t: ALTAR.stay }; Snd.play('bell'); toast('서낭당', '멀리서 방울이 울린다. 찾아가면 소원을 빈다');
+  } else if (Math.hypot(G.altar.x - p.x, G.altar.y - p.y) < 58) { G.wish = wishes(); G.altar = null; G.altarT = ALTAR.every; }
+  else if ((G.altar.t -= dt) <= 0) { G.altar = null; G.altarT = ALTAR.every; }
+}
 const maxed = w => w.lv >= LV;
 const canEvo = w => !w.evo && maxed(w) && G.pas[WEAPONS[w.id].p];
 function pool() {
@@ -460,7 +483,7 @@ function pool() {
   for (const w of G.wep) if (!maxed(w)) o.push({ k: 'w', id: w.id, up: w.lv, wt: 1.700 });
   if (G.wep.length < SLOTS) for (const id in WEAPONS) if (!G.wep.some(w => w.id === id)) o.push({ k: 'w', id, up: 0, wt: G.wep.length < 3 ? 1.300 : .8 });
   const np = Object.keys(G.pas).filter(k => !PASSIVES[k].ch).length;
-  for (const id in PASSIVES) { const l = G.pas[id] || 0, own = PASSIVES[id].ch; if (own && own !== G.ch) continue; if (own ? l < 5 : l ? l < 5 : np < 5) o.push({ k: 'p', id, up: l, wt: G.wep.some(w => WEAPONS[w.id].p === id) && !l ? 3 : own ? (l ? 1.5 : 3) : .75 }); }
+  for (const id in PASSIVES) { const l = G.pas[id] || 0, own = PASSIVES[id].ch; if (own && own !== G.ch) continue; if (own ? l < 5 : l ? l < 5 : np < PSLOTS) o.push({ k: 'p', id, up: l, wt: G.wep.some(w => WEAPONS[w.id].p === id) && !l ? 3 : own ? (l ? 1.5 : 3) : .75 }); }
   return o;
 }
 function choices(n = Math.random() < .12 + G.s.luck * .5 ? 4 : 3) {
@@ -529,6 +552,6 @@ function update(dt) {
     p.dash -= dt; p.x += p.dx * 1100 * dt; p.y += p.dy * 1100 * dt;
     for (const e of G.en) if (!e.dead && !p.dhit.has(e) && Math.hypot(e.x - p.x, e.y - p.y) < e.r + 62) { p.dhit.add(e); hurt(e, 70 * (1 + G.t / 200), 'skill', p.dy * 260, -p.dx * 260); }
   }
-  regrid(); weapons(dt); tricks(dt); foes(dt); pickups(dt); if (G.state === 'play') director(dt);
+  regrid(); weapons(dt); tricks(dt); foes(dt); pickups(dt); if (G.state === 'play') { director(dt); shrine(dt); }
   Snd.heat = clamp(G.t / NIGHT, 0, 1);
 }

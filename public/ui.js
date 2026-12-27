@@ -103,7 +103,7 @@ function shop() {
 function settings(ret) {
   const o = save.opt, b = (k, n) => `<button class="btn ${o[k] ? 'on' : ''}" data-o="${k}" aria-pressed="${o[k]}">${n} ${o[k] ? '켬' : '끔'}</button>`;
   show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0;display:grid;grid-template-columns:repeat(3,1fr)">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}${b('map', '미니맵')}${IN_APP ? b('vib', '진동') : ''}</div>
-  <dl class="how"><dt>이동</dt><dd>${IN_APP ? '화면을 누른 채 끌기' : 'WASD, 방향키, 또는 화면을 끌기'}</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>${IN_APP ? '' : '스페이스 키나 '}오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>미니맵</dt><dd>밤은 끝없이 이어진다. 네모 테두리가 지금 보이는 화면이고, 금색은 보물함, 하늘색은 도구, 갈색은 장독, 큰 붉은 점은 두목이다</dd><dt>기록</dt><dd>도중에 닫아도 그때까지의 기록이 남는다. 이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
+  <dl class="how"><dt>이동</dt><dd>${IN_APP ? '화면을 누른 채 끌기' : 'WASD, 방향키, 또는 화면을 끌기'}</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>${IN_APP ? '' : '스페이스 키나 '}오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>서낭당</dt><dd>이따금 멀리 나타났다 사라진다. 찾아가면 무언가를 바치고 소원을 빈다</dd><dt>미니맵</dt><dd>밤은 끝없이 이어진다. 네모 테두리가 지금 보이는 화면이고, 초록 마름모는 서낭당, 금색은 보물함, 하늘색은 도구, 갈색은 장독, 큰 붉은 점은 두목이다</dd><dt>기록</dt><dd>도중에 닫아도 그때까지의 기록이 남는다. 이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
   <div class="row foot"><button class="btn" id="b-back">돌아가기</button></div><p class="fine"><a href="${SITE}/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><a href="mailto:${CONTACT}">문의 ${CONTACT}</a><button id="b-forget">순위표에서 내 기록 지우기</button><span>버전 ${esc(String(APP_VERSION).slice(0, 7))}</span></p></section>`);
   on('#b-forget', b => {
     if (!b.classList.contains('ask')) { b.classList.add('ask'); b.textContent = '되돌릴 수 없어요. 한 번 더 누르면 지워요'; return; }
@@ -141,6 +141,12 @@ function forge() {                    // 끝없는 밤의 두목 상자: 무기 
   show(`<section class="cards"><h2>어떤 무기를 벼릴까</h2><div class="pick">${list.map(c => `<button class="card">${card(c)}</button>`).join('')}</div></section>`);
   on('.card', (b, i) => { if (performance.now() - shownAt < 260) return; take(list[i]); G.forge--; resume(); });
   if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.card').focus({ preventScroll: true });
+}
+function wish() {                     // 서낭당: 바치고 얻는다. 그냥 지나가도 된다
+  const list = G.wish; G.wish = null; G.state = 'level'; Snd.play('bell');
+  show(`<section class="cards"><h2>서낭당</h2><div class="pick">${list.map(k => { const w = WISHES[k]; return `<button class="card">${img(w.i)}<em>${w.c}</em><strong>${w.n}</strong><p>${w.d}</p></button>`; }).join('')}</div><div class="tools"><button class="btn" id="b-back">그냥 지나간다</button></div></section>`);
+  on('.card', (b, i) => { if (performance.now() - shownAt < 350) return; const w = WISH[list[i]].go(); resume(); Snd.play(list[i] === 'pray' ? 'item' : 'evo'); if (w) toast(w.evo ? WEAPONS[w.id].evo : WEAPONS[w.id].n, w.evo ? '짝 없이 각성했다' : `${w.lv}단계가 되었다`); });
+  on('#b-back', resume); if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.card').focus({ preventScroll: true });
 }
 function chest() {
   const got = openChest(G.chests.shift()), evo = got.some(c => c.k === 'e'); G.state = 'chest'; Snd.play(evo ? 'evo' : 'chest');
@@ -199,7 +205,7 @@ function dawn() {
 // ---------- 화면 위 정보 ----------
 let gearKey = '';
 function hud() {
-  const T = mmss(G.t), t = $('#time'); if (t.textContent !== T) { t.textContent = T; $('#stage').textContent = G.endless ? '끝없는 밤' : STAGES[Math.max(0, G.stage)][1]; }
+  const T = mmss(G.t), t = $('#time'); if (t.textContent !== T) { t.textContent = T; $('#stage').textContent = G.horde > 0 ? `요괴 잔치 ${Math.ceil(G.horde)}초` : G.endless ? '끝없는 밤' : STAGES[Math.max(0, G.stage)][1]; }
   $('#xp i').style.width = clamp(G.xp / G.need, 0, 1) * 100 + '%'; $('#lv').textContent = '레벨 ' + G.lv; $('#kills').textContent = num(G.kills) + '마리'; $('#coins').textContent = '엽전 ' + num(G.coins);
   const sk = Math.max(0, G.p.sk), sb = $('#skill'); sb.className = sk ? 'wait' : ''; sb.style.setProperty('--c', sk ? sk / G.p.skT * 100 + '%' : '0%'); sb.lastElementChild.textContent = sk ? Math.ceil(sk) : '';
   const k = JSON.stringify([G.wep.map(w => [w.id, w.lv, w.evo, w.pow]), G.pas]); if (k !== gearKey) { gearKey = k; $('#gear').innerHTML = G.wep.map(w => `<span class="${w.evo ? 'e' : ''}">${img(w.id)}<b>${w.pow ? '+' + w.pow : w.evo ? '' : w.lv}</b></span>`).join('') + Object.entries(G.pas).map(([k, l]) => `<span class="p">${img(k)}<b>${l}</b></span>`).join(''); }
@@ -238,7 +244,7 @@ function tuneQuality() {
   else if (slow > .6 && quality > .55) { trial = { q: quality, avg, t: G.time + 2.5 }; quality -= .2; slow = 0; resize(); }
 }
 function after() {
-  if (G.state === 'play') { if (G.chests.length) chest(); else if (G.forge > 0) forge(); else if (G.pend > 0) levelUp(); }
+  if (G.state === 'play') { if (G.chests.length) chest(); else if (G.forge > 0) forge(); else if (G.wish) wish(); else if (G.pend > 0) levelUp(); }
   else if (G.state === 'over') finish(false); else if (G.state === 'win') dawn();
 }
 function frame(now) {
