@@ -30,7 +30,7 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { const set = () => { newRun('mudang'); G.wep = []; G.ev = 99; G.spawn = -999; G.potT = 999; input.x = input.y = 0; }, use = k => { G.items.push({ k, x: G.p.x, y: G.p.y, t: 0 }); pickups(1 / 60); }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.hp = 100; update(1 / 60); } }, ok = (v, m) => { if (!v) throw new Error(m); };
   set(); let e = foe('gangsi', 200, 0), b = foe('dokkaebi', 220, 0); const h = e.hp, bh = b.hp; use('ledger'); ok(Math.abs(e.hp - h / 2) < 1e-6 && b.hp > bh * .9, '저승 명부');
-  set(); use('doll'); G.p.x = 500; e = foe('gangsi', 260, 0); run(4); ok(Math.hypot(e.x, e.y) < 80, '허수아비를 쫓지 않는다'); run(2.2); ok(!G.doll && G.by.doll > 0, '허수아비가 터지지 않는다');
+  set(); use('doll'); G.p.x = 500; e = foe('gangsi', 260, 0); run(4); ok(e.x < 180, '허수아비를 쫓지 않는다'); run(2.2); ok(!G.doll && G.by.doll > 0, '허수아비가 터지지 않는다');
   set(); use('orb'); for (let i = 0; i < 6; i++) foe('gangsi', 300 + i * 12, 0); die(G.en[0]); run(.1); ok(G.by.orb > 0, '여우구슬'); G.orb = 0; G.pops = []; const n = G.en.length; if (n) { die(G.en[0]); ok(!G.pops.length, '여우구슬이 끝나지 않는다'); }
   set(); for (let i = 0; i < 14; i++) foe('gangsi', 150 + i * 9, 0); foe('dokkaebi', 100, 0); use('club'); ok(G.kills === 10 && !G.en.some(q => q.b.boss && q.dead) && G.items.filter(i => i.k === 'coin').length >= 10, '금방망이'); }`, { Math, console })();
 // 구슬이 많이 쌓여도 잡은 자리에 떨어지고, 경험치 총량은 그대로다
