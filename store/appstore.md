@@ -17,7 +17,7 @@ App Store Connect 에 그대로 붙여 넣는다. 칸 이름은 화면과 조금
 | 저작권 | 2026 Youngjae Kim |
 | 개인정보처리방침 URL | https://wifi-graffiti.wifi-graffiti.workers.dev/privacy.html |
 | 지원 URL | https://wifi-graffiti.wifi-graffiti.workers.dev/privacy.html#contact |
-| 마케팅 URL (선택) | https://wifi-graffiti.wifi-graffiti.workers.dev |
+| 마케팅 URL (선택) | 비워 둔다 (웹 버전에는 후원 계좌가 보인다) |
 
 "첫닭"은 다른 앱이 쓰고 있어 앱스토어 이름만 이렇게 정했다. 홈 화면과 게임 안에서는 첫닭이다.
 
@@ -86,7 +86,7 @@ App Store Connect 에 그대로 붙여 넣는다. 칸 이름은 화면과 조금
 | 사용자 제작 콘텐츠 | 예 | 순위표에 직접 적은 이름이 공개된다 |
 | 소셜 미디어, 메시지와 채팅, 광고, 제한 없는 웹 접속, 위치 공유 | 아니요 | |
 | 루트 박스 | 아니요 | 보물함은 돈으로 살 수 없다 |
-| 경연 | 없음 | 상품이나 대회가 없다 |
+| 시합(경연) | 빈번 | 질문 설명에 순위 경쟁이 들어 있고, 오늘의 순위표가 늘 있다 |
 | 자녀 보호 기능, 나이 확인 | 아니요 | |
 
 예상 등급: 전체 13+, 대한민국 12+. 최종 등급은 답을 넣은 뒤 화면에 나오는 것이 맞다.
