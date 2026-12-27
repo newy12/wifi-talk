@@ -19,6 +19,10 @@ console.log(one); for (const k in one) assert.ok(one[k] > 0, k + ' 피해 없음
 // 전용 보물은 그 캐릭터에게만 나온다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { for (const ch in CHARS) { newRun(ch); const t = pool().filter(c => PASSIVES[c.id]?.ch).map(c => c.id); if (t.join() !== 't_' + ch) throw new Error(ch + ' 보물: ' + t); } }`, { Math, console })();
+// 구슬이 많이 쌓여도 잡은 자리에 떨어지고, 경험치 총량은 그대로다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);
+  if (!G.gems.some(g => Math.abs(g.x - 90000) < 20) || G.gems.length > 381 || G.gems.reduce((a, g) => a + g.v, 0) !== 601) throw new Error('구슬이 사라졌다'); }`, { Math, console })();
 // 판마다 다른 프로세스 스레드에서 한꺼번에 돌린다
 const RUNS = [['mudang', 'field'], ['seonbi', 'bamboo'], ['geomgaek', 'snow'], ['hunter', 'hell'], ['herb', 'snow'], ['duri', 'field']];
 await Promise.all(RUNS.map(([ch, map]) => new Promise((ok, no) => {

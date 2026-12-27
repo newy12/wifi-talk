@@ -103,7 +103,11 @@ function dropItem(x, y, rare) {
   if (k === 'coin') for (let i = 0; i < 3; i++) G.items.push({ k, x: x + rnd(-18, 18), y: y + rnd(-14, 14), t: 0 }); else G.items.push({ k, x, y, t: 0 });
 }
 function gem(x, y, v) {
-  if (G.gems.length > 380) { const g = pick(G.gems); if (!g.go) { g.v += v; return; } }   // 너무 많이 쌓이면 합친다
+  if (G.gems.length > 380) {   // 너무 많이 쌓이면 가장 멀리 두고 온 둘을 합친다. 방금 잡은 자리에는 늘 새 구슬이 떨어진다
+    let a = null, b = null, da = -1, db = -1;
+    for (const g of G.gems) if (!g.go) { const d = (g.x - G.p.x) ** 2 + (g.y - G.p.y) ** 2; if (d > da) { b = a; db = da; a = g; da = d; } else if (d > db) { b = g; db = d; } }
+    if (b) { b.v += a.v; G.gems.splice(G.gems.indexOf(a), 1); }
+  }
   G.gems.push({ x: x + rnd(-8, 8), y: y + rnd(-6, 6), v, go: 0 });
 }
 function burst(x, y, col, n) { for (let i = 0; i < n && G.parts.length < 420; i++) { const a = rnd(TAU), v = rnd(30, 190); G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: rnd(.25, .65), T: .65, r: rnd(1.500, 4), col }); } }
