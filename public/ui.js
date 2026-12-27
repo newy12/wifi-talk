@@ -114,7 +114,7 @@ function settings(ret) {
 
 // ---------- 판 중간 화면 ----------
 function diff(id, l) {                // 다음 단계에서 달라지는 수치
-  const a = WEAPONS[id].st(l, 0), b = WEAPONS[id].st(l + 1, 0), n = { dmg: '피해', n: '개수', r: '범위', cd: '대기', pierce: '관통' }, f = v => +(+v).toFixed(2);
+  const a = WEAPONS[id].st(l, 0), b = WEAPONS[id].st(l + 1, 0), n = { dmg: '피해', n: '개수', r: '범위', cd: '대기', pierce: '관통', hop: '튕김' }, f = v => +(+v).toFixed(2);
   return Object.keys(n).filter(k => k in a && f(a[k]) !== f(b[k])).map(k => `<span>${n[k]} ${f(a[k])} → ${f(b[k])}</span>`).join(' ');
 }
 function card(c) {
@@ -213,7 +213,7 @@ addEventListener('keydown', e => {
   const c = e.code;
   if (G.state === 'play') { if (MOVE[c]) { keys[c] = 1; e.preventDefault(); } else if (c === 'Space') { e.preventDefault(); if (!e.repeat) skill(); } else if (c === 'Escape' || c === 'KeyP') pause(); return; }
   if (c === 'Escape') { if (G.state === 'pause') $('#b-go') ? resume() : pause(); else $('#b-back')?.click(); return; }
-  if (G.state === 'level') { const b = [...ov.querySelectorAll('.card')]; if (/^(Digit|Numpad)[1-5]$/.test(c)) b[+c.slice(-1) - 1]?.click(); else if (c === 'KeyR') $('#b-re')?.click(); else if (MOVE[c]) { const i = b.indexOf(document.activeElement), [x, y] = MOVE[c]; b[(i + (x || y) + b.length) % b.length].focus(); e.preventDefault(); } }
+  if (G.state === 'level') { const b = [...ov.querySelectorAll('.card')]; if (/^(Digit|Numpad)[1-6]$/.test(c)) b[+c.slice(-1) - 1]?.click(); else if (c === 'KeyR') $('#b-re')?.click(); else if (MOVE[c]) { const i = b.indexOf(document.activeElement), [x, y] = MOVE[c]; b[(i + (x || y) + b.length) % b.length].focus(); e.preventDefault(); } }
 });
 addEventListener('keyup', e => { keys[e.code] = 0; });
 cv.addEventListener('pointerdown', e => { document.activeElement?.blur?.(); if (G.state !== 'play') return; Object.assign(stick, { on: true, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); cv.setPointerCapture(e.pointerId); });

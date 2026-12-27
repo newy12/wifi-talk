@@ -1,5 +1,5 @@
 // 화면 없이 게임 규칙만 돌려 본다: 오류 없이 진행되고, 난이도가 오르고, 새벽이 오는지.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { Worker } from 'node:worker_threads';
 import assert from 'node:assert/strict';
@@ -33,6 +33,17 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set(); use('doll'); G.p.x = 500; e = foe('gangsi', 260, 0); run(4); ok(e.x < 180, '허수아비를 쫓지 않는다'); run(2.2); ok(!G.doll && G.by.doll > 0, '허수아비가 터지지 않는다');
   set(); use('orb'); for (let i = 0; i < 6; i++) foe('gangsi', 300 + i * 12, 0); die(G.en[0]); run(.1); ok(G.by.orb > 0, '여우구슬'); G.orb = 0; G.pops = []; const n = G.en.length; if (n) { die(G.en[0]); ok(!G.pops.length, '여우구슬이 끝나지 않는다'); }
   set(); for (let i = 0; i < 14; i++) foe('gangsi', 150 + i * 9, 0); foe('dokkaebi', 100, 0); use('club'); ok(G.kills === 10 && !G.en.some(q => q.b.boss && q.dead) && G.items.filter(i => i.k === 'coin').length >= 10, '금방망이'); }`, { Math, console })();
+// 서버가 받아 주는 무기 수와 종류가 게임과 같아야 기록이 거부되지 않는다
+{ const dir = new URL('../supabase/migrations/', import.meta.url), sql = readdirSync(dir).sort().map(f => readFileSync(new URL(f, dir), 'utf8')).filter(s => s.includes('function private.game_apply')).at(-1);
+  const g = vm.runInNewContext(src + ';({ ids: Object.keys(WEAPONS), n: SLOTS })', { Math }); assert.equal(+sql.match(/cardinality\(w\) > (\d+)/)[1], g.n); for (const id of g.ids) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 무기: ' + id); }
+// 무기는 여섯까지. 투망은 모으고, 용오름은 빨아들이고, 청심환은 기술을 채운다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error(m); }, set = () => { newRun('mudang'); G.wep = []; G.ev = 99; G.spawn = -999; G.potT = 999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.hp = 100; update(1 / 60); } };
+  newRun('mudang'); while (pool().length) take(pool().find(c => c.k === 'w') || pool()[0]); ok(G.wep.length === 6, '무기 칸');
+  const wide = () => Math.max(...G.en.map(e => Math.abs(e.x - 260))), put = () => { for (const x of [200, 260, 320]) foe('egg', x, 0).hp = 1e6; };
+  set(); put(); regrid(); G.nets.push({ x: 260, y: 0, r: 100, t: 1, T: 1, dmg: 1, evo: 0 }); run(.9); ok(wide() < 45, '투망이 모으지 않는다 ' + wide());
+  set(); put(); G.items.push({ k: 'gale', x: 0, y: 0, t: 0 }); run(4); ok(G.by.gale > 0, '용오름'); run(4); ok(!G.gale, '용오름이 끝나지 않는다');
+  set(); skill(); G.items.push({ k: 'tonic', x: 0, y: 0, t: 0 }); update(1 / 60); ok(skill(), '청심환'); const a = G.p.sk; run(1); ok(a - G.p.sk > 2.9, '청심환 속도'); }`, { Math, console })();
 // 구슬이 많이 쌓여도 잡은 자리에 떨어지고, 경험치 총량은 그대로다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);

@@ -208,6 +208,8 @@ function makeArt() {
     form(g, 'M6 22 L54 22 L52 46 L8 46Z', '#a3342e', '#651f33', 6); form(g, 'M5 22 Q8 6 30 6 Q52 6 55 22Z', '#c9443b', '#7f2636', 5);
     line(g, 'M16 9 L16 45 M44 9 L44 45', '#f0c04f', 4); form(g, ell(30, 25, 7, 7), '#ffd968', '#c08a35', 2); line(g, 'M30 24 L30 28', INK, 2.4);
   });
+  S.top = mk(34, 38, g => { line(g, 'M17 4 L17 12', INK, 6); line(g, 'M17 4 L17 12', '#c98f56', 3); form(g, 'M4 14 Q17 7 30 14 Q29 25 17 36 Q5 25 4 14Z', '#d8432e', '#8f2230', 4); form(g, ell(17, 14, 13, 5), '#ffd968', '#c08a35', 2, 2); line(g, 'M8 23 Q17 28 26 23', '#ffe9b0', 2.6); });
+  S.netb = mk(34, 34, g => { form(g, ell(17, 17, 13, 12), '#d9c49a', '#9a7f55', 4); line(g, 'M7 11 L25 27 M12 6 L29 21 M5 19 L16 29 M27 11 L9 27 M22 6 L5 21 M29 18 L18 29', '#6b5233', 1.6); });
   const gem = (a, b, c) => mk(20, 20, g => { form(g, 'M10 2 L17 9 L10 18 L3 9Z', a, b, 3, 1.6, '#1a1430'); line(g, 'M7 8 L10 5', c, 1.8); });
   S.gem1 = gem('#7be3dc', '#2f87a8', '#fff'); S.gem2 = gem('#ffd968', '#d07a2c', '#fff'); S.gem3 = gem('#ff7d92', '#b0285e', '#fff');
   S.coin = mk(22, 22, g => { form(g, ell(11, 11, 9), '#f2c65a', '#b57a2f', 2.5, 1.8); g.fillStyle = INK; g.fillRect(8, 8, 6, 6); });
@@ -330,5 +332,9 @@ function makeArt() {
   ic('ledger', g => { form(g, 'M9 5 L39 5 L39 43 L9 43Z', '#4a3a70', '#261a45', 5); form(g, 'M19 10 L33 10 L33 33 L19 33Z', '#f3e6c4', '#c9ac7a', 3, 1.8); line(g, 'M23 15 L29 15 M26 13 L26 29 M22 21 L30 21 M23 28 L29 26', '#a3342e', 2.2); line(g, 'M13 6 L13 42', '#f0c04f', 2); line(g, 'M10 14 L16 14 M10 24 L16 24 M10 34 L16 34', '#f0c04f', 2); });
   ic('orb', g => { form(g, 'M24 3 Q31 9 38 11 Q46 22 41 33 Q34 45 24 45 Q14 45 7 33 Q2 22 10 11 Q17 9 24 3Z', '#8f6be0', '#4b2f96', 5); form(g, ell(24, 27, 12, 12), '#ffd3ec', '#e06aa8', 5); dot(g, 20, 22, 3.4, 2.6, '#fff'); });
   ic('club', g => { form(g, 'M8 45 L3 40 L20 21 Q22 8 34 3 Q45 3 45 14 Q40 26 27 28Z', '#ffd968', '#c08a35', 5); for (const [x, y] of [[30, 11], [38, 10], [36, 18], [28, 19]]) dot(g, x, y, 2.3, 2.3, '#8f5a1f'); line(g, 'M9 34 L14 39', '#a3342e', 3.4); });
-  for (const k of ['cake', 'bomb', 'ice', 'lode', 'ward', 'zeal', 'dew', 'doll', 'ledger', 'orb', 'club']) { const im = new Image(); im.src = ICON[k]; S['i_' + k] = { c: im, f: im, w: 34, h: 34 }; }
+  ic('top', g => put(g, S.top, 24, 24, 1.15));
+  ic('net', g => { form(g, 'M24 4 Q40 14 44 36 Q24 47 4 36 Q8 14 24 4Z', '#efe0ba', '#b39a6c', 4); line(g, 'M24 6 Q15 20 14 40 M24 6 Q33 20 34 40 M24 6 L24 43 M13 15 Q24 20 35 15 M8 25 Q24 31 40 25 M5 34 Q24 41 43 34', '#6b5233', 1.8); for (const [x, y] of [[5, 37], [14, 42], [24, 43], [34, 42], [43, 37]]) dot(g, x, y, 3, 3, INK); });
+  ic('gale', g => { for (const [d, w] of [['M6 9 Q24 17 42 9', 7], ['M10 19 Q25 26 38 18', 6.5], ['M15 28 Q26 34 34 27', 6], ['M20 36 Q26 41 30 35', 5.5], ['M24 43 L26 45', 5]]) { line(g, d, INK, w + 4); line(g, d, '#a9d4f0', w); line(g, d, '#eefaff', w * .35); } });
+  ic('tonic', g => { form(g, ell(24, 26, 18, 17), '#ffd968', '#c08a35', 6); line(g, 'M24 15 L24 37 M14 24 L34 24 M17 32 L31 32', '#a3342e', 3); dot(g, 16, 17, 4, 2.6, '#fff6d8'); });
+  for (const k of ['cake', 'bomb', 'ice', 'lode', 'ward', 'zeal', 'dew', 'doll', 'ledger', 'orb', 'club', 'gale', 'tonic']) { const im = new Image(); im.src = ICON[k]; S['i_' + k] = { c: im, f: im, w: 34, h: 34 }; }
 }
