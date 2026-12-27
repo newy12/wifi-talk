@@ -98,6 +98,8 @@ const WISHES = {
   feast:  { n: '제사상',   i: 'dew',    c: '이 판에서 모은 엽전 100개',  d: '체력을 모두 되찾고 최대 체력 +20' },
   pray:   { n: '작은 소원', i: 'bell',   c: '바칠 것 없음',         d: '체력 30 회복, 다시 뽑기 +1' }
 };
+// 길 잃은 혼령: 찾아서 서낭당까지 데려가면 곁을 지킨다. life: 데려가는 동안 요괴에게 닿아도 되는 횟수, save: 대신 막아 줄 때 되찾는 체력
+const KID = { first: 150, every: 120, stay: 60, dist: 700, life: 3, cd: 1.1, save: .4 };
 // 새 도구의 세기. 요괴의 최대 체력에 견주므로 밤이 깊어도 약해지지 않는다. tough: 두목과 우두머리에게는 이만큼만 듣는다
 const TRICK = { dollT: 6, dollR: 200, doll: .4, ledger: .5, orbT: 10, orbR: 74, orb: .25, club: 10, galeT: 7, galeR: 240, gale: .05, tonicT: 12, tough: { boss: .12, elite: .4 } };
 

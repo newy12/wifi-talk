@@ -24,6 +24,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 /* 기술 단추는 미니맵 위에. 미니맵을 끄면 구석으로 내려온다 */
 #map:not([hidden])+#skill{bottom:calc(164px + env(safe-area-inset-bottom,0px))}
 @media(max-width:620px){#map{width:96px;height:96px}#map:not([hidden])+#skill{bottom:calc(126px + env(safe-area-inset-bottom,0px))}}
+.met{margin:-4px 0 12px;font-size:17px;color:#bfe6ff}
 #toast{position:fixed;left:0;right:0;top:max(27%,calc(186px + env(safe-area-inset-top,0px)));text-align:center;pointer-events:none;opacity:0}
 body:has(#ov.dim) #toast{visibility:hidden}
 #toast.on{animation:toast 2.600s both}#toast b{display:block;font:400 72px/1 "East Sea Dokdo","Gowun Batang",serif;text-shadow:0 4px 0 #17111f,0 0 22px #17111f}#toast.bad b{color:#ff7a5c}#toast span{text-shadow:0 2px 4px #000}

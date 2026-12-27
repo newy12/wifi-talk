@@ -17,7 +17,7 @@ const M = () => MAPS[G.map] || MAPS.field;
 function newRun(ch = save.sel, map = save.map || 'field') {
   Object.assign(G, {
     state: 'play', t: 0, ch, map: MAPS[map] ? map : 'field', bossN: 0, rain: null, trT: 2, trN: 0, trG: 0, envT: 6, wind: 0, windA: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], lobs: [],
-    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, nets: [], altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
+    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, nets: [], kid: null, kidT: KID.first, kidNew: false, altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
     p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0, cast: 0, sk: 0, ward: 0, zeal: 0, dash: 0, vx: 0, vy: 0 }
   });
   addWeapon(CHARS[ch].w); calc(); G.p.hp = G.s.hp;
@@ -145,6 +145,7 @@ function hitPlayer(d) {
   G.txt.push({ x: p.x, y: p.y - 60, s: '-' + Math.round(d), t: .8, bad: 1 }); burst(p.x, p.y - 20, '#ff6a55', 8);
   if (G.s.mirror) { G.fx.push({ k: 'ring', x: p.x, y: p.y, r: 130, t: .3, T: .3, col: '160,235,215' }); near(p.x, p.y, 130, e => { const a = Math.atan2(e.y - p.y, e.x - p.x); hurt(e, G.s.mirror * (1 + G.t / 240), 'mirror', Math.cos(a) * 260, Math.sin(a) * 260); }); }
   if (p.hp <= 0) {
+    if (G.kid?.st === 'guard') { burst(G.kid.x, G.kid.y - 20, '#bfe6ff', 40); G.kid = null; G.kidT = Infinity; p.hp = G.s.hp * KID.save; p.inv = 3; blast(300, 100, 'kid'); toast('안녕', '혼령이 대신 막아 주고 떠났다'); return; }
     if (G.revives > 0) { G.revives--; p.hp = G.s.hp * .6; p.inv = 3; blast(320, 120, '환생'); toast('환생', '한 번 더 일어선다'); }
     else { p.hp = 0; G.state = 'dying'; G.dieT = 1.500; Snd.play('dead'); }
   }
@@ -467,14 +468,36 @@ const WISH = {
 };
 function wishes() { const o = Object.keys(WISH).filter(k => WISH[k].ok()), r = []; while (r.length < 3) r.push(...o.splice(Math.random() * o.length | 0, 1)); return r; }
 const chestAt = () => { const a = rnd(TAU), d = rnd(70, 120); G.items.push({ k: 'chest', x: G.p.x + Math.cos(a) * d, y: G.p.y + Math.sin(a) * d, n: 1, t: 0 }); };
+function spirit(dt) {                 // 길 잃은 혼령: lost(울고 있다) → follow(따라온다) → guard(지켜 준다)
+  const p = G.p, k = G.kid;
+  if (!k) {
+    if ((G.kidT -= dt) > 0) return;
+    const a = rnd(TAU); G.kid = { st: 'lost', x: p.x + Math.cos(a) * KID.dist, y: p.y + Math.sin(a) * KID.dist, t: KID.stay, life: KID.life, inv: 0, face: 1 }; Snd.play('bell'); toast('훌쩍훌쩍', '어디선가 아이 울음소리가 들린다'); return;
+  }
+  const dx = p.x - k.x, dy = p.y - k.y, d = Math.hypot(dx, dy) || 1; if (Math.abs(dx) > 4) k.face = dx > 0 ? 1 : -1;
+  if (k.st === 'lost') {
+    if (d < 50) { k.st = 'follow'; k.inv = 2; if (!G.altar) G.altarT = Math.min(G.altarT, 2.8); Snd.play('item'); toast('길 잃은 혼령', '서낭당까지 데려다주자'); }
+    else if ((k.t -= dt) <= 0) { G.kid = null; G.kidT = KID.every; }
+    return;
+  }
+  if (d > 44) { const v = Math.min((d - 44) * 5, 420) * dt; k.x += dx / d * v; k.y += dy / d * v; }
+  k.inv -= dt;
+  if (k.st === 'follow') {
+    if (k.inv <= 0) near(k.x, k.y, 8, e => { if (e.type === 'pot' || e.born > 0) return; k.life--; k.inv = 2; Snd.play('hurt'); burst(k.x, k.y - 20, '#bfe6ff', 10); return true; });
+    if (k.life <= 0) { G.kid = null; G.kidT = KID.every; toast('혼령이 놀라 달아났다', '다시 울음소리가 들리면 찾아보자'); }
+  } else if ((k.t -= dt) <= 0) {
+    const e = nearest(1, k.x, k.y)[0]; k.t = e ? KID.cd : .3;
+    if (e) { const a = Math.atan2(e.y - k.y, e.x - k.x); G.shots.push({ k: 'kid', x: k.x, y: k.y - 14, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, r: 15, dmg: 24 + G.t * .16, pc: 4, t: 1.4, src: 'kid', hit: new Set }); }
+  }
+}
 function shrine(dt) {
   const p = G.p;
   if (G.horde > 0 && (G.horde -= dt) <= 0) { for (let i = 0; i < 3; i++) chestAt(); Snd.play('chest'); toast('요괴 잔치', '버텨 냈다. 보물함 셋을 얻었다'); }
   if (!G.altar) {
     if ((G.altarT -= dt) > 0) return;
     const a = rnd(TAU); G.altar = { x: p.x + Math.cos(a) * ALTAR.dist, y: p.y + Math.sin(a) * ALTAR.dist, t: ALTAR.stay }; Snd.play('bell'); toast('서낭당', '멀리서 방울이 울린다. 찾아가면 소원을 빈다');
-  } else if (Math.hypot(G.altar.x - p.x, G.altar.y - p.y) < 58) { G.wish = wishes(); G.altar = null; G.altarT = ALTAR.every; }
-  else if ((G.altar.t -= dt) <= 0) { G.altar = null; G.altarT = ALTAR.every; }
+  } else if (Math.hypot(G.altar.x - p.x, G.altar.y - p.y) < 58) { if (G.kid?.st === 'follow') { G.kid.st = 'guard'; G.kid.t = 1; G.kidNew = true; } G.wish = wishes(); G.altar = null; G.altarT = ALTAR.every; }
+  else if (G.kid?.st !== 'follow' && (G.altar.t -= dt) <= 0) { G.altar = null; G.altarT = ALTAR.every; }
 }
 const maxed = w => w.lv >= LV;
 const canEvo = w => !w.evo && maxed(w) && G.pas[WEAPONS[w.id].p];
@@ -552,6 +575,6 @@ function update(dt) {
     p.dash -= dt; p.x += p.dx * 1100 * dt; p.y += p.dy * 1100 * dt;
     for (const e of G.en) if (!e.dead && !p.dhit.has(e) && Math.hypot(e.x - p.x, e.y - p.y) < e.r + 62) { p.dhit.add(e); hurt(e, 70 * (1 + G.t / 200), 'skill', p.dy * 260, -p.dx * 260); }
   }
-  regrid(); weapons(dt); tricks(dt); foes(dt); pickups(dt); if (G.state === 'play') { director(dt); shrine(dt); }
+  regrid(); weapons(dt); tricks(dt); foes(dt); pickups(dt); if (G.state === 'play') { director(dt); spirit(dt); shrine(dt); }
   Snd.heat = clamp(G.t / NIGHT, 0, 1);
 }

@@ -54,6 +54,15 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set(); G.coins = 130; WISH.feast.go(); ok(G.coins === 30 && G.s.hp === 120 && G.p.hp === 120, '제사상'); const e = G.en.length; WISH.duel.go(); ok(G.en.length === e + 2 && G.en.every(q => q.elite), '맞대결');
   set(); WISH.horde.go(); ok(!WISH.horde.ok(), '잔치 겹침'); G.horde = .1; run(.2); ok(G.items.filter(i => i.k === 'chest').length + G.chests.length === 3, '잔치 보물함');
   newRun('mudang'); ok(!G.vow && !G.feast && !G.altar && G.s.hp === 100, '다음 판에 남는다'); while (pool().length) take(pool()[0]); ok(Object.keys(G.pas).filter(k => !PASSIVES[k].ch).length === 6, '장신구 칸'); }`, { Math, console })();
+// 길 잃은 혼령: 울다가, 따라오고, 서낭당에서 지킴이가 되고, 한 번 대신 막아 주고 떠난다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error('혼령: ' + m); }, set = () => { newRun('mudang'); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = 9999; G.altarT = 9999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); } };
+  const lost = () => { set(); G.kidT = .05; run(.2); ok(G.kid.st === 'lost', '나타나지 않는다'); };
+  lost(); run(KID.stay + 1); ok(!G.kid && G.kidT > 0, '사라지지 않는다');
+  lost(); G.kid.x = G.p.x + 30; G.kid.y = G.p.y; run(.1); ok(G.kid.st === 'follow' && G.altarT < 3, '따라오지 않는다'); run(4); ok(G.altar, '서낭당이 곧 나타나야 한다'); const t = G.altar.t; run(2); ok(G.altar.t === t, '데려가는 동안 서낭당이 사라지면 안 된다');
+  G.p.x += 600; run(3); ok(Math.hypot(G.kid.x - G.p.x, G.kid.y - G.p.y) < 60, '뒤처진다'); G.altar.x = G.p.x; G.altar.y = G.p.y; run(.1); ok(G.kid.st === 'guard' && G.kidNew && G.wish, '지킴이가 되지 않는다');
+  foe('shade', G.p.x + 200, G.p.y).hp = 1e6; run(3); ok(G.by.kid > 0, '돕지 않는다'); G.en = []; G.p.inv = 0; G.p.hp = 5; hitPlayer(99); ok(G.state === 'play' && !G.kid && Math.abs(G.p.hp - G.s.hp * KID.save) < 1e-9, '대신 막아 주지 않는다'); G.p.inv = 0; hitPlayer(999); ok(G.state === 'dying', '두 번 막아 주면 안 된다');
+  lost(); G.kid.st = 'follow'; G.kid.x = G.p.x; G.kid.y = G.p.y; for (let i = 0; i < 600 && G.kid; i++) { G.p.inv = 9; if (!G.en.length) foe('shade', G.p.x, G.p.y).hp = 1e6; update(1 / 60); } ok(!G.kid && G.kidT > 100, '달아나지 않는다'); newRun('mudang'); ok(!G.kid && G.kidT === KID.first, '다음 판에 남는다'); }`, { Math, console })();
 // 구슬이 많이 쌓여도 잡은 자리에 떨어지고, 경험치 총량은 그대로다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);
