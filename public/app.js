@@ -17,6 +17,10 @@ if (IN_APP) {
     if (f && save.opt.vib !== false && now - last > 90) { last = now; /^(SUCCESS|ERROR)$/.test(f) ? call('Haptics', 'notification', { type: f }) : call('Haptics', 'impact', { style: f }); }
     return play.call(this, n);
   };
+  // 아이폰이 무음 모드여도 소리를 낸다. 게임에서 소리를 끄면 다른 앱의 음악을 끊지 않게 되돌린다 (iOS 16.4 부터)
+  const session = on => { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'ambient'; } catch {} };
+  const set = Snd.set; Snd.set = function (on, music) { session(on); return set.call(this, on, music); };
+  session(save.opt.snd);
   // 앱에서는 누르지 않아도 첫 화면부터 음악을 튼다. 전화 등으로 소리가 끊기면 다음에 누를 때 되살린다
   addEventListener('load', () => Snd.init());
   addEventListener('pointerdown', () => { if (Snd.ctx?.state !== 'running') Snd.init(); }, true);
