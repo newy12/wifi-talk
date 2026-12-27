@@ -20,7 +20,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 #pause{pointer-events:auto;width:44px;height:44px;background:#1d1430b8;border:2px solid #6d5f8c;border-radius:10px;display:flex;gap:6px;align-items:center;justify-content:center}#pause i{width:5px;height:18px;background:var(--cream);border-radius:2px}
 #boss{width:min(560px,78vw);margin:2px auto;text-align:center;font-size:15px}#boss div{height:12px;background:#17111f;border:2px solid #17111f;border-radius:6px;overflow:hidden}#boss i{display:block;height:100%;background:linear-gradient(#ff8a62,#c4362b)}
 #skill{pointer-events:auto;touch-action:none;position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:78px;height:78px;padding:0;border-radius:50%;border:4px solid var(--gold);background:#33264c;box-shadow:0 5px 0 #17111f;overflow:hidden;color:var(--cream)}#skill.wait{border-color:#6d5f8c}#skill img{position:absolute;inset:9px;width:52px;height:52px}#skill i{position:absolute;inset:0;background:conic-gradient(#120b1fd9 var(--c,0%),transparent 0)}#skill b{position:absolute;inset:0;display:grid;place-items:center;font-size:24px}
-#toast{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0}
+#toast{position:fixed;left:0;right:0;top:max(27%,calc(186px + env(safe-area-inset-top,0px)));text-align:center;pointer-events:none;opacity:0}
 body:has(#ov.dim) #toast{visibility:hidden}
 #toast.on{animation:toast 2.600s both}#toast b{display:block;font:400 72px/1 "East Sea Dokdo","Gowun Batang",serif;text-shadow:0 4px 0 #17111f,0 0 22px #17111f}#toast.bad b{color:#ff7a5c}#toast span{text-shadow:0 2px 4px #000}
 @keyframes toast{0%{opacity:0;transform:scale(1.25)}12%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
@@ -53,7 +53,7 @@ body:has(#ov.dim) #toast{visibility:hidden}
 .card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}.card:nth-child(4){animation-delay:.15s}
 @keyframes rise{from{opacity:0;transform:translateY(26px)}}
 .card:hover,.card:focus-visible{background:#fff0c8;transform:translateY(-6px)}.card:focus-visible{outline:3px solid var(--red)}
-.card>img{width:76px;height:76px}.card strong{font-size:21px;line-height:1.200}.card em{font-style:normal;font-size:14px;color:var(--red)}.card p{margin:0;font-size:15px;line-height:1.400}
+.card>img{width:76px;height:76px}.card strong{font-size:21px;line-height:1.200}.card em{font-style:normal;font-size:14px;color:var(--red)}.card p{margin:0;font-size:15px;line-height:1.400}.card p span{display:block}
 .pair{display:flex;align-items:center;gap:5px;font-size:13px;color:#6b5038;margin-top:auto}.pair img{width:24px;height:24px}.pair.ok{color:#17604f}
 .card.evo{background:#ffe59a;outline-color:#e0803a}
 
@@ -78,6 +78,9 @@ body:has(#ov.dim) #toast{visibility:hidden}
  .coffee .btn{flex:1 1 100%}
  .pick{grid-template-columns:1fr;gap:9px}.card{display:grid;grid-template-columns:62px 1fr;text-align:left;gap:1px 12px;padding:14px 18px;outline-offset:-8px}.card>img{width:62px;height:62px;grid-row:1/5}.card>*:not(img){grid-column:2}.card strong{font-size:19px}.cards h2{font-size:54px;margin-bottom:8px}
  #time{font-size:34px}#gear{max-width:120px}#gear span{width:30px;height:30px}#gear span.p{width:22px;height:22px}#toast b{font-size:58px}.char{flex-direction:column;text-align:center;gap:0;font-size:15px}.char canvas{width:34px;height:41px}}
+@media(max-width:620px){.card p span{display:inline-block;margin-right:10px}}
+@media(max-width:620px) and (max-height:700px){.home header p{margin-top:6px;font-size:13px}.home h1{font-size:80px}.cards h2{font-size:40px;margin-bottom:4px}.pick{gap:7px}.card{padding:10px 16px}.card>img{width:52px;height:52px}.card p{font-size:14px;line-height:1.3}.tools{margin-top:10px}}
+@media(max-width:345px){.home header p{display:none}#time{font-size:28px}#top{padding-inline:8px;gap:4px}#gear span{width:26px;height:26px}#gear span.p{width:20px;height:20px}.rank li{grid-template-columns:24px 1fr auto;gap:5px}.sheet .row .btn{padding-inline:4px;font-size:14px}}
 @media(max-height:560px){.home{min-height:0;height:auto;gap:12px}.home h1{font-size:84px}.char canvas{width:28px;height:34px}}
 @media(prefers-reduced-motion:reduce){.card,#toast.on{animation-duration:.01s}#toast.on{animation:none;opacity:1}#toast:empty{opacity:0}}
 #turn{display:none;position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--deep);text-align:center}

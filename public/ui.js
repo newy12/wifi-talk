@@ -38,6 +38,7 @@ function home(err = '') {
     <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button>${IN_APP ? '' : '<button type="button" class="btn" id="b-cup">커피 한 잔</button>'}</div>
     <p class="stat">${statLine()}</p></form></section>`, false);
   ov.querySelectorAll('.char').forEach(b => { b.querySelector('canvas').getContext('2d').drawImage(heroFrame(b.dataset.c, 'idle').c, 27, 0, 318, 384, 0, 0, 114, 138); });
+  placeTitle();
   const keep = () => { save.name = $('#nick').value; store(); };
   $('#nick').addEventListener('input', keep);
   on('.char', b => {
@@ -47,6 +48,11 @@ function home(err = '') {
   });
   on('#b-rank', () => rank('all')); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
   ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); });
+}
+// 첫 화면의 주인공이 메뉴 바로 위에 서게 한다. 설명 글이 그림을 가리지 않는다
+function placeTitle() {
+  const m = ov.querySelector('.home .menu'); if (!m) return;
+  const hz = Math.max(H * .22, m.getBoundingClientRect().top + ov.scrollTop - 46); if (Math.abs(hz - titleHz) > 1) { titleHz = hz; scene = null; }
 }
 const nick = () => (save.name || '').replace(/\s+/g, ' ').trim();
 const badName = () => { if ([...nick()].length >= 2) return false; home('이름을 2~10자로 적어 주세요'); $('#nick').focus(); return true; };
@@ -109,7 +115,7 @@ function settings(ret) {
 // ---------- 판 중간 화면 ----------
 function diff(id, l) {                // 다음 단계에서 달라지는 수치
   const a = WEAPONS[id].st(l, 0), b = WEAPONS[id].st(l + 1, 0), n = { dmg: '피해', n: '개수', r: '범위', cd: '대기', pierce: '관통' }, f = v => +(+v).toFixed(2);
-  return Object.keys(n).filter(k => k in a && f(a[k]) !== f(b[k])).map(k => `${n[k]} ${f(a[k])} → ${f(b[k])}`).join('<br>');
+  return Object.keys(n).filter(k => k in a && f(a[k]) !== f(b[k])).map(k => `<span>${n[k]} ${f(a[k])} → ${f(b[k])}</span>`).join(' ');
 }
 function card(c) {
   if (c.k === 'x') return `${img(c.id)}<strong>${c.id === 'cake' ? '떡' : '엽전 꾸러미'}</strong><p>${c.id === 'cake' ? '체력 40 회복' : '엽전 25개'}</p>`;
@@ -210,7 +216,7 @@ $('#pause').addEventListener('click', pause);
 $('#skill').addEventListener('pointerdown', e => { e.preventDefault(); skill(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); if (G.state === 'play') pause(); Snd.ctx?.suspend(); } else Snd.ctx?.resume(); });
 addEventListener('blur', () => { if (G.state === 'play') pause(); });
-addEventListener('resize', resize);
+addEventListener('resize', () => { resize(); placeTitle(); });
 // 폰을 눕히면 안내(#turn)가 화면을 덮으므로 게임도 멈춘다. 조건은 style.css 의 #turn 과 같다
 const lying = matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:500px) and (min-width:560px)');
 lying.addEventListener('change', () => { if (lying.matches && G.state === 'play') pause(); });

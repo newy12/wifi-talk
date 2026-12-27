@@ -1,6 +1,6 @@
 // 화면 그리기. 게임 상태(G)를 읽기만 한다.
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), dark = document.createElement('canvas'), dg = dark.getContext('2d');
-let W = 0, H = 0, DPR = 1, Z = 1, quality = 1, scene, titleHz = 0;   // titleHz: 미리보기 이미지를 뽑을 때만 쓴다
+let W = 0, H = 0, DPR = 1, Z = 1, quality = 1, scene, titleHz = 0;   // titleHz: 첫 화면의 땅 높이. 메뉴 바로 위에 맞춘다 (ui.js 의 placeTitle)
 const stick = { on: false, x: 0, y: 0, dx: 0, dy: 0 };
 
 function resize() {
@@ -13,7 +13,7 @@ function spr(s, x, y, k = 1, o = {}) {
   const { flip = 1, rot = 0, a = 1, sx = 1, sy = 1, flash = 0, mid = 0 } = o, w = s.w * k, h = s.h * k;
   ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(flip * sx, sy); if (a < 1) ctx.globalAlpha *= a;
   ctx.drawImage(flash === true ? s.f : s.c, -w / 2, mid ? -h / 2 : -h, w, h);
-  if (flash === 2) { ctx.globalAlpha *= .3; ctx.drawImage(s.f, -w / 2, mid ? -h / 2 : -h, w, h); }   // 두목은 은은하게만 번쩍인다
+  if (flash === 2 || flash === 3) { ctx.globalAlpha *= flash === 2 ? .3 : .5; ctx.drawImage(s.f, -w / 2, mid ? -h / 2 : -h, w, h); }   // 2: 두목, 3: 요괴. 새하얗게 칠하면 후반에 화면이 하얘진다
   ctx.restore();
 }
 const glow = (s, x, y, r, a = 1) => { ctx.globalAlpha = a; ctx.drawImage(S[s].c, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; };
@@ -54,7 +54,7 @@ function drawFoe(e) {
   if (!e.b.boss && !e.par) ctx.drawImage(S.shadow.c, e.x - e.r * 1.300, e.y - e.r * .42, e.r * 2.600, e.r); else if (e.type !== 'imugi') { const r = e.r * 1.500; ctx.drawImage(S.shadow.c, e.x - r, e.y - r * .4, r * 2, r * .8); }
   if (e.type === 'imugi') spr(s, e.x, e.y, e.k, { mid: 1, rot: Math.abs(e.h || 0) > Math.PI / 2 && Math.cos(e.h) < 0 ? (e.h || 0) - Math.PI : e.h || 0, flip: Math.cos(e.h || 0) < 0 ? -1 : 1, flash: e.hit > 0 && 2 });
   else if (e.par) spr(s, e.x, e.y, e.k, { mid: 1, flash: e.hit > 0 && 2 });
-  else { if (e.elite) { ctx.globalCompositeOperation = 'lighter'; glow('glowR', e.x, e.y - e.r, e.r * 2.700, .55 + Math.sin(G.time * 5) * .12); ctx.globalCompositeOperation = 'source-over'; } spr(s, e.x, y + 3, e.k, { flip: e.face, rot, sx, sy, a, flash: e.hit > 0 && (e.b.boss ? 2 : true) }); }
+  else { if (e.elite) { ctx.globalCompositeOperation = 'lighter'; glow('glowR', e.x, e.y - e.r, e.r * 2.700, .55 + Math.sin(G.time * 5) * .12); ctx.globalCompositeOperation = 'source-over'; } spr(s, e.x, y + 3, e.k, { flip: e.face, rot, sx, sy, a, flash: e.hit > 0 && (e.b.boss ? 2 : 3) }); }
   if (ice) { ctx.globalAlpha = .55; ctx.fillStyle = '#bdefff'; ctx.beginPath(); ctx.ellipse(e.x, e.y - e.r, e.r * 1.150, e.r * 1.400, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   if (e.slow > 0 && !ice && e.type !== 'pot') { ctx.globalAlpha = .75; ctx.fillStyle = '#eaf4ff'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(e.x + Math.cos(G.time * 3 + i * 2.100) * e.r, e.y - 4 + Math.sin(G.time * 3 + i * 2.100) * e.r * .35, 2.600, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
   if (e.elite) { const w = 54; ctx.fillStyle = INK; ctx.fillRect(e.x - w / 2 - 1, e.y + 9, w + 2, 6); ctx.fillStyle = '#e0503a'; ctx.fillRect(e.x - w / 2, e.y + 10, w * Math.max(0, e.hp / e.max), 4); }
@@ -79,12 +79,13 @@ function render(dt) {
   for (const f of G.fx) if (f.k === 'inkwave') { const q = f.t / f.T, r = f.r * (1 - q * q); ctx.strokeStyle = `rgba(28,18,48,${Math.min(1, q * 1.600)})`; ctx.lineWidth = 64 * q + 10; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, R = r + Math.sin(a * 9 + r * .03) * 13; ctx.lineTo(f.x + Math.cos(a) * R, f.y + Math.sin(a) * R); } ctx.stroke(); ctx.strokeStyle = `rgba(140,120,190,${q})`; ctx.lineWidth = 5; ctx.stroke(); }
     else if (f.k === 'salt') { const q = f.t / f.T; ctx.fillStyle = `rgba(245,250,255,${q * .5})`; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1.050 - q * .35), 0, TAU); ctx.fill(); ctx.strokeStyle = `rgba(255,255,255,${q})`; ctx.lineWidth = 4; ctx.stroke(); }
   for (const g of G.gems) if (inV(g, 10)) { const s = S[g.v >= 25 ? 'gem3' : g.v >= 3 ? 'gem2' : 'gem1']; spr(s, g.x, g.y + Math.sin(G.time * 4 + g.x) * 2, g.v >= 25 ? 1.150 : .85, { mid: 1 }); }
+  const hero = () => drawHero(p.x, p.y, G.ch, { walk: p.walk, mv: p.moving, cast: p.cast, face: p.face, flash: p.hurt > .15, a: p.inv > 0 && Math.sin(G.time * 40) > 0 ? .55 : 1, rot: G.state === 'dying' ? (1.500 - G.dieT) * 1.050 : 0 });
   // 앞뒤 순서대로
   const dec = decor(x0, y0, x1, y1), list = [...dec]; for (const e of G.en) if (inV(e)) list.push(e); for (const i of G.items) if (inV(i)) { i.item = 1; list.push(i); } list.push({ hero: 1, x: p.x, y: p.y }); const hw = G.wep.find(w => w.pets); if (hw) for (const c of hw.pets) list.push({ pet: c, evo: hw.evo, x: c.x, y: c.y }); list.sort((a, b) => a.y - b.y);
   for (const o of list) {
     if (o.dec === 'lava') spr(S.lava, o.x, o.y, 1);
     else if (o.dec) { const near = (S[o.dec].h > 140) && Math.abs(p.x - o.x) < 60 && p.y < o.y && p.y > o.y - 170; ctx.drawImage(S.shadow.c, o.x - S[o.dec].w * .45, o.y - 12, S[o.dec].w * .9, 22); spr(S[o.dec], o.x, o.y, 1, { a: near ? .5 : 1 }); }
-    else if (o.hero) drawHero(p.x, p.y, G.ch, { walk: p.walk, mv: p.moving, cast: p.cast, face: p.face, flash: p.hurt > .15, a: p.inv > 0 && Math.sin(G.time * 40) > 0 ? .55 : 1, rot: G.state === 'dying' ? (1.500 - G.dieT) * 1.050 : 0 });
+    else if (o.hero) hero();
     else if (o.pet) { const c = o.pet, h = c.mv ? Math.abs(Math.sin(c.ph * 16)) * 7 : 0; ctx.drawImage(S.shadow.c, c.x - 14, c.y - 5, 28, 10); spr(o.evo ? S.phoenix : S.hen, c.x, c.y + 2 - h - (o.evo ? 6 : 0), o.evo ? .95 : .78, { flip: c.face, rot: c.mv ? Math.sin(c.ph * 16) * .14 : 0 }); }
     else if (o.item) { const b = Math.abs(Math.sin(G.time * 3 + o.x)) * 5; ctx.drawImage(S.shadow.c, o.x - 13, o.y - 5, 26, 10); spr(o.k === 'coin' ? S.coin : o.k === 'chest' ? S.chest : S['i_' + o.k], o.x, o.y - b, o.k === 'coin' ? .8 : o.k === 'chest' ? .95 : 1); }
     else drawFoe(o);
@@ -128,6 +129,7 @@ function render(dt) {
     else if (f.k === 'soul') glow('glowP', f.x, f.y - (1 - q) * 34 - 12, 22 * q + 6, q * .6);
   }
   ctx.globalCompositeOperation = 'source-over';
+  hero();                                  // 요괴와 빛에 묻히지 않도록 주인공을 한 번 더 그린다
   for (const b of G.bad) spr(S.orb, b.x, b.y, 1.150, { mid: 1 });
   for (const q of G.parts) { ctx.globalAlpha = Math.min(1, q.t * 3); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1;
   if (p.ward > 0) { const a = p.ward < 1.500 ? .4 + Math.sin(G.time * 18) * .3 : .8; ctx.strokeStyle = `rgba(255,224,122,${a})`; ctx.fillStyle = `rgba(255,224,122,${a * .16})`; ctx.lineWidth = 3.500; ctx.beginPath(); ctx.arc(p.x, p.y - 32, 50, 0, TAU); ctx.fill(); ctx.stroke(); }
@@ -135,7 +137,7 @@ function render(dt) {
   // 체력 막대
   if (G.state === 'play') { const w = 46; ctx.fillStyle = INK; ctx.fillRect(p.x - w / 2 - 1.500, p.y + 10, w + 3, 8); ctx.fillStyle = p.hp / G.s.hp < .3 ? '#ff5d47' : '#74cf8c'; ctx.fillRect(p.x - w / 2, p.y + 11.500, w * clamp(p.hp / G.s.hp, 0, 1), 5); }
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  for (const q of G.txt) { ctx.globalAlpha = Math.min(1, q.t * 4); ctx.font = `700 ${q.name ? 20 : q.crit ? 21 : q.bad || q.heal ? 19 : 14}px "Gowun Batang",serif`; ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.fillStyle = q.bad ? '#ff7a66' : q.heal ? '#8fe6a4' : q.crit || q.name ? '#ffd968' : '#fff8ea'; ctx.strokeText(q.s, q.x, q.y); ctx.fillText(q.s, q.x, q.y); } ctx.globalAlpha = 1;
+  for (const q of G.txt) { ctx.globalAlpha = Math.min(1, q.t * 4) * (!q.bad && !q.heal && !q.name && Math.abs(q.x - p.x) < 34 && q.y < p.y + 12 && q.y > p.y - 66 ? .3 : 1); ctx.font = `700 ${q.name ? 20 : q.crit ? 21 : q.bad || q.heal ? 19 : 14}px "Gowun Batang",serif`; ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.fillStyle = q.bad ? '#ff7a66' : q.heal ? '#8fe6a4' : q.crit || q.name ? '#ffd968' : '#fff8ea'; ctx.strokeText(q.s, q.x, q.y); ctx.fillText(q.s, q.x, q.y); } ctx.globalAlpha = 1;
 
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); weather(x0, y0);
   if (G.flash > 0) { ctx.fillStyle = `rgba(255,240,205,${Math.min(.75, G.flash)})`; ctx.fillRect(0, 0, W, H); }
