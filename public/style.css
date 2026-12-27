@@ -20,6 +20,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 #pause{pointer-events:auto;width:44px;height:44px;background:#1d1430b8;border:2px solid #6d5f8c;border-radius:10px;display:flex;gap:6px;align-items:center;justify-content:center}#pause i{width:5px;height:18px;background:var(--cream);border-radius:2px}
 #boss{width:min(560px,78vw);margin:2px auto;text-align:center;font-size:15px}#boss div{height:12px;background:#17111f;border:2px solid #17111f;border-radius:6px;overflow:hidden}#boss i{display:block;height:100%;background:linear-gradient(#ff8a62,#c4362b)}
 #skill{pointer-events:auto;touch-action:none;position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:78px;height:78px;padding:0;border-radius:50%;border:4px solid var(--gold);background:#33264c;box-shadow:0 5px 0 #17111f;overflow:hidden;color:var(--cream)}#skill.wait{border-color:#6d5f8c}#skill img{position:absolute;inset:9px;width:52px;height:52px}#skill i{position:absolute;inset:0;background:conic-gradient(#120b1fd9 var(--c,0%),transparent 0)}#skill b{position:absolute;inset:0;display:grid;place-items:center;font-size:24px}
+#map{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:132px;height:132px;border:2px solid #6d5f8c;border-radius:10px;background:#1d1430b8;transition:opacity .2s}#map.dim{opacity:.3}
+/* 기술 단추는 미니맵 위에. 미니맵을 끄면 구석으로 내려온다 */
+#map:not([hidden])+#skill{bottom:calc(164px + env(safe-area-inset-bottom,0px))}
+@media(max-width:620px){#map{width:96px;height:96px}#map:not([hidden])+#skill{bottom:calc(126px + env(safe-area-inset-bottom,0px))}}
 #toast{position:fixed;left:0;right:0;top:max(27%,calc(186px + env(safe-area-inset-top,0px)));text-align:center;pointer-events:none;opacity:0}
 body:has(#ov.dim) #toast{visibility:hidden}
 #toast.on{animation:toast 2.600s both}#toast b{display:block;font:400 72px/1 "East Sea Dokdo","Gowun Batang",serif;text-shadow:0 4px 0 #17111f,0 0 22px #17111f}#toast.bad b{color:#ff7a5c}#toast span{text-shadow:0 2px 4px #000}

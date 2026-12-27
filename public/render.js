@@ -150,6 +150,26 @@ function render(dt) {
   if (stick.on && G.state === 'play') { ctx.fillStyle = 'rgba(255,240,205,.12)'; ctx.strokeStyle = 'rgba(255,240,205,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x, stick.y, 52, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,240,205,.6)'; ctx.beginPath(); ctx.arc(stick.x + stick.dx, stick.y + stick.dy, 22, 0, TAU); ctx.fill(); }
 }
 
+// 미니맵: 세계는 끝이 없으므로 요괴가 돌아다니는 둘레만 비춘다. 보물함과 두목은 멀어도 가장자리에 남는다
+const mm = document.getElementById('map'), mg = mm.getContext('2d'); let mmT = 0;
+function minimap(dt) {
+  mm.hidden = !save.opt.map; if (mm.hidden || (mmT -= dt) > 0) return; mmT = 1 / 15;
+  const w = mm.clientWidth, d = Math.min(2, devicePixelRatio || 1); if (!w) return; if (mm.width !== Math.round(w * d)) mm.width = mm.height = Math.round(w * d);
+  const p = G.p, c = w / 2, R = Math.max(VIEW.w, VIEW.h) * .95, k = c / R, at = o => [c + (o.x - p.x) * k, c + (o.y - p.y) * k];
+  const dot = (o, r, col, keep) => { let [x, y] = at(o); if (keep) { x = clamp(x, r + 1, w - r - 1); y = clamp(y, r + 1, w - r - 1); } mg.fillStyle = col; mg.beginPath(); mg.arc(x, y, r, 0, TAU); mg.fill(); };
+  mm.classList.toggle('dim', stick.on && stick.x > W - w - 40 && stick.y > H - w - 60);      // 엄지로 끄는 자리와 겹치면 흐려진다
+  mg.setTransform(d, 0, 0, d, 0, 0); mg.clearRect(0, 0, w, w);
+  mg.strokeStyle = 'rgba(255,240,205,.1)'; mg.lineWidth = 1; mg.beginPath();             // 땅에 붙은 눈금. 걸으면 함께 흐른다
+  for (let g = Math.ceil((p.x - R) / 400) * 400; g < p.x + R; g += 400) { const x = c + (g - p.x) * k; mg.moveTo(x, 0); mg.lineTo(x, w); }
+  for (let g = Math.ceil((p.y - R) / 400) * 400; g < p.y + R; g += 400) { const y = c + (g - p.y) * k; mg.moveTo(0, y); mg.lineTo(w, y); } mg.stroke();
+  for (const e of G.en) if (e.type === 'pot') dot(e, 2.2, '#d99a63'); else if (!e.b.boss && !e.elite) dot(e, e.par ? 2 : 1.2, 'rgba(255,110,90,.7)');
+  for (const i of G.items) if (i.k !== 'coin' && i.k !== 'chest') dot(i, 2.6, '#8fe9ff');
+  mg.strokeStyle = 'rgba(255,240,205,.55)'; mg.strokeRect(c - VIEW.w / 2 * k, c - (VIEW.h / 2 + 16) * k, VIEW.w * k, VIEW.h * k);
+  for (const e of G.en) if (e.elite) dot(e, 3, '#ff9a4c', 1); else if (e.b.boss) { dot(e, 5.5, INK, 1); dot(e, 4.5, '#ff3b30', 1); }
+  for (const i of G.items) if (i.k === 'chest') { dot(i, 4.5, INK, 1); dot(i, 3.5, '#ffd968', 1); }
+  dot(p, 3.6, INK); dot(p, 2.6, '#fff');
+}
+
 // 날씨: 화면 위를 덮는 안개, 눈, 불티
 function weather(x0, y0) {
   const o = M(), t = G.time, wrap = (v, m) => ((v % m) + m) % m;

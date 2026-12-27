@@ -7,7 +7,7 @@ const pick = a => a[Math.random() * a.length | 0];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const LV = 6;                            // 무기 최고 단계 (장신구는 5)
 
-let save = { coins: 0, up: {}, chars: ['mudang'], sel: 'mudang', best: 0, kills: 0, wins: 0, opt: { snd: true, mus: true, shake: true, vib: true } };
+let save = { coins: 0, up: {}, chars: ['mudang'], sel: 'mudang', best: 0, kills: 0, wins: 0, opt: { snd: true, mus: true, shake: true, vib: true, map: true } };
 try { const s = JSON.parse(localStorage.getItem('firstrooster.v1')); if (s) save = { ...save, ...s, opt: { ...save.opt, ...s.opt } }; if (!save.mb) save.mb = save.best ? { field: save.best } : {};
   if (s && !save.free4) { if (save.chars.includes('seonbi')) save.coins += 300; } save.free4 = 1; /* 무료가 된 유생을 샀던 사람에게 엽전을 돌려준다 */ } catch {}
 let onStore = null;                      // 앱에서는 저장할 때마다 앱 저장소에도 적는다 (app.js)
