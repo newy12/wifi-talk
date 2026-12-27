@@ -35,7 +35,7 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set(); for (let i = 0; i < 14; i++) foe('gangsi', 150 + i * 9, 0); foe('dokkaebi', 100, 0); use('club'); ok(G.kills === 10 && !G.en.some(q => q.b.boss && q.dead) && G.items.filter(i => i.k === 'coin').length >= 10, '금방망이'); }`, { Math, console })();
 // 서버가 받아 주는 무기 수와 종류가 게임과 같아야 기록이 거부되지 않는다
 { const dir = new URL('../supabase/migrations/', import.meta.url), sql = readdirSync(dir).sort().map(f => readFileSync(new URL(f, dir), 'utf8')).filter(s => s.includes('function private.game_apply')).at(-1);
-  const g = vm.runInNewContext(src + ';({ ids: Object.keys(WEAPONS), n: SLOTS })', { Math }); assert.equal(+sql.match(/cardinality\(w\) > (\d+)/)[1], g.n); for (const id of g.ids) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 무기: ' + id); }
+  const g = vm.runInNewContext(src + ';({ ids: Object.keys(WEAPONS), n: SLOTS })', { Math }); assert.ok(+sql.match(/p_kills > p_seconds \* (\d+)/)[1] >= 60); assert.equal(+sql.match(/cardinality\(w\) > (\d+)/)[1], g.n); for (const id of g.ids) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 무기: ' + id); }
 // 무기는 여섯까지. 투망은 모으고, 용오름은 빨아들이고, 청심환은 기술을 채운다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { const ok = (v, m) => { if (!v) throw new Error(m); }, set = () => { newRun('mudang'); G.wep = []; G.ev = 99; G.spawn = -999; G.potT = 999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.hp = 100; update(1 / 60); } };
@@ -80,6 +80,6 @@ await Promise.all(RUNS.map(([ch, map]) => new Promise((ok, no) => {
   w.on('error', no).on('message', ([win, die]) => { try {
     console.log(map, ch, win, die);
     assert.equal(win.state, 'win'); assert.ok(win.t >= 720 && win.kills > 500 && win.peak > 40);
-    assert.ok(win.kills <= win.t * 30 + 100, '서버의 처치 수 상한을 넘으면 기록이 거부된다'); assert.ok(win.lv <= 5 + win.t / 2); ok();
+    assert.ok(win.kills <= win.t * 25, '서버의 처치 수 상한(초당 60)에 너무 가까우면 끝없는 밤의 기록이 거부된다'); assert.ok(win.lv <= 5 + win.t / 2); ok();
   } catch (e) { no(e); } });
 })));
