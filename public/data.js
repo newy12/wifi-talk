@@ -70,13 +70,33 @@ const FOES = {
   broom:  { n: '빗자루귀',  hp: 48,  v: 56, dmg: 14, r: 16, xp: 3, k: .82, ai: 'dash' },
   water:  { n: '물귀신',   hp: 52,  v: 46, dmg: 11, r: 17, xp: 3, k: .84, ai: 'shoot' },
   shade:  { n: '어둑시니',  hp: 190, v: 42, dmg: 20, r: 28, xp: 8, k: .92, heavy: .3 },
+  spider: { n: '왕거미',   hp: 10,  v: 96, dmg: 6,  r: 13, xp: 1, k: .62, ai: 'zig' },
+  snowy:  { n: '눈각시',   hp: 50,  v: 52, dmg: 12, r: 16, xp: 3, k: .84, ai: 'shoot', fly: 1 },
+  yaksha: { n: '야차',    hp: 62,  v: 64, dmg: 15, r: 17, xp: 4, k: .84, ai: 'dash', glow: 'glowR' },
   dokkaebi: { n: '도깨비 대장', hp: 1500, v: 62, dmg: 22, r: 44, xp: 60, k: 1.15, boss: 1, heavy: 0 },
   fox:      { n: '구미호',     hp: 4600, v: 74, dmg: 24, r: 40, xp: 110, k: 1.1, boss: 1, heavy: 0, glow: 'glowR' },
   reaper:   { n: '저승사자',    hp: 10500, v: 66, dmg: 28, r: 38, xp: 170, k: 1.1, boss: 1, heavy: 0, fly: 1, glow: 'glowP' },
   imugi:    { n: '이무기',     hp: 19000, v: 118, dmg: 32, r: 42, xp: 300, k: 1.1, boss: 1, heavy: 0, fly: 1, glow: 'glowB' },
+  yama:     { n: '염라대왕',   hp: 19000, v: 58, dmg: 32, r: 44, xp: 300, k: 1.15, boss: 1, heavy: 0, glow: 'glowR' },
   seg:      { n: '이무기', hp: 1, v: 0, dmg: 18, r: 27, xp: 0, k: 1, heavy: 0, fly: 1 },
   pot:      { n: '장독', hp: 1, v: 0, dmg: 0, r: 17, xp: 0, k: .95, heavy: 0 }
 };
+// 맵. swap: 이 맵에서 다른 요괴로 바뀌는 것, night: [초저녁, 한밤, 새벽] 어둠의 색
+const MAPS = {
+  field:  { n: '달빛 들판', s: '들판', lv: 1, d: '트인 들판. 첫 밤을 보내기 좋다', swap: {}, bosses: ['dokkaebi', 'fox', 'reaper', 'imugi'], hp: 1, gold: 1, light: 1,
+    ground: ['#34504f', ['#2f4a4c', '#3a5953', '#2b4347', '#41615a'], '#6a625f', ['#5a8272', '#243c42'], ['#e9d8b0', '#e08a7a', '#a9a4bd']], night: [[62, 40, 92], [18, 14, 54], [150, 74, 92]],
+    decor: [['reed', .3], ['reed', .52], ['pine', .66], ['cairn', .75], ['grave', .85], ['lamp', .92], ['totem', 1]] },
+  bamboo: { n: '안개 대숲', s: '대숲', lv: 2, d: '안개로 앞이 좁고, 왕거미가 떼로 기어 나온다', swap: { wisp: 'spider', water: 'broom' }, bosses: ['fox', 'dokkaebi', 'imugi', 'reaper'], hp: 1.05, gold: 1.2, light: .7, fog: 1,
+    ground: ['#3c5540', ['#354c3a', '#466249', '#304537', '#4d6b4e'], '#5f5a48', ['#6f9560', '#26392e'], ['#d9cf94', '#9fc27e', '#c9b27c']], night: [[34, 62, 58], [10, 30, 36], [120, 110, 84]],
+    decor: [['bamboo', .5], ['bamboo2', .72], ['reed', .84], ['cairn', .92], ['totem', 1]] },
+  snow:   { n: '설산', s: '설산', lv: 3, d: '발이 미끄럽고, 눈보라가 몰아치면 떠밀린다', swap: { water: 'snowy', broom: 'snowy' }, bosses: ['dokkaebi', 'imugi', 'reaper', 'fox'], hp: 1, gold: 1.4, light: 1, slip: 1, wind: 1,
+    ground: ['#a9b9d2', ['#9db0cc', '#b8c6dc', '#94a7c5', '#c6d2e4'], '#8fa3c0', ['#d9e4f2', '#7f93b3'], ['#ffffff', '#dfeaf8', '#8fa0bd']], night: [[58, 62, 120], [22, 28, 84], [150, 100, 130]],
+    decor: [['snowpine', .4], ['ice', .62], ['cairn', .74], ['snowman', .82], ['lamp', .92], ['grave', 1]] },
+  hell:   { n: '저승길', s: '저승', lv: 4, d: '땅에서 불기둥이 솟고, 끝에는 염라대왕이 기다린다', swap: { broom: 'yaksha', water: 'yaksha' }, bosses: ['dokkaebi', 'reaper', 'fox', 'yama'], hp: 1.3, gold: 1.8, light: .95, erupt: 1,
+    ground: ['#4c2f3d', ['#432837', '#573646', '#3a2331', '#613b48'], '#7d3a34', ['#7d4a50', '#2b1826'], ['#ff8a4c', '#c4524a', '#d9b09a']], night: [[84, 26, 44], [40, 8, 34], [150, 60, 60]],
+    decor: [['deadtree', .3], ['lava', .56], ['bones', .76], ['brazier', .9], ['totem', 1]] }
+};
+const BOSS_SLOT = { hp: [1500, 4600, 10500, 19000], dmg: [22, 24, 28, 32], xp: [60, 110, 170, 300] };   // 3, 6, 9, 11분 두목의 세기
 // 30초마다: [유지할 마릿수, 초당 등장, {종류: 비중}]
 const WAVES = [
   [16, 1.5, { egg: 1 }], [28, 2, { egg: 4, wisp: 1 }], [36, 2.6, { egg: 3, wisp: 3 }], [44, 3, { egg: 3, wisp: 1, maiden: 2 }],

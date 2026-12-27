@@ -45,13 +45,22 @@ function home(err = '') {
     save.sel = k; store(); home();
   });
   on('#b-rank', () => rank('today')); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
-  ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); begin(); });
+  ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); });
+}
+const nick = () => (save.name || '').replace(/\s+/g, ' ').trim();
+const badName = () => { if ([...nick()].length >= 2) return false; home('이름을 2~10자로 적어 주세요'); $('#nick').focus(); return true; };
+// 맵 고르기
+function maps() {
+  if (badName()) return; const cur = MAPS[save.map] ? save.map : 'field';
+  show(`<section class="cards"><h2>어디서 밤을 새울까</h2><div class="maps">${Object.entries(MAPS).map(([k, m]) => `<button class="map ${k === cur ? 'on' : ''}" data-m="${k}"><canvas width="440" height="190"></canvas><span class="mt"><strong>${m.n}</strong><em>${['', '보통', '조금 어려움', '어려움', '매우 어려움'][m.lv]}</em></span><p>${m.d}</p><small>${m.gold > 1 ? `엽전 ${m.gold}배 · ` : ''}${save.mb?.[k] ? `내 기록 ${mmss(save.mb[k])}` : '첫 도전'}</small></button>`).join('')}</div><div class="tools"><button class="btn" id="b-back">돌아가기</button></div></section>`);
+  ov.querySelectorAll('.map').forEach(b => mapThumb(b.querySelector('canvas'), b.dataset.m));
+  on('.map', b => { if (performance.now() - shownAt < 260) return; save.map = b.dataset.m; begin(); }); on('#b-back', () => home());
+  if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.map.on').focus({ preventScroll: true });
 }
 function begin() {
-  const name = (save.name || '').replace(/\s+/g, ' ').trim();
-  if ([...name].length < 2) { home('이름을 2~10자로 적어 주세요'); $('#nick').focus(); return; }
+  if (badName()) return; const name = nick(); if (!MAPS[save.map]) save.map = 'field';
   save.name = name; store(); document.activeElement?.blur(); Snd.init(); Snd.step = 0;
-  const run = Net.start(name, save.sel); const mine = G.runNo = (G.runNo || 0) + 1;
+  const run = Net.start(name, save.sel, save.map); const mine = G.runNo = (G.runNo || 0) + 1;
   run.then(d => { if (G.runNo !== mine) return; if (!d?.name) return; G.name = d.name; if (d.name !== name && G.state === 'play') toast(esc(d.name), '같은 이름이 있어 번호를 붙였어요'); }, () => {});
   run.catch(e => { if (/BANNED_NAME|BAD_NAME/.test(e.message) && G.runNo === mine && G.t < 15) home('쓸 수 없는 이름이에요. 다른 이름을 적어 주세요'); });
   newRun(); G.name = name;  gearKey = ''; $('#skill img').src = ICON['sk_' + save.sel]; $('#hud').hidden = false; show('', false); for (const k in keys) keys[k] = 0;
@@ -60,14 +69,14 @@ function begin() {
 
 // ---------- 순위표 ----------
 let rankNo = 0;
-async function rank(scope) {
+async function rank(scope, map = '') {
   const no = ++rankNo, tabs = { today: '오늘', all: '전체', mine: '내 기록' };
-  show(`<section class="sheet"><h2>순위표</h2><p class="sum">기록을 불러오는 중이에요</p><div class="row">${Object.entries(tabs).map(([k, n]) => `<button class="btn ${k === scope ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div><ol class="rank" style="margin-top:10px"></ol><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
-  on('[data-s]', b => rank(b.dataset.s)); on('#b-back', () => { rankNo++; back ? back() : home(); });
+  show(`<section class="sheet"><h2>순위표</h2><p class="sum">기록을 불러오는 중이에요</p><div class="row">${Object.entries(tabs).map(([k, n]) => `<button class="btn ${k === scope ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div><div class="row chips">${[['', '모든 맵'], ...Object.entries(MAPS).map(([k, m]) => [k, m.s])].map(([k, n]) => `<button class="btn ${k === map ? 'on' : ''}" data-map="${k}">${n}</button>`).join('')}</div><ol class="rank" style="margin-top:10px"></ol><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
+  on('[data-s]', b => rank(b.dataset.s, map)); on('[data-map]', b => rank(scope, b.dataset.map)); on('#b-back', () => { rankNo++; back ? back() : home(); });
   try {
-    const d = await Net.board(scope); if (no !== rankNo) return; stats = d.stats;
+    const d = await Net.board(scope, map || null); if (no !== rankNo) return; stats = d.stats;
     ov.querySelector('.sum').innerHTML = `오늘 ${num(stats.today_players)}명이 ${num(stats.today_plays)}판<br>누적 ${num(stats.total_players)}명이 ${num(stats.total_plays)}판 플레이${d.me ? ` · 내 순위 ${num(d.me)}위` : ''}`;
-    ov.querySelector('.rank').innerHTML = d.rows.map((r, i) => `<li class="${r.me && scope !== 'mine' ? 'me' : ''}"><span class="n ${scope !== 'mine' && i < 3 ? 'top' : ''}">${i + 1}</span><div>${esc(r.name)}<small>${CHARS[r.ch]?.job || ''} · 레벨 ${+r.level}${(r.weapons || []).map(w => ICON[w] ? img(w) : '').join('')}</small></div><div class="t">${mmss(+r.seconds)}<small>${scope === 'mine' ? esc(new Date(r.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })) + ' · ' : ''}${num(+r.kills)}마리</small></div></li>`).join('') || `<li class="none">${scope === 'mine' ? '아직 남긴 기록이 없어요' : '아직 기록이 없어요. 첫 번째로 이름을 올려 보세요'}</li>`;
+    ov.querySelector('.rank').innerHTML = d.rows.map((r, i) => `<li class="${r.me && scope !== 'mine' ? 'me' : ''}"><span class="n ${scope !== 'mine' && i < 3 ? 'top' : ''}">${i + 1}</span><div>${esc(r.name)}<small>${!map && MAPS[r.map] ? MAPS[r.map].s + ' · ' : ''}${CHARS[r.ch]?.job || ''} · 레벨 ${+r.level}${(r.weapons || []).map(w => ICON[w] ? img(w) : '').join('')}</small></div><div class="t">${mmss(+r.seconds)}<small>${scope === 'mine' ? esc(new Date(r.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })) + ' · ' : ''}${num(+r.kills)}마리</small></div></li>`).join('') || `<li class="none">${scope === 'mine' ? '아직 남긴 기록이 없어요' : '아직 기록이 없어요. 첫 번째로 이름을 올려 보세요'}</li>`;
   } catch { if (no === rankNo) { ov.querySelector('.sum').textContent = '순위표를 불러오지 못했어요'; ov.querySelector('.rank').innerHTML = '<li class="none">인터넷 연결을 확인하고 다시 눌러 주세요</li>'; } }
 }
 
@@ -119,17 +128,17 @@ function pause() {
 const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || ['bomb', 'skill', 'mirror'].includes(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k === 'skill' ? 'sk_' + G.ch : k)}<span>${k === 'bomb' ? '신기전' : k === 'skill' ? SKILLS[G.ch].n : k === 'mirror' ? '구리거울' : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
 
 function finish(win) {                // 판이 끝났을 때
-  const r = { sec: Math.floor(G.t), kills: G.kills, lv: G.lv, weps: G.wep.map(w => w.id) }, coins = Math.round(G.coins + G.t / 10 + G.kills / 40) + (win ? 150 : 0), best = r.sec > save.best;
-  save.coins += coins; save.best = Math.max(save.best, r.sec); save.kills += r.kills; if (G.won) save.wins++; store(); G.state = 'end'; $('#hud').hidden = true;
+  const r = { sec: Math.floor(G.t), kills: G.kills, lv: G.lv, weps: G.wep.map(w => w.id) }, coins = Math.round(G.coins + G.t / 10 + G.kills / 40) + (win ? 150 : 0), best = r.sec > (save.mb?.[G.map] || 0);
+  save.coins += coins; (save.mb ??= {})[G.map] = Math.max(save.mb[G.map] || 0, r.sec); save.best = Math.max(save.best, r.sec); save.kills += r.kills; if (G.won) save.wins++; store(); G.state = 'end'; $('#hud').hidden = true;
   let msg = '기록을 남기는 중이에요', no = 0;
   const draw = () => {
-    back = draw; show(`<section class="sheet"><h2>${G.won ? '날이 밝았다' : '밤에 스러지다'}</h2><p>${esc(G.name || '')}${best ? ' · 내 최고 기록' : ''}</p>
+    back = draw; show(`<section class="sheet"><h2>${G.won ? '날이 밝았다' : '밤에 스러지다'}</h2><p>${esc(G.name || '')} · ${M().n}${best ? ' · 내 최고 기록' : ''}</p>
     <div class="nums"><div><b>${mmss(r.sec)}</b><span>버틴 시간</span></div><div><b>${num(r.kills)}</b><span>처치</span></div><div><b>${r.lv}</b><span>레벨</span></div><div><b>+${num(coins)}</b><span>엽전</span></div></div>${bars()}
-    <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div>${coffee(G.won ? '함께 새벽을 맞은 개발자에게 커피 한 잔' : '다음 밤도 만들 수 있게, 개발자에게 커피 한 잔')}</section>`); bindCoffee();
-    on('#b-again', () => { back = null; begin(); }); on('#b-rank', () => rank('today')); on('#b-home', () => { back = null; home(); });
+    <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-maps">다른 맵</button><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div>${coffee(G.won ? '함께 새벽을 맞은 개발자에게 커피 한 잔' : '다음 밤도 만들 수 있게, 개발자에게 커피 한 잔')}</section>`); bindCoffee();
+    on('#b-again', () => { back = null; begin(); }); on('#b-maps', () => { back = null; maps(); }); on('#b-rank', () => rank('today', G.map)); on('#b-home', () => { back = null; home(); });
   };
   const put = m => { msg = m; const e = $('#saved'); if (e && G.state === 'end') e.textContent = m; };
-  const send = () => Net.finish(r).then(d => put(`오늘 ${num(d.today)}위, 전체 ${num(d.all)}위에 올랐어요`)).catch(() => { if (++no < 3) setTimeout(send, 2500 * no); else put('인터넷 연결 문제로 이번 기록은 순위표에 올리지 못했어요'); });
+  const send = () => Net.finish(r).then(d => put(`${M().n} 오늘 ${num(d.today)}위, 전체 ${num(d.all)}위에 올랐어요`)).catch(() => { if (++no < 3) setTimeout(send, 2500 * no); else put('인터넷 연결 문제로 이번 기록은 순위표에 올리지 못했어요'); });
   draw(); send();
 }
 function dawn() {
@@ -169,7 +178,13 @@ addEventListener('blur', () => { if (G.state === 'play') pause(); });
 addEventListener('resize', resize);
 
 // ---------- 루프: 규칙은 1초에 60번 고정 ----------
-const STEP = 1 / 60; let last = 0, acc = 0, slow = 0;
+const STEP = 1 / 60; let last = 0, acc = 0, slow = 0, avg = .016, trial = null, fixedQ = false;
+// 느린 기기는 해상도를 낮춘다. 낮춰도 빨라지지 않으면(저전력 모드의 30fps 제한 등) 되돌리고 그만둔다
+function tuneQuality() {
+  if (fixedQ) return;
+  if (trial) { if (G.time > trial.t) { if (avg > trial.avg * .87) { quality = trial.q; fixedQ = true; resize(); } trial = null; slow = 0; } }
+  else if (slow > .6 && quality > .55) { trial = { q: quality, avg, t: G.time + 2.5 }; quality -= .2; slow = 0; resize(); }
+}
 function after() {
   if (G.state === 'play') { if (G.chests.length) chest(); else if (G.pend > 0) levelUp(); }
   else if (G.state === 'over') finish(false); else if (G.state === 'win') dawn();
@@ -180,7 +195,7 @@ function frame(now) {
   if (run) {
     let x = stick.dx / 40, y = stick.dy / 40; for (const k in MOVE) if (keys[k]) { x += MOVE[k][0]; y += MOVE[k][1]; } input.x = x; input.y = y;
     acc += dt; for (let i = 0; acc >= STEP && i < 4; i++) { acc -= STEP; update(STEP); after(); if (!['play', 'dying', 'dawn'].includes(G.state)) { acc = 0; break; } } if (acc > STEP * 2) acc = 0;
-    slow = slow * .98 + (dt > .024 ? .02 : 0); if (slow > .6 && quality > .55) { quality -= .2; slow = 0; resize(); }   // 느린 기기는 해상도를 낮춘다
+slow = slow * .98 + (dt > .024 ? .02 : 0); avg = avg * .97 + dt * .03; tuneQuality();
   } else G.time += G.state === 'title' ? dt : 0;
   if (G.state === 'end' || G.state === 'choose') { ctx.setTransform(1, 0, 0, 1, 0, 0); }
   render(dt); if (G.state !== 'title' && !$('#hud').hidden) hud();
