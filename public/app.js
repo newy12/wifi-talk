@@ -17,4 +17,7 @@ if (IN_APP) {
     if (f && save.opt.vib !== false && now - last > 90) { last = now; /^(SUCCESS|ERROR)$/.test(f) ? call('Haptics', 'notification', { type: f }) : call('Haptics', 'impact', { style: f }); }
     return play.call(this, n);
   };
+  // 앱에서는 누르지 않아도 첫 화면부터 음악을 튼다. 전화 등으로 소리가 끊기면 다음에 누를 때 되살린다
+  addEventListener('load', () => Snd.init());
+  addEventListener('pointerdown', () => { if (Snd.ctx?.state !== 'running') Snd.init(); }, true);
 }
