@@ -246,6 +246,7 @@ for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if
 cv.addEventListener('contextmenu', e => e.preventDefault());
 $('#pause').addEventListener('click', pause);
 $('#skill').addEventListener('pointerdown', e => { e.preventDefault(); skill(); });
+addEventListener('click', () => { if (Snd.ctx?.state !== 'running') Snd.init(); }, true);      // 브라우저는 한 번 누른 뒤에야 소리를 낼 수 있다. 어디를 눌러도 음악이 시작된다
 document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); if (G.state === 'play') pause(); Snd.ctx?.suspend(); } else Snd.ctx?.resume(); });
 addEventListener('blur', () => { if (G.state === 'play') pause(); });
 addEventListener('resize', () => { resize(); if (adBar.want && !adBar.tries) strip(true); else adShow(); placeTitle(); });      // 키보드가 내려가면 배너를 되돌린다

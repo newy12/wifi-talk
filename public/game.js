@@ -45,7 +45,7 @@ function foe(type, x, y, o = {}) {
   type = M().swap[type] || type;
   const b = FOES[type], e = {
     type, b, x, y, vx: 0, vy: 0, kx: 0, ky: 0, r: b.r, k: b.k, hp: b.hp * (b.boss ? 1 + Math.max(0, G.t - NIGHT) / 60 * .4 : hpScale()),
-    v: b.v * rnd(.9, 1.1), dmg: b.dmg * (1 + G.t / 540), ph: rnd(TAU), t: rnd(1, 2.5), hit: 0, stun: 0, face: 1, hb: 0, hd: 0, born: .35, ...o
+    v: b.v * rnd(.9, 1.1), dmg: b.dmg * (1 + G.t / 540), ph: rnd(TAU), t: rnd(1, 2.5), hit: 0, jolt: 0, stun: 0, face: 1, hb: 0, hd: 0, born: .35, ...o
   };
   if (o.elite) { e.hp = b.hp * hpScale() * 14 + 60; e.r *= 1.7; e.k *= 1.75; e.v *= .95; e.dmg *= 1.25; }
   e.max = e.hp; G.en.push(e);
@@ -74,6 +74,15 @@ function nearest(n, x = G.p.x, y = G.p.y) {
   return G.en.filter(e => !e.dead && e.type !== 'pot' && onScreen(e)).map(e => [(e.x - x) ** 2 + (e.y - y) ** 2, e]).sort((a, b) => a[0] - b[0]).slice(0, n).map(a => a[1]);
 }
 
+// 맞은 느낌: 요괴가 움찔하고, 무기 색 불꽃이 튄다. 피해량과는 상관없다. 한 장면에 튀는 불꽃 수를 묶어 후반에도 화면이 하얘지지 않게 한다
+const HITCOL = { talis: '255,190,80', bell: '255,217,104', bean: '255,112,92', bolt: '165,215,255', blade: '185,225,255', drum: '255,205,120', fire: '110,205,255', fan: '175,235,255', tiger: '255,160,80', hen: '255,150,70', salt: '235,246,255', bow: '255,240,190', net: '150,215,255', top: '255,135,170' };
+function impact(e, src, crit, kx, ky) {
+  e.jolt = .2; e.ja = kx || ky ? Math.atan2(ky, kx) : Math.atan2(e.y - G.p.y, e.x - G.p.x);
+  if (e.spk > G.time || G.sparks >= (G.en.length > 140 ? 1 : 4) || !onScreen(e, 0)) return;
+  e.spk = G.time + (G.en.length > 140 ? .3 : .12); G.sparks++; const col = HITCOL[src] || '255,236,190', y = e.y - e.r * .9;
+  G.fx.push({ k: 'spark', x: e.x, y, r: (crit ? 40 : 25) + e.r * .3, a: e.ja, col, crit, seed: rnd(9), t: crit ? .24 : .17, T: crit ? .24 : .17 });
+  for (let i = 0, n = G.en.length > 140 ? 1 : crit ? 6 : 2; i < n && G.parts.length < 260; i++) { const a = e.ja + rnd(-.7, .7), v = rnd(110, 290); G.parts.push({ x: e.x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, t: rnd(.2, .4), T: .4, r: rnd(1.400, crit ? 4 : 3), col: `rgb(${col})` }); }
+}
 function hurt(e, dmg, src, kx = 0, ky = 0) {
   if (e.dead) return;
   const h = e.par || e; if (h.dead) return;
@@ -81,17 +90,17 @@ function hurt(e, dmg, src, kx = 0, ky = 0) {
   if (G.s.brew && G.p.hp > G.s.hp * .8) dmg *= 1 + G.s.brew * .07;
   dmg *= G.s.dmg * rnd(.9, 1.1) * (1 + G.s.rage * (1 - G.p.hp / G.s.hp)); const crit = Math.random() < .05 + G.s.luck * .15 + G.s.crit; if (crit) dmg *= 2 + G.s.critd;
   G.by[src] = (G.by[src] || 0) + Math.min(dmg, Math.max(0, h.hp));
-  h.hp -= dmg; e.hit = h.hit = .09;
+  h.hp -= dmg; e.hit = h.hit = .09; impact(e, src, crit, kx, ky);
   const w = h.b.heavy ?? 1, kk = h.elite ? .3 : w; h.kx += kx * kk; h.ky += ky * kk;
-  if (h.type !== 'pot' && G.txt.length < 70) G.txt.push({ x: e.x + rnd(-8, 8), y: e.y - e.r * 1.5, s: Math.round(dmg), t: .6, crit });
-  Snd.play('hit'); if (h.hp <= 0) die(h);
+  if (h.type !== 'pot' && G.txt.length < 70) G.txt.push({ x: e.x + rnd(-8, 8), y: e.y - e.r * 1.5, s: Math.round(dmg), t: .6, T: .6, vx: rnd(-26, 26), crit });
+  Snd.play(crit ? 'crit' : 'hit'); if (h.hp <= 0) die(h);
 }
 // 요괴 체력에 견준 피해. 피해 강화나 치명타를 타지 않는다
 function wound(e, dmg, src) {
   if (e.dead || e.par || e.type === 'pot') return;
   dmg *= e.b.boss ? TRICK.tough.boss : e.elite ? TRICK.tough.elite : 1;
-  G.by[src] = (G.by[src] || 0) + Math.min(dmg, e.hp); e.hp -= dmg; e.hit = .09;
-  if (G.txt.length < 70) G.txt.push({ x: e.x + rnd(-8, 8), y: e.y - e.r * 1.5, s: Math.round(dmg), t: .6, crit: true });
+  G.by[src] = (G.by[src] || 0) + Math.min(dmg, e.hp); e.hp -= dmg; e.hit = .09; impact(e, src, false, 0, 0);
+  if (G.txt.length < 70) G.txt.push({ x: e.x + rnd(-8, 8), y: e.y - e.r * 1.5, s: Math.round(dmg), t: .6, T: .6, vx: rnd(-26, 26), crit: true });
   if (e.hp <= 0) die(e);
 }
 // 두목과 장독이 아닌 요괴를 한 점으로 끌어당긴다
@@ -115,12 +124,13 @@ function die(e) {
   G.kills++; G.trN++; Snd.play('kill');
   if (G.orb > 0 && !e.b.boss && !e.elite && G.pops.length < 80) G.pops.push({ x: e.x, y: e.y, dmg: e.max * TRICK.orb });
   burst(e.x, e.y - e.r, { wisp: '#8ff0ee', egg: '#f5ecdc', gangsi: '#a9c79a', water: '#6cc9b5', shade: '#8f74c9', beom: '#f4f1ff', bulga: '#ffd968' }[e.type] || '#cdbfe6', e.b.boss ? 60 : e.elite ? 24 : 6);
-  G.fx.push({ k: 'soul', x: e.x, y: e.y, t: .4, T: .4, e });
+  G.fx.push({ k: 'soul', x: e.x, y: e.y, t: .4, T: .4, e, a: e.ja ?? 0 });
   if (e.type === 'bulga') {
     for (let i = 0, m = Math.ceil((e.meal || 0) * EATER.back), n = Math.min(8, m); i < n; i++) gem(e.x + rnd(-40, 40), e.y + rnd(-30, 30), m / n);
     for (let i = 0; i < Math.min(30, (e.gold || 0) + EATER.coins); i++) G.items.push({ k: 'coin', x: e.x + rnd(-50, 50), y: e.y + rnd(-40, 40), t: 0 });
   }
   if (e.b.boss || e.elite) {
+    G.shake = Math.max(G.shake, .4); G.fx.push({ k: 'ring', x: e.x, y: e.y - e.r * .6, r: e.b.boss ? 300 : 130, t: .45, T: .45, col: '255,214,140' });
     G.items.push({ k: 'chest', x: e.x, y: e.y, n: e.b.boss ? 3 : 1, forge: e.b.boss && G.endless, t: 0 });
     for (let i = 0; i < (e.b.boss ? 14 : 5); i++) G.items.push({ k: 'coin', x: e.x + rnd(-50, 50), y: e.y + rnd(-40, 40), t: 0 });
     gem(e.x, e.y + 10, (e.xp || e.b.xp) * (e.elite ? 10 : 1));
@@ -378,7 +388,7 @@ function foes(dt) {
   const p = G.p, ice = G.freeze > 0;
   for (const e of G.en) {
     if (e.dead) continue;
-    e.hit -= dt; e.hb -= dt; e.born -= dt; e.ph += dt * (e.slow > 0 ? .55 : 1); if (e.slow > 0) e.slow -= dt;
+    e.hit -= dt; e.jolt -= dt; e.hb -= dt; e.born -= dt; e.ph += dt * (e.slow > 0 ? .55 : 1); if (e.slow > 0) e.slow -= dt;
     if (e.type === 'pot') { if (Math.hypot(e.x - p.x, e.y - p.y) > VIEW.w * 1.3) e.dead = true; continue; }
     if (e.par) { const h = e.par.hist, q = h[Math.min(h.length - 1, e.idx)]; if (q) { e.x = q[0]; e.y = q[1]; } }
     else {
@@ -608,11 +618,11 @@ function terrain(dt, m) {
   }
 }
 function update(dt) {
-  G.time += dt; if (G.slow > 0) { G.slow -= dt; dt *= .35; }
+  G.sparks = 0; G.time += dt; if (G.slow > 0) { G.slow -= dt; dt *= .35; }
   const p = G.p; G.shake = Math.max(0, G.shake - dt * 2.200); G.flash = Math.max(0, G.flash - dt * 1.500);
   for (const k of ['fx', 'parts', 'txt']) { for (const o of G[k]) o.t -= dt; G[k] = G[k].filter(o => o.t > 0); }
   for (const q of G.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 160 * dt; q.vx *= .97; }
-  for (const q of G.txt) q.y -= dt * 42;
+  for (const q of G.txt) { q.y -= dt * 42; if (q.vx) q.x += q.vx * dt; }
   if (G.state === 'dying') { if ((G.dieT -= dt) <= 0) G.state = 'over'; return; }
   if (G.state === 'dawn') { G.dawnT += dt; for (const g of G.gems) g.go ||= 200; pickups(dt); if (G.dawnT > 3.200) G.state = 'win'; return; }
   if (G.state !== 'play') return;
@@ -625,5 +635,5 @@ function update(dt) {
     for (const e of G.en) if (!e.dead && !p.dhit.has(e) && Math.hypot(e.x - p.x, e.y - p.y) < e.r + 62) { p.dhit.add(e); hurt(e, 70 * (1 + G.t / 200), 'skill', p.dy * 260, -p.dx * 260); }
   }
   regrid(); weapons(dt); tricks(dt); foes(dt); pickups(dt); if (G.state === 'play') { director(dt); spirit(dt); shrine(dt); }
-  Snd.heat = clamp(G.t / NIGHT, 0, 1);
+  Snd.heat = clamp(G.t / NIGHT, 0, 1); Snd.boss = G.en.some(e => e.b.boss && !e.dead);
 }

@@ -1,6 +1,6 @@
 // 소리: 파일 없이 전부 합성. 가야금 뜯는 소리(카플러스-스트롱)와 장구 장단.
 const Snd = {
-  ctx: null, on: true, music: true, last: {}, step: 0, next: 0, heat: 0, plucks: {},
+  ctx: null, on: true, music: true, last: {}, step: 0, next: 0, heat: 0, boss: false, song: '', plucks: {},
   init() {
     if (this.ctx) { this.ctx.resume?.().catch(() => {}); return; }
     try {
@@ -27,41 +27,67 @@ const Snd = {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     s.connect(f).connect(g).connect(out); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
   },
+  // 가야금. 줄 길이를 표본 수로 자르면 음이 조금 틀어지므로 재생 속도로 바로잡는다
   pluck(freq, when, vol) {
-    const C = this.ctx, k = Math.round(freq);
+    const C = this.ctx, k = Math.round(freq * 10);
     if (!this.plucks[k]) {
       const n = Math.floor(C.sampleRate * 1.6), b = C.createBuffer(1, n, C.sampleRate), d = b.getChannelData(0), p = Math.round(C.sampleRate / freq);
       for (let i = 0; i < p; i++) d[i] = Math.random() * 2 - 1;
-      for (let i = p; i < n; i++) d[i] = .4975 * (d[i - p] + d[i - p + 1]);
-      this.plucks[k] = b;
+      for (let i = p; i < n; i++) d[i] = .4985 * (d[i - p] + d[i - p + 1]);
+      for (let i = 0; i < 2000; i++) d[n - 1 - i] *= i / 2000;
+      b.rate = freq * (p - .5) / C.sampleRate; this.plucks[k] = b;
     }
-    const s = C.createBufferSource(), g = C.createGain(); s.buffer = this.plucks[k]; g.gain.value = vol;
-    s.playbackRate.setValueAtTime(.97, when); s.playbackRate.linearRampToValueAtTime(1, when + .07);
+    const s = C.createBufferSource(), g = C.createGain(), r = this.plucks[k].rate; s.buffer = this.plucks[k]; g.gain.value = vol;
+    s.playbackRate.setValueAtTime(r * .975, when); s.playbackRate.linearRampToValueAtTime(r, when + .05);
     s.connect(g).connect(this.mu); s.start(when);
   },
-  // 굿거리풍 12박. 시간이 흐를수록(heat) 빨라지고 북이 잦아진다
+  // 부는 소리. reed: 태평소(게임), 아니면 대금(첫 화면). 길게 끄는 음은 뒤로 갈수록 떤다
+  blow(freq, when, dur, vol, reed) {
+    const C = this.ctx, o = C.createOscillator(), g = C.createGain(), f = C.createBiquadFilter(), v = C.createOscillator(), vg = C.createGain(), end = when + dur;
+    o.type = reed ? 'sawtooth' : 'triangle'; o.frequency.setValueAtTime(freq * .965, when); o.frequency.exponentialRampToValueAtTime(freq, when + .06);
+    v.frequency.value = reed ? 6.2 : 5; vg.gain.setValueAtTime(0, when); vg.gain.linearRampToValueAtTime(freq * (reed ? .011 : .008), when + Math.min(.45, dur)); v.connect(vg).connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.value = reed ? Math.min(4200, freq * 4) : 2600; f.Q.value = reed ? 2 : .5;
+    g.gain.setValueAtTime(.0001, when); g.gain.linearRampToValueAtTime(vol, when + (reed ? .025 : .07)); g.gain.linearRampToValueAtTime(vol * .7, when + Math.max(.08, dur * .8)); g.gain.linearRampToValueAtTime(.0001, end + .07);
+    o.connect(f).connect(g).connect(this.mu); o.start(when); v.start(when); o.stop(end + .1); v.stop(end + .1);
+  },
+  // 지금 화면에 맞는 곡을 조금씩 앞서 적어 둔다. 첫 화면과 결과 화면은 새벽 마당, 판 안에서는 요괴 사냥
   tick() {
     const C = this.ctx; if (!C || C.state !== 'running' || !this.on || !this.music) { if (C) this.next = Math.max(this.next, C.currentTime); return; }
+    const song = ['title', 'end'].includes(G.state) ? 'dawn' : 'hunt';
+    if (song !== this.song) { this.song = song; this.step = 0; this.next = C.currentTime + .4; }
     if (this.next < C.currentTime - .3) this.next = C.currentTime;
-    const sc = [146.8, 174.6, 196, 220, 261.6, 293.7, 349.2, 392];
-    while (this.next < C.currentTime + .2) {
-      const i = this.step % 12, bar = Math.floor(this.step / 12), h = this.heat, w = this.next - C.currentTime;
-      const mel = [[4, -1, 5, 4, -1, 3, 2, -1, -1, 3, -1, 2], [5, -1, -1, 6, 5, 4, 5, -1, 3, 4, -1, -1], [3, -1, 4, 2, -1, 1, 0, -1, -1, 1, 2, -1], [7, -1, 6, 5, -1, 6, 4, -1, 5, 3, -1, -1]][[0, 1, 0, 2, 3, 1, 0, 2][bar % 8]][i];
-      if (mel >= 0 && Math.random() < .55 + h * .45) this.pluck(sc[mel], this.next, .5);
-      if (i % 6 === 0) this.pluck(i ? 110 : 73.4, this.next, .55);
-      if (i === 0 || (i === 6 && h > .15) || (i === 9 && h > .5)) this.tone(110, 48, .22, 'sine', .5 + h * .3, Math.max(0, w), this.mu);
-      if ([3, 5, 8, 11].includes(i) && h > .08) this.hiss(1900, .05, .2 + h * .25, 2, Math.max(0, w), this.mu);
-      if (h > .7 && i % 2) this.hiss(5200, .03, .16, 1, Math.max(0, w), this.mu);
-      this.next += .2 - h * .055; this.step++;
-    }
+    while (this.next < C.currentTime + .2) { this.next += this[song](this.step, this.next); this.step++; }
+  },
+  // 새벽 마당: 세마치풍 3박. 가야금으로 시작해 대금과 장구가 차례로 들어온다
+  dawn(step, at) {
+    const D = .29, i = step % 6, bar = Math.floor(step / 6) % 32, part = bar >> 3, b = bar % 8, S = SONG.dawn, sec = S.form[part], ch = S.chord[sec][b], w = Math.max(0, at - this.ctx.currentTime);
+    const n = S.mel[sec][b][i]; if (n > 0) { const len = hold(S.mel[sec], b, i, 6); if (part !== 2) this.pluck(hz(n), at, .5); if (part) this.blow(hz(n + (part === 3 ? 12 : 0)), at, len * D * .94, part === 3 ? .1 : .17); }
+    this.pluck(hz([ch[0] - 12, ch[2], ch[0] + 12, ch[1] + 12, ch[2], ch[1]][i]), at, i ? .2 : .42);
+    if (part === 3 && i % 2 === 0) this.pluck(hz(ch[i / 2] + 12), at + D / 2, .12);
+    if (part) { if (i === 0) this.tone(105, 55, .25, 'sine', .42, w, this.mu); if (i === 3 || (i === 5 && b % 2)) this.hiss(1900, .05, .16, 2, w, this.mu); if (i === 4 && part > 1) this.tone(150, 80, .12, 'sine', .22, w, this.mu); }
+    return D;
+  },
+  // 요괴 사냥: 휘모리풍 4박. 밤이 깊을수록(heat) 빨라지고 북이 겹친다. 두목이 나오면 북이 몰아친다
+  hunt(step, at) {
+    const h = this.heat, D = 60 / (134 + h * 24) / 4, i = step % 16, bar = Math.floor(step / 16) % 40, part = bar >> 3, b = bar % 8, S = SONG.hunt, sec = S.form[part], ch = S.chord[sec][b], w = Math.max(0, at - this.ctx.currentTime), last = b === 7, war = this.boss, mu = this.mu;
+    const r = S.riff[sec][b % S.riff[sec].length][i]; if (r > 0) { this.pluck(hz(r), at, sec === 'B' ? .3 : .52); if (part === 1) this.pluck(hz(r + 12), at, .16); }
+    if (sec === 'B' && i % 2 === 0) { const n = S.lead[b][i / 2]; if (n > 0) this.blow(hz(n), at, hold(S.lead, b, i / 2, 8) * D * 2 * .92, .12, 1); }
+    if ([0, 3, 6, 8, 11, 14].includes(i)) { const f = hz(ch[0] - 12 + (i === 6 || i === 14 ? 12 : 0)); this.tone(f, f, D * 2.300, 'triangle', .5, w, mu); this.tone(f * 2, f * 2, D * 1.200, 'sawtooth', .05, w, mu); }
+    if (i === 0 || i === 8 || (h > .2 && i === 6) || (h > .5 && i % 4 === 0) || (war && [3, 11, 14].includes(i))) this.tone(135, 44, .2, 'sine', i ? .6 : .75, w, mu);
+    if (i === 4 || i === 12 || (h > .35 && i === 15)) { this.hiss(1700, .08, i === 15 ? .22 : .42, 1.200, w, mu); this.tone(320, 170, .06, 'triangle', .2, w, mu); }
+    if (i % 2 || h > .3) this.hiss(6200, .025, i % 4 === 2 ? .15 : .07, 1, w, mu);
+    if ((sec !== 'A' || war) && [2, 6, 7, 10, 14].includes(i)) { this.tone(1180, 1165, .07, 'square', .022, w, mu); this.tone(1745, 1730, .05, 'square', .014, w, mu); }      // 꽹과리
+    if (last && i > 9) this.tone(190 - (i - 10) * 16, 70, .13, 'sine', .5, w, mu);                                                                               // 단락 끝의 북 몰이
+    return D;
   },
   play(n) {
     const C = this.ctx; if (!C || !this.on || C.state !== 'running') return;
-    const gap = { hit: .05, gem: .035, kill: .05, coin: .05 }[n] || .07, now = C.currentTime;
+    const gap = { hit: .05, crit: .09, gem: .035, kill: .05, coin: .05 }[n] || .07, now = C.currentTime;
     if (now - (this.last[n] || -1) < gap) return; this.last[n] = now;
     const r = .92 + Math.random() * .16;
     switch (n) {
-      case 'hit': this.hiss(900 * r, .05, .16); break;
+      case 'hit': this.hiss(900 * r, .05, .16); this.tone(170 * r, 80, .05, 'triangle', .07); break;
+      case 'crit': this.tone(260 * r, 62, .11, 'triangle', .2); this.hiss(1900 * r, .07, .2); break;
       case 'kill': this.tone(330 * r, 90, .13, 'triangle', .13); this.hiss(1500, .06, .1); break;
       case 'gem': this.tone(880 * r, 1320 * r, .07, 'sine', .1); break;
       case 'coin': this.tone(1300, 1950, .12, 'square', .04); break;
@@ -86,5 +112,32 @@ const Snd = {
       case 'crow': // 꼬끼오
         [[520, 760, .16, 0], [760, 700, .12, .2], [820, 1080, .22, .36], [1080, 620, .75, .58]].forEach(([a, b, d, w]) => { this.tone(a, b, d + .06, 'sawtooth', .16, w); this.tone(a * 2, b * 2, d + .06, 'square', .04, w); }); break;
     }
+  }
+};
+
+// ---------- 가락 ----------
+// 음 이름을 적는다. '.' 은 쉼, '-' 은 앞 음을 끈다
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+const notes = s => s.trim().split('|').map(b => b.trim().split(/\s+/).map(t => t === '.' ? 0 : t === '-' ? -1 : { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }[t[0]] + (t[1] === '#' ? 1 : t[1] === 'b' ? -1 : 0) + (+t.at(-1) + 1) * 12));
+const hold = (m, b, i, n) => { let k = 1; for (let j = b * n + i + 1; j < m.length * n && m[Math.floor(j / n)][j % n] === -1; j++) k++; return k; };
+const SONG = {
+  dawn: {
+    form: ['A', 'E', 'B', 'E'],
+    chord: { A: notes('d3 f#3 a3 | d3 f#3 a3 | g2 b2 d3 | a2 e3 a3 | b2 d3 f#3 | g2 b2 d3 | a2 e3 a3 | a2 e3 a3'), E: notes('d3 f#3 a3 | d3 f#3 a3 | g2 b2 d3 | a2 e3 a3 | b2 d3 f#3 | g2 b2 d3 | a2 e3 a3 | d3 f#3 a3'), B: notes('g2 b2 d3 | d3 f#3 a3 | g2 b2 d3 | b2 d3 f#3 | g2 b2 d3 | d3 f#3 a3 | e3 g3 b3 | a2 e3 a3') },
+    mel: {
+      A: notes('a4 - b4 d5 - b4 | a4 - f#4 a4 - - | b4 - d5 e5 - f#5 | e5 - - - . . | f#5 - e5 d5 - b4 | d5 - b4 a4 - f#4 | e4 - f#4 a4 - b4 | a4 - - - . .'),
+      E: notes('a4 - b4 d5 - b4 | a4 - f#4 a4 - - | b4 - d5 e5 - f#5 | e5 - - - . e5 | f#5 a5 f#5 e5 - d5 | b4 - d5 b4 - a4 | f#4 - a4 b4 - e5 | d5 - - - . .'),
+      B: notes('d5 - - b4 - d5 | f#5 - e5 d5 - - | b4 - d5 b4 - a4 | f#4 - - - . a4 | b4 - - d5 - e5 | f#5 - a5 f#5 - e5 | e5 - d5 b4 - d5 | e5 - - - . .')
+    }
+  },
+  hunt: {
+    form: ['A', 'A', 'B', 'C', 'B'],
+    chord: { A: notes('d3 f3 a3 | d3 f3 a3 | c3 e3 g3 | d3 f3 a3 | d3 f3 a3 | bb2 d3 f3 | c3 e3 g3 | d3 f3 a3'), B: notes('d3 f3 a3 | f2 a2 c3 | bb2 d3 f3 | c3 e3 g3 | f2 a2 c3 | c3 e3 g3 | bb2 d3 f3 | d3 f3 a3'), C: notes('d3 f3 a3 | d3 f3 a3 | bb2 d3 f3 | c3 e3 g3 | d3 f3 a3 | d3 f3 a3 | bb2 d3 f3 | a2 e3 a3') },
+    riff: {
+      A: notes('d4 . d5 . a4 . c5 d5 . a4 . g4 a4 . f4 . | g4 . a4 . f4 . d4 f4 . g4 . a4 g4 . f4 . | c4 . c5 . g4 . a4 c5 . g4 . a4 g4 . e4 . | d4 . f4 . g4 . a4 . c5 . a4 . d5 . . . | d4 . d5 . a4 . c5 d5 . a4 . g4 a4 . f4 . | f4 . d5 . bb4 . c5 d5 . f5 . d5 c5 . bb4 . | g4 . c5 . e5 . d5 c5 . g4 . a4 c5 . e5 . | d5 . a4 . c5 . d5 . f5 . d5 . . . . .'),
+      B: notes('d4 . a4 . f4 . a4 . d4 . a4 . f4 . a4 . | c4 . a4 . f4 . a4 . c4 . a4 . f4 . a4 . | d4 . bb4 . f4 . bb4 . d4 . bb4 . f4 . bb4 . | c4 . g4 . e4 . g4 . c4 . g4 . e4 . g4 . | c4 . a4 . f4 . a4 . c4 . a4 . f4 . a4 . | c4 . g4 . e4 . g4 . c4 . g4 . e4 . g4 . | d4 . bb4 . f4 . bb4 . d4 . bb4 . f4 . bb4 . | d4 . a4 . f4 . a4 . d5 . . . . . . .'),
+      C: notes('d5 d5 . a4 . a4 c5 . d5 . f5 . d5 . . . | d4 d4 . a4 . a4 g4 . f4 . g4 . d4 . . . | d5 d5 . bb4 . bb4 d5 . f5 . g5 . f5 . . . | e5 e5 . c5 . c5 d5 . e5 . g5 . e5 . . . | d5 d5 . a4 . a4 c5 . d5 . f5 . g5 . f5 . | d4 d4 . a4 . a4 g4 . f4 . g4 . a4 . c5 . | d5 . f5 . d5 . bb4 . d5 . f5 . g5 . f5 . | e5 . a4 . e5 . g5 . a5 . . . . . . .')
+    },
+    lead: notes('d5 - - f5 - - g5 - | a5 - - g5 f5 - c5 - | d5 - - c5 - - d5 f5 | g5 - - e5 g5 - - - | a5 - - c6 - - a5 - | g5 - e5 g5 a5 - g5 - | f5 - d5 - f5 g5 f5 d5 | d5 - - - - - . .')
   }
 };
