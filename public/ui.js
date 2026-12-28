@@ -28,16 +28,18 @@ const statLine = () => stats ? `오늘 ${num(stats.today_players)}명이 플레�
 function home(err = '') {
   G.state = 'title'; $('#hud').hidden = true; $('#toast').className = '';
   const c = CHARS[save.sel];
+  const sx = ov.querySelector('.chars')?.scrollLeft;   // 카드를 골라도 넘겨 둔 자리를 지킨다
   show(`<section class="home"><header><h1>첫닭</h1><p>첫닭이 울 때까지 12분, 귀신의 밤에서 살아남아라</p></header>
   <form class="menu" autocomplete="off">
     <p class="cdesc"><b>${c.n} · ${c.job}</b><br>${c.d}<br>기술 · ${SKILLS[save.sel].n}: ${SKILLS[save.sel].d}</p>
-    <div class="row chars">${Object.entries(CHARS).map(([k, c]) => { const own = owned(k); return `<button type="button" class="btn char ${k === save.sel ? 'on' : ''} ${own ? '' : 'lock'}" data-c="${k}" aria-label="${c.n}, ${c.job}${own ? '' : `, 엽전 ${c.cost}`}"><canvas width="114" height="138"></canvas><span>${own ? c.n : num(c.cost)}</span></button>`; }).join('')}</div>
+    <div class="row chars">${Object.entries(CHARS).map(([k, c]) => { const own = owned(k); return `<button type="button" class="btn char ${k === save.sel ? 'on' : ''} ${own ? '' : 'lock'}" data-c="${k}" aria-label="${c.n}, ${c.job}${own ? '' : `, 엽전 ${c.cost}`}"><canvas width="114" height="138"></canvas>${own ? '' : `<img class="lk" src="${ICON.lock}" alt="">`}<span>${own ? c.n : num(c.cost)}</span></button>`; }).join('')}</div>
     <div class="name"><label for="nick">이름</label><input id="nick" maxlength="10" placeholder="순위표에 올릴 이름" value="${esc(save.name || '')}" enterkeyhint="go"></div>
     <p class="err" role="alert" ${err ? '' : 'hidden'}>${err}</p>
     <button class="btn go">밤을 맞이한다</button>
     <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button>${IN_APP ? '' : '<button type="button" class="btn" id="b-cup">커피 한 잔</button>'}</div>
     <p class="stat">${statLine()}</p></form></section>`, false);
   ov.querySelectorAll('.char').forEach(b => { b.querySelector('canvas').getContext('2d').drawImage(heroFrame(b.dataset.c, 'idle').c, 27, 0, 318, 384, 0, 0, 114, 138); });
+  { const r = ov.querySelector('.chars'), b = r.querySelector('.on'), x = b.offsetLeft - r.offsetLeft; r.scrollLeft = clamp(sx ?? 0, x + b.offsetWidth + 40 - r.clientWidth, x - 40); }
   placeTitle();
   const keep = () => { save.name = $('#nick').value; store(); };
   $('#nick').addEventListener('input', keep);
@@ -52,6 +54,7 @@ function home(err = '') {
 // 첫 화면의 주인공이 메뉴 바로 위에 서게 한다. 설명 글이 그림을 가리지 않는다
 function placeTitle() {
   const m = ov.querySelector('.home .menu'); if (!m) return;
+  titleTop = [...ov.querySelectorAll('.home header > *')].reduce((a, e) => Math.max(a, e.getBoundingClientRect().bottom), 0) + ov.scrollTop;
   const hz = Math.max(H * .22, m.getBoundingClientRect().top + ov.scrollTop - 46); if (Math.abs(hz - titleHz) > 1) { titleHz = hz; scene = null; }
 }
 const nick = () => (save.name || '').replace(/\s+/g, ' ').trim();

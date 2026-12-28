@@ -16,7 +16,7 @@ const store = () => { const s = JSON.stringify(save); try { localStorage.setItem
 const M = () => MAPS[G.map] || MAPS.field;
 function newRun(ch = save.sel, map = save.map || 'field') {
   Object.assign(G, {
-    state: 'play', t: 0, ch, map: MAPS[map] ? map : 'field', bossN: 0, rain: null, trT: 2, trN: 0, trG: 0, envT: 6, wind: 0, windA: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], lobs: [],
+    state: 'play', t: 0, ch, map: MAPS[map] ? map : 'field', bossN: 0, rain: null, trT: 2, trN: 0, trG: 0, trA: 0, envT: 6, wind: 0, windA: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], lobs: [],
     lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, nets: [], kid: null, kidT: KID.first, kidNew: false, altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
     p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0, cast: 0, sk: 0, ward: 0, zeal: 0, dash: 0, vx: 0, vy: 0 }
   });
@@ -180,6 +180,13 @@ function skill() {
   } else if (G.ch === 'duri') {
     Snd.play('boom'); G.shake = 1; G.fx.push({ k: 'slam', x: p.x, y: p.y, r: 235, t: .55, T: .55 }); burst(p.x, p.y, '#e8c08a', 26);
     all(235, (e, a) => { hurt(e, 95 * k, 'skill', Math.cos(a) * 760, Math.sin(a) * 760); if (!e.b.boss && !e.par) e.stun = .8; }); for (let i = 0; i < 4; i++) G.items.push({ k: 'coin', x: p.x + rnd(-70, 70), y: p.y + rnd(-60, 60), t: 0 });
+  } else if (G.ch === 'gwangdae') {
+    Snd.play('drum'); Snd.play('evo'); G.fx.push({ k: 'gut', img: 'tal', x: p.x, y: p.y, r: DANCE.r, t: 1.200, T: 1.200 });
+    all(DANCE.r, e => { hurt(e, 30 * k, 'skill'); if (!e.b.boss && !e.par) { e.charm = e.elite ? DANCE.elite : DANCE.t; e.foe = null; e.da = e.hunt = e.veil = 0; } });
+  } else if (G.ch === 'eobu') {
+    // 묶인 요괴가 몸을 지나 끌려오므로 그동안은 다치지 않는다
+    Snd.play('fan'); Snd.play('drum'); p.ward = Math.max(p.ward, HAUL.t); const x = p.x + p.fx * HAUL.off, y = p.y + p.fy * HAUL.off;
+    near(x, y, HAUL.r, e => { hurt(e, 35 * k, 'skill'); }); G.nets.push({ x, y, r: HAUL.r, t: HAUL.t, T: HAUL.t, dmg: 85 * k, evo: 1, haul: 1 });
   } else { Snd.play('blade'); Snd.play('fan'); p.dash = .24; p.inv = Math.max(p.inv, .5); p.dhit = new Set; p.dx = p.fx; p.dy = p.fy; G.fx.push({ k: 'dash', x: p.x, y: p.y, a: Math.atan2(p.fy, p.fx), r: 270, t: .45, T: .45 }); }
   return true;
 }
@@ -294,7 +301,8 @@ function weapons(dt) {
   G.lobs = G.lobs.filter(l => l.t < l.T);
   for (const q of G.nets) {
     q.t -= dt; pull(q.x, q.y, q.r, 22, dt); near(q.x, q.y, q.r, e => { if (!e.b.boss && !e.par) { if (e.elite) e.slow = Math.max(e.slow || 0, .3); else e.stun = Math.max(e.stun, .1); } });
-    if (q.t <= 0 && q.evo) { G.fx.push({ k: 'pop', x: q.x, y: q.y, r: q.r, t: .3, T: .3 }); near(q.x, q.y, q.r, e => { hurt(e, q.dmg * .8, 'net'); }); }
+    if (q.t <= 0 && q.haul) { G.shake = .8; Snd.play('boom'); burst(q.x, q.y, '#8fd8ff', 26); G.fx.push({ k: 'slam', x: q.x, y: q.y, r: 170, t: .5, T: .5 }); near(q.x, q.y, 190, e => { hurt(e, q.dmg, 'skill'); }); }
+    else if (q.t <= 0 && q.evo) { G.fx.push({ k: 'pop', x: q.x, y: q.y, r: q.r, t: .3, T: .3 }); near(q.x, q.y, q.r, e => { hurt(e, q.dmg * .8, 'net'); }); }
   }
   G.nets = G.nets.filter(q => q.t > 0);
   for (const s of G.shots) {
@@ -302,7 +310,8 @@ function weapons(dt) {
     if (s.k === 'talis') {
       if (!s.tg || s.tg.dead || s.hit.has(s.tg)) { s.tg = null; let b = 1e9; near(s.x, s.y, 200, e => { if (e.type !== 'pot' && !s.hit.has(e)) { const d = (e.x - s.x) ** 2 + (e.y - s.y) ** 2; if (d < b) { b = d; s.tg = e; } } }); }
       if (s.tg) { const a = Math.atan2(s.tg.y - s.y, s.tg.x - s.x), k = 1 - Math.exp(-dt * 9); s.vx += (Math.cos(a) * 440 - s.vx) * k; s.vy += (Math.sin(a) * 440 - s.vy) * k; }
-    } else if (s.k === 'fan') {
+    } else if (s.k === 'fan' || s.k === 'spear') {
+      if (s.k === 'spear' && s.back) for (const g of G.gems) if (!g.go && !g.v2 && Math.hypot(g.x - s.x, g.y - s.y) < 85) g.go = 200;
       s.age += dt; if (s.age > .42) { if (!s.back) { s.back = 1; s.hit.clear(); } const a = Math.atan2(p.y - 14 - s.y, p.x - s.x), k = 1 - Math.exp(-dt * 5), v = 340 + s.age * 260; s.vx += (Math.cos(a) * v - s.vx) * k; s.vy += (Math.sin(a) * v - s.vy) * k; if (Math.hypot(p.x - s.x, p.y - s.y) < 26) s.t = 0; }
       if (s.evo) near(s.x, s.y, 90, e => { if (!e.b.boss && !e.par) { e.kx += (s.x - e.x) * dt * 14; e.ky += (s.y - e.y) * dt * 14; } });
     }
@@ -378,6 +387,7 @@ function foes(dt) {
       if (Math.abs(dx) > 6) e.face = dx > 0 ? 1 : -1;
       const held = (ice && !e.b.boss) || e.stun > 0; e.stun -= dt;
       if (held) e.vx = e.vy = 0;
+      else if (e.charm > 0) charmed(e, dt);
       else if (e.b.boss) bossAI(e, dt, a, d);
       else {
         let v = e.v; const ai = e.b.ai;
@@ -402,7 +412,7 @@ function foes(dt) {
       if (e.leap) { const l = e.leap; l.t += dt; const k = Math.min(1, l.t / l.T); e.x = l.x0 + (l.x - l.x0) * k; e.y = l.y0 + (l.y - l.y0) * k; e.z = Math.sin(k * Math.PI) * 130; if (k >= 1) { e.leap = null; e.z = 0; G.shake = .7; Snd.play('boom'); burst(e.x, e.y, '#b7a58e', 20); } }
       if (far > Math.max(VIEW.w, VIEW.h) * .95) { if (e.type === 'crow') e.dead = true; else if (!e.b.boss) [e.x, e.y] = edge(p.moving ? Math.atan2(p.fy, p.fx) + rnd(-1, 1) : undefined); }
     }
-    if (e.born < 0 && !e.z && !(ice && !e.b.boss) && Math.hypot(p.x - e.x, p.y - e.y) < e.r * .8 + 11) hitPlayer(e.dmg);
+    if (e.born < 0 && !e.z && !(e.charm > 0) && !(ice && !e.b.boss) && Math.hypot(p.x - e.x, p.y - e.y) < e.r * .8 + 11) hitPlayer(e.dmg);
   }
   // 서로 밀어내기
   for (const c of grid.values()) for (let i = 0; i < c.length; i++) { const a = c[i]; if (a.par || a.type === 'pot' || a.b.ai === 'line') continue; for (let j = i + 1; j < c.length && j < i + 7; j++) { const b = c[j]; if (b.par || b.type === 'pot' || b.b.ai === 'line') continue; const dx = b.x - a.x, dy = b.y - a.y, m = (a.r + b.r) * .85, q = dx * dx + dy * dy; if (q < m * m && q > .01) { const d = Math.sqrt(q), s = (m - d) / d * .18, wa = a.b.boss || a.elite ? .05 : 1, wb = b.b.boss || b.elite ? .05 : 1; a.x -= dx * s * wa; a.y -= dy * s * wa; b.x += dx * s * wb; b.y += dy * s * wb; } } }
@@ -410,6 +420,14 @@ function foes(dt) {
   G.bad = G.bad.filter(b => b.t > 0 && onScreen(b, 200));
   for (const z of G.zones) if ((z.t -= dt) <= 0) { G.fx.push({ k: 'ring', x: z.x, y: z.y, r: z.r, t: .3, T: .3, col: '255,110,80' }); G.shake = Math.max(G.shake, .3); burst(z.x, z.y, '#ff8a62', 8); if (Math.hypot(p.x - z.x, p.y - z.y) < z.r) hitPlayer(z.dmg); if (z.env) { Snd.play('fire'); G.fx.push({ k: 'pillar', x: z.x, y: z.y, r: z.r, t: .5, T: .5 }); near(z.x, z.y, z.r, e => { hurt(e, 30 + G.t * .35, 'env', 0, -120); }); } }
   G.zones = G.zones.filter(z => z.t > 0); G.en = G.en.filter(e => !e.dead);
+}
+function charmed(e, dt) {             // 탈춤에 홀린 요괴: 가까운 요괴에게 달려들어 때린다
+  e.charm -= dt; e.ct = (e.ct || 0) - dt; if (!e.foe || e.foe.dead || e.ct <= 0) {
+    let b = 1e9; e.foe = null; e.ct = .5; near(e.x, e.y, 230, q => { if (q !== e && !q.par && q.type !== 'pot') { const d = (q.x - e.x) ** 2 + (q.y - e.y) ** 2; if (d < b) { b = d; e.foe = q; } } });
+  }
+  const q = e.foe; if (!q) { e.vx = e.vy = 0; return; }
+  const a = Math.atan2(q.y - e.y, q.x - e.x); e.vx = Math.cos(a) * e.v * 1.4; e.vy = Math.sin(a) * e.v * 1.4; e.face = e.vx > 0 ? 1 : -1; e.cb = (e.cb || 0) - dt;
+  if (e.cb <= 0 && Math.hypot(q.x - e.x, q.y - e.y) < (e.r + q.r) * 1.1 + 8) { e.cb = .5; hurt(q, (14 + e.b.dmg * (e.elite ? 3 : 1)) * (1 + G.t / 200), 'skill', Math.cos(a) * 90, Math.sin(a) * 90); }
 }
 function feed(e, dt) {                // 불가사리: 가까운 구슬이나 엽전으로 가서 먹고 자란다
   if ((e.t -= dt) <= 0 || !e.food || e.food.go || e.food.v2 || e.food.got) {
@@ -553,12 +571,21 @@ function openChest(n) {               // 각성할 수 있으면 각성이 먼�
   return got;
 }
 
+// 상모 끈이 지나는 자리. 그림과 판정이 함께 쓴다
+function sangmo(l, n = 6) { const R = 84 + l * 12, r = []; for (let i = 1; i <= n; i++) { const u = i / n, a = G.trA - u * 1.7; r.push([G.p.x + Math.cos(a) * R * u, G.p.y - 14 + Math.sin(a) * R * u * .9]); } return r; }
 // 전용 보물 가운데 스스로 움직이는 것
 function treasure(dt) {
-  const p = G.p, k = 1 + G.t / 200, a = G.pas.t_mudang, b = G.pas.t_hunter, c = G.pas.t_duri;
+  const p = G.p, k = 1 + G.t / 200, a = G.pas.t_mudang, b = G.pas.t_hunter, c = G.pas.t_duri, m = G.pas.t_gwangdae, h = G.pas.t_eobu;
   if (a && G.trN >= 25) {
     G.trN = 0; const r = 130 + a * 14; Snd.play('bell'); G.fx.push({ k: 'gut', x: p.x, y: p.y, r, t: .7, T: .7 });
     near(p.x, p.y, r, e => { hurt(e, (14 + a * 10) * k, 'treasure'); });
+  }
+  if (m) {
+    G.trA += dt * 4.6; for (const [x, y] of sangmo(m)) near(x, y, 17, e => { if (e.sb > G.t) return; e.sb = G.t + .5; const a = Math.atan2(e.y - p.y, e.x - p.x); hurt(e, (6 + m * 5) * k, 'treasure', Math.cos(a) * 120, Math.sin(a) * 120); });
+  }
+  if (h && (G.trT -= dt) <= 0) {        // 작살: 가장 붐비는 쪽으로 던진다
+    let e = null, best = -1; const c = nearest(40); for (let j = 0; j < 6 && c.length; j++) { const q = pick(c); let n = 0; near(q.x, q.y, 70, () => { n++; }); if (n > best) { best = n; e = q; } }
+    G.trT = e ? 3 : .3; if (e) { Snd.play('talis'); const a = Math.atan2(e.y - p.y + 14, e.x - p.x); G.shots.push({ k: 'spear', x: p.x, y: p.y - 14, a, vx: Math.cos(a) * 700, vy: Math.sin(a) * 700, r: 22, dmg: (24 + h * 18) * k, pc: 999, t: 3, age: 0, src: 'treasure', hit: new Set, back: 0 }); }
   }
   if ((b || c) && (G.trT -= dt) <= 0) {
     if (b) {

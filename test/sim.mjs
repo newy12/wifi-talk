@@ -36,6 +36,16 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 // 서버가 받아 주는 무기 수와 종류가 게임과 같아야 기록이 거부되지 않는다
 { const dir = new URL('../supabase/migrations/', import.meta.url), sql = readdirSync(dir).sort().map(f => readFileSync(new URL(f, dir), 'utf8')).filter(s => s.includes('function private.game_apply')).at(-1);
   const g = vm.runInNewContext(src + ';({ ids: Object.keys(WEAPONS), n: SLOTS })', { Math }); assert.ok(+sql.match(/p_kills > p_seconds \* (\d+)/)[1] >= 60); assert.equal(+sql.match(/cardinality\(w\) > (\d+)/)[1], g.n); for (const id of g.ids) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 무기: ' + id); }
+// 서버가 모르는 캐릭터로는 기록을 시작할 수 없다
+{ const dir = new URL('../supabase/migrations/', import.meta.url), sql = readdirSync(dir).sort().map(f => readFileSync(new URL(f, dir), 'utf8')).filter(s => s.includes('function public.game_join')).at(-1);
+  for (const id of vm.runInNewContext(src + ';Object.keys(CHARS)', { Math })) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 캐릭터: ' + id); }
+// 광대와 어부: 홀린 요괴는 나를 해치지 않고 서로 때리며, 만선은 모아서 내리치고, 전용 보물이 듣는다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error('새 캐릭터: ' + m); }, set = ch => { newRun(ch); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = G.altarT = G.kidT = 9999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) update(1 / 60); };
+  set('gwangdae'); for (let i = 0; i < 6; i++) foe('gangsi', 60 + i * 20, 0).hp = 1e6; const boss = foe('dokkaebi', -200, 0); regrid(); skill(); ok(G.en.every(e => e.b.boss ? !e.charm : e.charm > 0), '홀리지 않는다'); boss.dead = true; const s0 = G.by.skill, h = G.p.hp; G.en[0].x = 0; run(3); ok(G.by.skill > s0 + 100, '서로 때리지 않는다'); ok(G.p.hp === h, '홀린 요괴가 나를 해친다'); run(3); ok(G.en.every(e => !(e.charm > 0)), '풀리지 않는다'); run(6); ok(G.p.hp < h, '풀린 뒤에는 다시 덤벼야 한다');
+  set('eobu'); for (const y of [-200, 0, 200]) foe('egg', 170, y).hp = 1e6; const w0 = 400; regrid(); skill(); run(1.4); ok(Math.max(...G.en.map(e => e.y)) - Math.min(...G.en.map(e => e.y)) < w0 / 3, '만선이 모으지 않는다'); const s1 = G.by.skill; run(.4); ok(G.by.skill > s1, '내리치지 않는다'); ok(!G.nets.length, '그물이 남는다');
+  set('gwangdae'); G.pas.t_gwangdae = 1; for (let i = 0; i < 8; i++) foe('shade', Math.cos(i) * 80, Math.sin(i) * 80).hp = 1e6; run(2); ok(G.by.treasure > 0, '상모');
+  set('eobu'); G.pas.t_eobu = 1; foe('shade', 200, 0).hp = 1e6; G.gems.push({ x: 260, y: 0, v: 3, go: 0 }); G.trT = 0; run(2.5); ok(G.by.treasure > 0, '작살'); ok(!G.gems.length, '구슬을 낚지 않는다'); newRun('mudang'); ok(!pool().some(c => c.id === 't_eobu' || c.id === 't_gwangdae'), '남의 보물이 나온다'); }`, { Math, console })();
 // 무기는 여섯까지. 투망은 모으고, 용오름은 빨아들이고, 청심환은 기술을 채운다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { const ok = (v, m) => { if (!v) throw new Error(m); }, set = () => { newRun('mudang'); G.wep = []; G.ev = 99; G.spawn = -999; G.potT = 999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.hp = 100; update(1 / 60); } };
@@ -74,7 +84,7 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);
   if (!G.gems.some(g => Math.abs(g.x - 90000) < 20) || G.gems.length > 381 || G.gems.reduce((a, g) => a + g.v, 0) !== 601) throw new Error('구슬이 사라졌다'); }`, { Math, console })();
 // 판마다 다른 프로세스 스레드에서 한꺼번에 돌린다
-const RUNS = [['mudang', 'field'], ['seonbi', 'bamboo'], ['geomgaek', 'snow'], ['hunter', 'hell'], ['herb', 'snow'], ['duri', 'field']];
+const RUNS = [['mudang', 'field'], ['seonbi', 'bamboo'], ['geomgaek', 'snow'], ['hunter', 'hell'], ['herb', 'snow'], ['duri', 'field'], ['gwangdae', 'bamboo'], ['eobu', 'field']];
 await Promise.all(RUNS.map(([ch, map]) => new Promise((ok, no) => {
   const w = new Worker(`const { workerData: [run, ch, map], parentPort } = require('node:worker_threads'); const play = require('node:vm').runInNewContext(run, { Math, console }); parentPort.postMessage([play(ch, true, map), play(ch, false, map)]);`, { eval: true, workerData: [run, ch, map] });
   w.on('error', no).on('message', ([win, die]) => { try {
