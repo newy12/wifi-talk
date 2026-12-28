@@ -47,6 +47,13 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set('eobu'); for (const y of [-200, 0, 200]) foe('egg', 170, y).hp = 1e6; const w0 = 400; regrid(); skill(); run(1.4); ok(Math.max(...G.en.map(e => e.y)) - Math.min(...G.en.map(e => e.y)) < w0 / 3, '만선이 모으지 않는다'); const s1 = G.by.skill; run(.4); ok(G.by.skill > s1, '내리치지 않는다'); ok(!G.nets.length, '그물이 남는다');
   set('gwangdae'); G.pas.t_gwangdae = 1; for (let i = 0; i < 8; i++) foe('shade', Math.cos(i) * 80, Math.sin(i) * 80).hp = 1e6; run(2); ok(G.by.treasure > 0, '상모');
   set('eobu'); G.pas.t_eobu = 1; foe('shade', 200, 0).hp = 1e6; G.gems.push({ x: 260, y: 0, v: 3, go: 0 }); G.trT = 0; run(2.5); ok(G.by.treasure > 0, '작살'); ok(!G.gems.length, '구슬을 낚지 않는다'); newRun('mudang'); ok(!pool().some(c => c.id === 't_eobu' || c.id === 't_gwangdae'), '남의 보물이 나온다'); }`, { Math, console })();
+// 도사와 저승차사: 분신이 곁에서 싸우다 사라지고, 사슬은 끌어와 묶고 다친 요괴를 데려가며, 전용 보물이 듣는다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error('도사와 차사: ' + m); }, set = ch => { newRun(ch); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = G.altarT = G.kidT = 9999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); } };
+  set('dosa'); foe('shade', 220, 0).hp = 1e7; regrid(); skill(); ok(G.clones.length === 2, '분신 수'); run(3); ok(G.by.skill > 200, '분신이 싸우지 않는다'); G.p.x += 400; run(1); ok(G.clones.every(c => Math.hypot(c.x - G.p.x, c.y - G.p.y) < 100), '분신이 뒤처진다'); run(CLONE.t); ok(!G.clones.length, '분신이 남는다'); skill(); newRun('dosa'); ok(!G.clones.length, '다음 판에 분신이 남는다');
+  set('chasa'); const far = foe('gangsi', 260, 0), weak = foe('gangsi', -200, 0), el = foe('gangsi', 0, 220, { elite: 1 }), boss = foe('dokkaebi', 0, -250); far.hp = far.max = 1e6; weak.hp = weak.max * .3; el.max = 1e6; el.hp = 1e5; boss.hp = boss.max * .2; regrid(); skill(); ok(weak.dead && !el.dead && !boss.dead, '데려가기'); run(.8); ok(far.x < 160 && far.stun > 0, '끌어오지 않는다 ' + far.x);
+  set('chasa'); G.pas.t_chasa = 2; for (let i = 0; i < 4; i++) { const e = foe('shade', 200 + i * 40, 60); e.max = 1e6; e.hp = 1e5 * (i + 1); } G.trT = 0; run(.05); ok(G.kills === 2 && G.by.treasure > 0, '적패지 ' + G.kills);
+  set('dosa'); G.pas.t_dosa = 5; G.wep = [{ id: 'bolt', lv: 1, evo: 0, t: 99, a: 0 }]; G.trT = 1; foe('shade', 100, 0).hp = 1e6; run(.9); ok(!G.by.bolt, '비서가 너무 이르다'); run(.6); ok(G.by.bolt > 0, '비서'); }`, { Math, console })();
 // 무기는 여섯까지. 투망은 모으고, 용오름은 빨아들이고, 청심환은 기술을 채운다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { const ok = (v, m) => { if (!v) throw new Error(m); }, set = () => { newRun('mudang'); G.wep = []; G.ev = 99; G.spawn = -999; G.potT = 999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.hp = 100; update(1 / 60); } };
@@ -97,7 +104,7 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);
   if (!G.gems.some(g => Math.abs(g.x - 90000) < 20) || G.gems.length > 381 || G.gems.reduce((a, g) => a + g.v, 0) !== 601) throw new Error('구슬이 사라졌다'); }`, { Math, console })();
 // 판마다 다른 프로세스 스레드에서 한꺼번에 돌린다
-const RUNS = [['mudang', 'field'], ['seonbi', 'bamboo'], ['geomgaek', 'snow'], ['hunter', 'hell'], ['herb', 'snow'], ['duri', 'field'], ['gwangdae', 'bamboo'], ['eobu', 'field'], ['seonbi', 'sea'], ['geomgaek', 'palace']];
+const RUNS = [['mudang', 'field'], ['seonbi', 'bamboo'], ['geomgaek', 'snow'], ['hunter', 'hell'], ['herb', 'snow'], ['duri', 'field'], ['gwangdae', 'bamboo'], ['eobu', 'field'], ['seonbi', 'sea'], ['geomgaek', 'palace'], ['dosa', 'snow'], ['chasa', 'bamboo']];
 await Promise.all(RUNS.map(([ch, map]) => new Promise((ok, no) => {
   const w = new Worker(`const { workerData: [run, ch, map], parentPort } = require('node:worker_threads'); const play = require('node:vm').runInNewContext(run, { Math, console }); parentPort.postMessage([play(ch, true, map), play(ch, false, map)]);`, { eval: true, workerData: [run, ch, map] });
   w.on('error', no).on('message', ([win, die]) => { try {

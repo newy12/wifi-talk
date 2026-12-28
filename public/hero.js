@@ -205,6 +205,42 @@ const HERO = {
     const hx = p.cast ? 77 : 76 + p.s * 3, hy = p.cast ? 58 : 76; g.save(); g.translate(hx + 1, hy); g.rotate(p.cast ? .62 : .12 + p.sway * .05);
     line(g, 'M0 26 L0 -34', INK, 6.500); line(g, 'M0 26 L0 -34', '#a8693f', 3.400); for (const d of ['M-7 -30 L-7 -44', 'M0 -32 L0 -49', 'M7 -30 L7 -44', 'M-7 -31 Q0 -26 7 -31']) { line(g, d, INK, 6); line(g, d, '#dfe9f0', 2.800); } line(g, 'M-2 -20 l4 2 M-2 -16 l4 2', '#e5483a', 2.200); g.restore();
     sleeve(g, 64, 68, hx, hy, 7, ['#f3ead8', '#c0ab9f'], N[0]); hand(g, hx + 1, hy); SKIN = old;
+  },
+  // 도사 우치: 상투와 망건, 구름무늬 청록 도포, 허리의 호리병, 구불구불한 지팡이
+  dosa(g, p) {
+    const q = p.sway * 3.500, C = ['#3fa79c', '#1f5a6b'], L = ['#fdf6e0', '#cdb9a8'], Y = ['#ffd968', '#c78a35'];
+    ribbon(g, 38, 74, 32, p.sway, Y, 6); form(g, `M35 64 L${19 - q * 2} 97 Q${33 - q} 106 48 102Z`, '#2f8488', '#194a5a', 5, 2.400);
+    leg(g, 44, p.s, p.l1, L, ['#6a4a78', '#3a2648']); leg(g, 58, -p.s, p.l2, L, ['#6a4a78', '#3a2648']);
+    form(g, `M36 60 Q50 55 66 60 L${77 - q} 100 Q${66 - q} 105 ${57 - q * .5} 101 L52 82 L${46 - q * .8} 103 Q${34 - q} 105 ${25 - q} 100Z`, C[0], C[1], 8, 2.600); line(g, `M${27 - q} 98 Q${36 - q} 103 ${45 - q * .8} 100.500 M${59 - q * .5} 99 Q${67 - q} 102.500 ${75 - q} 98`, Y[0], 2.400);
+    for (const [x, y] of [[36, 92], [67, 91]]) line(g, `M${x - 5 - q * .8} ${y} q0 -5 4 -4 q2 -4 5 0 q4 0 2 4Z`, '#c9f2e4', 1.600);
+    line(g, 'M45 58 L53 74 L60 58', L[1], 6); line(g, 'M45 58 L53 74 L60 58', L[0], 3.400); form(g, 'M35 75 Q51 81 68 75 L68 80.500 Q51 86 35 80.500Z', Y[0], Y[1], 2, 2.200);
+    g.save(); g.translate(63 - q * .4, 84); g.rotate(-.1 - p.sway * .12); line(g, 'M0 -3 V3', '#e5483a', 2.400); form(g, 'M0 2 Q6 3 4.500 8 Q10 12 7 18 Q0 23 -7 18 Q-10 12 -4.500 8 Q-6 3 0 2Z', '#d98a4a', '#8a4a34', 3, 2.200); line(g, 'M-4 9 H4', '#e5483a', 2); g.restore();
+    const bx = p.cast ? 24 : 25 - p.s * 4, by = p.cast ? 48 : 78; sleeve(g, 38, 66, bx, by, 18, C, Y[0]);
+    if (p.cast) { hand(g, bx - 1, by - 1); line(g, `M${bx - 1} ${by - 4} V${by - 13}`, INK, 5); line(g, `M${bx - 1} ${by - 4} V${by - 13}`, SKIN[0], 2.600); } else hand(g, bx - 1, by + 1);
+    g.save(); g.translate(0, p.head); face(g, { ...p, iris: '#2f8f8a' });
+    form(g, 'M31 43 Q27 22 50 20 Q75 21 72 41 Q71 36 69 33 L32 33 Q35 40 35 48 Q31 48 31 43Z', '#43344f', '#1f1830', 4, 2.300); line(g, 'M39 26 Q47 21 56 22.500', '#75628a', 2.200); line(g, `M34 40 Q31 52 ${33 - p.sway} 62`, INK, 4.200); line(g, `M34 40 Q31 52 ${33 - p.sway} 62`, '#43344f', 2);
+    form(g, 'M31 29 Q51 25 72 29 L72.500 35.500 Q51 31 31 35.500Z', '#5a3f7a', '#2f2148', 2, 2.200); form(g, ell(54, 30.500, 3.600, 3.300), Y[0], Y[1], 1.200, 1.500);
+    form(g, 'M43 19 Q38 8 47 5 Q44 -3 52 -5 Q61 -3 57 5 Q66 8 60 19Z', '#43344f', '#1f1830', 4, 2.300); form(g, 'M43 14 Q51 18 60 14 L60 19 Q51 23 43 19Z', '#e5483a', '#99223a', 1, 1.900); line(g, 'M36 10 L68 5', INK, 5); line(g, 'M36 10 L68 5', Y[0], 2.600); dot(g, 68, 5, 2.800, 2.800, '#7be3dc'); g.restore();
+    const hx = p.cast ? 82 : 76 + p.s * 3, hy = p.cast ? 58 : 76; g.save(); g.translate(hx + 1, hy); g.rotate(p.cast ? .3 : .05 + p.sway * .05); const st = 'M0 32 Q-3 12 1 -4 Q5 -20 -1 -30 Q-8 -42 3 -47 Q13 -48 12 -39 Q10 -33 4 -36'; line(g, st, INK, 8); line(g, st, '#9a6040', 4.600); line(g, 'M1 -4 Q4 -18 0 -27', '#d09a68', 1.600); g.restore();
+    sleeve(g, 64, 66, hx, hy, 18, C, Y[0]); hand(g, hx + 1, hy);
+  },
+  // 저승차사 강림: 넓은 검은 갓, 검은 도포에 붉은 안감, 창백한 얼굴, 붉은 명부, 쇠사슬
+  chasa(g, p) {
+    const old = SKIN, q = p.sway * 3.500, K = ['#443a5c', '#1c1529'], R = ['#d8432e', '#841e36']; SKIN = ['#eee6f2', '#aea0c4'];
+    form(g, `M35 62 L${15 - q * 2} 96 L${23 - q * 2} 95 L${26 - q} 104 Q${38 - q} 106 48 102Z`, R[0], R[1], 5, 2.400);
+    leg(g, 44, p.s, p.l1, ['#33294a', '#191226'], ['#2a2238', '#120d1a']); leg(g, 58, -p.s, p.l2, ['#33294a', '#191226'], ['#2a2238', '#120d1a']);
+    form(g, `M36 60 Q50 55 66 60 L${78 - q} 101 Q${64 - q} 108 50 105 Q${36 - q} 108 ${24 - q} 101Z`, K[0], K[1], 8, 2.600); form(g, `M48 80 L57 80 L${62 - q} 104 Q${54 - q} 106 ${45 - q} 105Z`, R[0], R[1], 3, 2); line(g, `M${26 - q} 99 Q${35 - q} 104 ${44 - q} 103 M${64 - q} 103 Q${70 - q} 102 ${76 - q} 99`, '#8f7fc0', 2);
+    line(g, 'M45 58 L54 74 L60 58', INK, 6.500); line(g, 'M45 58 L54 74 L60 58', R[0], 3.800); form(g, 'M35 75 Q51 81 68 75 L68 81 Q51 86.500 35 81Z', '#6d5f8c', '#352b4c', 2, 2.200);
+    for (let i = 0; i < 6; i++) { const x = 37 + i * 5.600, y = 84 + Math.sin((i + .5) / 6 * 3.140) * 6; g.strokeStyle = INK; g.lineWidth = 4; g.stroke(ell(x, y, 2.700, 2)); g.strokeStyle = '#c9d3e4'; g.lineWidth = 1.700; g.stroke(ell(x, y, 2.700, 2)); }
+    const bx = p.cast ? 26 : 26 - p.s * 4, by = p.cast ? 62 : 78; sleeve(g, 38, 66, bx, by, 21, K, R[0]);
+    g.save(); g.translate(bx - 2, by); g.rotate(-.2 + p.sway * .04); form(g, 'M-9 -11 L8 -13 L10 8 L-7 10Z', '#c4362b', '#74182c', 3, 2.300); form(g, 'M-4 -8 L3 -9 L4 2 L-3 3Z', '#fdf1d0', '#d0b48c', 1, 1.500); line(g, 'M0 -6 V0', '#2a1a28', 1.700); g.restore(); hand(g, bx - 1, by + 5);
+    g.save(); g.translate(0, p.head); face(g, { ...p, iris: '#8a4fe0', stern: 1 }); line(g, 'M43 50 V56', '#9a7fc0', 1.500);
+    form(g, 'M31 42 Q28 23 50 22 Q75 22 72 41 Q70 34 66 31 L58 36 L52 31 L44 35 L39 32 Q35 39 35 52 Q31 52 31 42Z', '#2c2340', '#120d1c', 3, 2.200); line(g, `M34 38 Q30 54 ${32 - p.sway * 2} 68`, INK, 5); line(g, `M34 38 Q30 54 ${32 - p.sway * 2} 68`, '#2c2340', 2.600);
+    form(g, 'M2 27 Q50 7 98 27 Q92 36.500 50 32 Q8 36.500 2 27Z', '#3a3050', '#120d1a', 5, 2.600); line(g, 'M10 27.500 Q50 13 91 27.500', '#7565a0', 1.700);
+    form(g, 'M35 22 L38 -3 Q51 -7 64 -3 L67 22 Q51 28 35 22Z', '#453a60', '#1a1328', 6, 2.600); line(g, 'M42 1 L39.500 19', '#7565a0', 2); line(g, 'M35.500 19 Q51 25.500 66.500 19', R[0], 3.600); form(g, ell(53, 21.500, 3.300, 3), '#d9b8ff', '#7a4fc0', 1, 1.500);
+    for (let i = 0; i < 7; i++) { const t = i / 6; dot(g, 71 - p.sway * t, 34 + t * 28, 2.200, 2.200, INK); dot(g, 71 - p.sway * t, 34 + t * 28, 1.400, 1.400, i % 2 ? '#d9b8ff' : '#e5483a'); } g.restore();
+    const hx = p.cast ? 84 : 76 + p.s * 3, hy = p.cast ? 54 : 75, N = 7; for (const [w, c] of [[4.400, INK], [2, '#d5deec']]) for (let i = 0; i < N; i++) { const t = i / (N - 1), x = p.cast ? hx + 2 + t * 13 : hx + 2 - p.sway * t * 5, y = p.cast ? hy - t * 26 + Math.sin(t * 9) * 3 : hy + 4 + t * 26; g.strokeStyle = c; g.lineWidth = w; g.stroke(ell(x, y, i % 2 ? 1.800 : 3.200, 3.200)); }
+    sleeve(g, 64, 66, hx, hy, 20, K, R[0]); hand(g, hx + 1, hy); SKIN = old;
   }
 };
 // 자세 하나를 구워 돌려준다. kind: walk 0~11, idle 0~7, blink, cast

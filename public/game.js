@@ -19,7 +19,7 @@ const mapOpen = k => !MAPS[k].need || (save.mb?.[MAPS[k].need] || 0) >= NIGHT;
 function newRun(ch = save.sel, map = save.map || 'field') {
   Object.assign(G, {
     state: 'play', t: 0, ch, map: MAPS[map] ? map : 'field', bossN: 0, rain: null, trT: 2, trN: 0, trG: 0, trA: 0, envT: MAPS[map]?.snuff ? 40 : 6, wind: 0, windA: 0, turn: 1, dark: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], lobs: [],
-    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, nets: [], kid: null, kidT: KID.first, kidNew: false, altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
+    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, nets: [], clones: [], kid: null, kidT: KID.first, kidNew: false, altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
     p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0, cast: 0, sk: 0, ward: 0, zeal: 0, dash: 0, vx: 0, vy: 0 }
   });
   addWeapon(CHARS[ch].w); calc(); G.p.hp = G.s.hp;
@@ -77,7 +77,7 @@ function nearest(n, x = G.p.x, y = G.p.y) {
 }
 
 // 맞은 느낌: 요괴가 움찔하고, 무기 색 불꽃이 튄다. 피해량과는 상관없다. 한 장면에 튀는 불꽃 수를 묶어 후반에도 화면이 하얘지지 않게 한다
-const HITCOL = { talis: '255,190,80', bell: '255,217,104', bean: '255,112,92', bolt: '165,215,255', blade: '185,225,255', drum: '255,205,120', fire: '110,205,255', fan: '175,235,255', tiger: '255,160,80', hen: '255,150,70', salt: '235,246,255', bow: '255,240,190', net: '150,215,255', top: '255,135,170', mudang: '255,205,90', seonbi: '172,146,255', geomgaek: '150,215,255', hunter: '255,226,150', herb: '170,226,128', duri: '255,170,84', gwangdae: '255,150,190', eobu: '135,212,255' };
+const HITCOL = { talis: '255,190,80', bell: '255,217,104', bean: '255,112,92', bolt: '165,215,255', blade: '185,225,255', drum: '255,205,120', fire: '110,205,255', fan: '175,235,255', tiger: '255,160,80', hen: '255,150,70', salt: '235,246,255', bow: '255,240,190', net: '150,215,255', top: '255,135,170', mudang: '255,205,90', seonbi: '172,146,255', geomgaek: '150,215,255', hunter: '255,226,150', herb: '170,226,128', duri: '255,170,84', gwangdae: '255,150,190', eobu: '135,212,255', dosa: '150,232,255', chasa: '196,150,255' };
 function impact(e, src, crit, kx, ky) {
   if (G.en.length > 360 && !e.b.boss) return;      // 아주 많이 몰리면 번쩍임과 숫자만 남긴다
   e.jolt = .2; e.ja = kx || ky ? Math.atan2(ky, kx) : Math.atan2(e.y - G.p.y, e.x - G.p.x);
@@ -179,6 +179,17 @@ function blast(r, dmg, src) {
 let toast = () => {};                  // ui.js 가 채운다
 
 // ---------- 기술 ----------
+// 저승으로 바로 데려간다. 두목과 우두머리에게는 쓰지 않는다
+function carry(e, src = 'skill') { G.by[src] = (G.by[src] || 0) + Math.max(0, e.hp); G.fx.push({ k: 'ring', x: e.x, y: e.y - e.r, r: 46, t: .35, T: .35, col: '196,150,255' }); burst(e.x, e.y - e.r, '#c79bff', 6); die(e); }
+function clones(dt) {                // 분신: 양옆에 붙어 다니며 가까운 요괴를 쏜다
+  const p = G.p, k = 1 + G.t / 200;
+  for (const c of G.clones) {
+    c.t -= dt; c.cast -= dt; const q = 1 - Math.exp(-dt * 9); c.x += (p.x + c.s * 70 - c.x) * q; c.y += (p.y + 6 - c.y) * q;
+    if ((c.cd -= dt) <= 0) { const e = nearest(1, c.x, c.y)[0]; c.cd = e ? CLONE.cd : .2; if (e) { const a = Math.atan2(e.y - 14 - c.y + 22, e.x - c.x); c.cast = .25; c.face = Math.cos(a) < 0 ? -1 : 1; G.shots.push({ k: 'spell', x: c.x, y: c.y - 22, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, r: 17, dmg: CLONE.dmg * k, pc: 3, t: 1.2, src: 'skill', hit: new Set }); } }
+    if (c.t <= 0) burst(c.x, c.y - 24, '#e8f6ff', 14);
+  }
+  G.clones = G.clones.filter(c => c.t > 0);
+}
 function skill() {
   const p = G.p, k = 1 + G.t / 200; if (G.state !== 'play' || p.sk > 0) return false;
   p.sk = p.skT = SKILLS[G.ch].cd * (1 - G.s.skill); p.cast = .5; G.shake = Math.max(G.shake, .4);
@@ -204,6 +215,15 @@ function skill() {
     // 묶인 요괴가 몸을 지나 끌려오므로 그동안은 다치지 않는다
     Snd.play('fan'); Snd.play('drum'); p.ward = Math.max(p.ward, HAUL.t); const x = p.x + p.fx * HAUL.off, y = p.y + p.fy * HAUL.off;
     show(HAUL.r, HAUL.t, { x, y }); near(x, y, HAUL.r, e => { hurt(e, 35 * k, 'skill'); }); G.nets.push({ x, y, r: HAUL.r, t: HAUL.t, T: HAUL.t, dmg: 85 * k, evo: 1, haul: 1 });
+  } else if (G.ch === 'dosa') {
+    Snd.play('evo'); Snd.play('fan'); show(150, 1); p.inv = Math.max(p.inv, 1); G.clones = [-1, 1].map(s => ({ s, x: p.x, y: p.y, t: CLONE.t, cd: .3 + s * .1, cast: 0, face: s })); burst(p.x, p.y - 26, '#e8f6ff', 20);
+  } else if (G.ch === 'chasa') {
+    Snd.play('bell'); Snd.play('drum'); show(CHAIN.r, 1.2); let n = 0;
+    all(CHAIN.r, (e, a) => {
+      if (!e.b.boss && !e.par && !e.elite && e.hp < e.max * CHAIN.cut) { n++; carry(e); return; }
+      hurt(e, 65 * k, 'skill'); if (!e.b.boss && !e.par) { const d = Math.hypot(e.x - p.x, e.y - p.y), v = Math.max(0, d - 90) * 6.5; e.kx -= Math.cos(a) * v; e.ky -= Math.sin(a) * v; e.stun = CHAIN.stun; }
+    });
+    const h = Math.min(30, n * 3); if (h) { p.hp = Math.min(G.s.hp, p.hp + h); G.txt.push({ x: p.x, y: p.y - 60, s: '+' + h, t: .9, heal: 1 }); }
   } else { Snd.play('blade'); Snd.play('fan'); p.dash = .24; p.inv = Math.max(p.inv, .5); p.dhit = new Set; p.dx = p.fx; p.dy = p.fy; show(270, .6, { a: Math.atan2(p.fy, p.fx) }); }
   return true;
 }
@@ -620,7 +640,12 @@ function openChest(n) {               // 각성할 수 있으면 각성이 먼�
 function sangmo(l, n = 6) { const R = 84 + l * 12, r = []; for (let i = 1; i <= n; i++) { const u = i / n, a = G.trA - u * 1.7; r.push([G.p.x + Math.cos(a) * R * u, G.p.y - 14 + Math.sin(a) * R * u * .9]); } return r; }
 // 전용 보물 가운데 스스로 움직이는 것
 function treasure(dt) {
-  const p = G.p, k = 1 + G.t / 200, a = G.pas.t_mudang, b = G.pas.t_hunter, c = G.pas.t_duri, m = G.pas.t_gwangdae, h = G.pas.t_eobu;
+  const p = G.p, k = 1 + G.t / 200, a = G.pas.t_mudang, b = G.pas.t_hunter, c = G.pas.t_duri, m = G.pas.t_gwangdae, h = G.pas.t_eobu, o = G.pas.t_dosa, j = G.pas.t_chasa;
+  if (o && (G.trT -= dt) <= 0) { G.trT = 6 - o * .7; G.fx.push({ k: 'pop', x: p.x, y: p.y - 24, r: 60, t: .3, T: .3 }); for (const w of G.wep) w.t = Math.min(w.t, 0); }
+  if (j && (G.trT -= dt) <= 0) {
+    const c = G.en.filter(e => !e.dead && !e.par && !e.fake && !e.elite && !e.b.boss && e.type !== 'pot' && e.hp < e.max && onScreen(e, 0)).sort((a, b) => a.hp / a.max - b.hp / b.max).slice(0, j);
+    G.trT = c.length ? 3 : .3; if (c.length) Snd.play('bell'); for (const e of c) carry(e, 'treasure');
+  }
   if (a && G.trN >= 25) {
     G.trN = 0; const r = 130 + a * 14; Snd.play('bell'); G.fx.push({ k: 'gut', x: p.x, y: p.y, r, t: .7, T: .7 });
     near(p.x, p.y, r, e => { hurt(e, (14 + a * 10) * k, 'treasure'); });
@@ -674,6 +699,6 @@ function update(dt) {
     p.dash -= dt; p.x += p.dx * 1100 * dt; p.y += p.dy * 1100 * dt;
     for (const e of G.en) if (!e.dead && !p.dhit.has(e) && Math.hypot(e.x - p.x, e.y - p.y) < e.r + 62) { p.dhit.add(e); hurt(e, 70 * (1 + G.t / 200), 'skill', p.dy * 260, -p.dx * 260); }
   }
-  regrid(); weapons(dt); tricks(dt); foes(dt); pickups(dt); if (G.state === 'play') { director(dt); spirit(dt); shrine(dt); }
+  regrid(); weapons(dt); tricks(dt); clones(dt); foes(dt); pickups(dt); if (G.state === 'play') { director(dt); spirit(dt); shrine(dt); }
   Snd.heat = clamp(G.t / NIGHT, 0, 1); Snd.boss = G.en.some(e => e.b.boss && !e.dead);
 }
