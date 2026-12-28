@@ -28,7 +28,7 @@ if (IN_APP) {
   window.onBack = () => {
     if (G.state === 'play') pause();
     else if (G.state === 'pause') $('#b-go') ? resume() : pause();
-    else if (live()) return true;
+    else if (live()) $('#b-back')?.click();
     else { const b = $('#b-back') || (G.state === 'end' && $('#b-home')); if (!b) return false; b.click(); }
     return true;
   };

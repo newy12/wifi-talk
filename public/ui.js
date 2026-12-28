@@ -51,7 +51,7 @@ function home(err = '') {
     <div class="name"><label for="nick">이름</label><input id="nick" maxlength="10" placeholder="순위표에 올릴 이름" value="${esc(save.name || '')}" enterkeyhint="go"></div>
     <p class="err" role="alert" ${err ? '' : 'hidden'}>${err}</p>
     <button class="btn go">밤을 맞이한다</button>
-    <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button>${IN_APP ? '' : '<button type="button" class="btn" id="b-cup">커피 한 잔</button>'}</div>
+    <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-book">조합표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button>${IN_APP ? '' : '<button type="button" class="btn" id="b-cup" aria-label="개발자에게 커피 한 잔">커피</button>'}</div>
     <p class="stat">${statLine()}</p></form></section>`, false, true);
   ov.querySelectorAll('.char').forEach(b => { b.querySelector('canvas').getContext('2d').drawImage(heroFrame(b.dataset.c, 'idle').c, 27, 0, 318, 384, 0, 0, 114, 138); });
   { const r = ov.querySelector('.chars'), b = r.querySelector('.on'), x = b.offsetLeft - r.offsetLeft; r.scrollLeft = clamp(sx ?? 0, x + b.offsetWidth + 40 - r.clientWidth, x - 40); }
@@ -62,7 +62,7 @@ function home(err = '') {
     keep(); const k = b.dataset.c; if (!owned(k)) return unlock(k);
     save.sel = k; store(); home();
   });
-  on('#b-rank', () => rank('all')); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
+  on('#b-rank', () => rank('all')); on('#b-book', () => book(home)); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
   ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); });
 }
 // 잠긴 캐릭터: 엽전이 되면 열지 묻고, 모자라면 얼마나 모자란지 알린다. 첫 화면 위에 띄운다
@@ -141,6 +141,17 @@ function shop() {
   show(`<section class="sheet"><h2>성황당</h2><p>엽전 ${num(save.coins)}개 · 바친 힘은 계속 남는다</p><div class="shop">${Object.entries(SHRINE).map(([k, u]) => { const l = save.up[k] || 0, c = u.c * (l + 1), m = l >= u.max; return `<button data-u="${k}" ${m || save.coins < c ? 'disabled' : ''}><span class="c">${m ? '다 채움' : `엽전 ${c}`}</span>${u.n} ${l}/${u.max}<small>${u.d}</small></button>`; }).join('')}</div><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
   on('[data-u]', b => { const k = b.dataset.u, l = save.up[k] || 0; save.coins -= SHRINE[k].c * (l + 1); save.up[k] = l + 1; store(); Snd.play('level'); shop(); }); on('#b-back', () => home());
 }
+// 조합표: 무기와 짝 장신구, 각성. 판 도중에는 가진 것을 위로 올리고 무엇이 모자란지 알린다
+function book(ret, play) {
+  const row = k => {
+    const w = WEAPONS[k], h = play && G.wep.find(x => x.id === k), ok = play && G.pas[w.p], p = PASSIVES[w.p].n;
+    const st = !h ? '' : h.evo ? '각성했어요' : canEvo(h) ? '보물함을 열면 각성해요' : [maxed(h) ? '' : `${LV - h.lv}단계 더 키우기`, ok ? '' : `${p} 구하기`].filter(Boolean).join(', ');
+    return `<li class="${h ? 'have' : ''}"><div class="mix"><span class="${h ? 'ok' : ''}">${img(k)}<b>${w.n}</b>${h ? `<small>${h.lv}단계</small>` : ''}</span><i>+</i><span class="${ok ? 'ok' : ''}">${img(w.p)}<b>${p}</b>${ok ? '<small>있음</small>' : ''}</span></div><p><strong>${w.evo}</strong>${w.ed}${st ? `<em>${st}</em>` : ''}</p></li>`;
+  };
+  const have = k => play && G.wep.some(x => x.id === k) ? 0 : 1, l = Object.keys(WEAPONS).sort((a, b) => have(a) - have(b));
+  show(`<section class="sheet book"><h2>조합표</h2><p>무기를 ${LV}단계까지 키우고<br>짝 장신구를 지닌 채 보물함을 열면 각성해요</p><ul>${l.map(row).join('')}</ul><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
+  on('#b-back', () => ret());
+}
 function settings(ret) {
   const o = save.opt, b = (k, n) => `<button class="btn ${o[k] ? 'on' : ''}" data-o="${k}" aria-pressed="${o[k]}">${n} ${o[k] ? '켬' : '끔'}</button>`;
   show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0;display:grid;grid-template-columns:repeat(3,1fr)">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}${b('map', '미니맵')}${IN_APP ? b('vib', '진동') : ''}</div>
@@ -173,9 +184,9 @@ function card(c) {
 const josa = s => { const c = s.charCodeAt(s.length - 1) - 44032; return c >= 0 && c % 28 ? '과' : '와'; };
 function levelUp(list = choices()) {
   G.state = 'level'; Snd.play('level');
-  show(`<section class="cards"><h2>레벨 ${G.lv - G.pend + 1}</h2><div class="pick">${list.map(c => `<button class="card">${card(c)}</button>`).join('')}</div><div class="tools"><button class="btn" id="b-re" ${G.rerolls && list.some(c => c.k === 'w' || c.k === 'p') ? '' : 'disabled'}>다시 뽑기 (${G.rerolls})</button></div></section>`);
+  show(`<section class="cards"><h2>레벨 ${G.lv - G.pend + 1}</h2><div class="pick">${list.map(c => `<button class="card">${card(c)}</button>`).join('')}</div><div class="tools"><button class="btn" id="b-re" ${G.rerolls && list.some(c => c.k === 'w' || c.k === 'p') ? '' : 'disabled'}>다시 뽑기 (${G.rerolls})</button><button class="btn" id="b-book">조합표</button></div></section>`);
   on('.card', (b, i) => { if (performance.now() - shownAt < 260) return; take(list[i]); G.pend--; resume(); });
-  on('#b-re', () => { G.rerolls--; levelUp(); }); if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.card').focus({ preventScroll: true });
+  on('#b-book', () => book(() => levelUp(list), true)); on('#b-re', () => { G.rerolls--; levelUp(); }); if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.card').focus({ preventScroll: true });
 }
 function forge() {                    // 끝없는 밤의 두목 상자: 무기 하나를 골라 벼린다
   const list = G.wep.map(w => ({ k: 'f', id: w.id, evo: w.evo, up: w.pow || 0 })); G.state = 'level'; Snd.play('evo');
@@ -197,8 +208,8 @@ function chest() {
 function resume() { show('', false); G.state = 'play'; for (const k in keys) keys[k] = 0; stick.on = false; stick.dx = stick.dy = 0; G.p.inv = Math.max(G.p.inv, .35); }
 function pause() {
   if (G.state !== 'play' && G.state !== 'pause') return; G.state = 'pause';
-  show(`<section class="sheet" style="max-width:440px"><h2>숨을 고른다</h2><p>${mmss(G.t)} · 레벨 ${G.lv} · ${num(G.kills)}마리</p>${bars()}<div style="display:grid;gap:9px"><button class="btn go" id="b-go">계속한다</button><button class="btn" id="b-set">설정</button><button class="btn" id="b-quit">여기서 끝낸다</button></div></section>`);
-  on('#b-go', resume); on('#b-set', () => settings(pause)); on('#b-quit', () => finish(false));
+  show(`<section class="sheet" style="max-width:440px"><h2>숨을 고른다</h2><p>${mmss(G.t)} · 레벨 ${G.lv} · ${num(G.kills)}마리</p>${bars()}<div style="display:grid;gap:9px"><button class="btn go" id="b-go">계속한다</button><button class="btn" id="b-book">조합표</button><button class="btn" id="b-set">설정</button><button class="btn" id="b-quit">여기서 끝낸다</button></div></section>`);
+  on('#b-go', resume); on('#b-book', () => book(pause, true)); on('#b-set', () => settings(pause)); on('#b-quit', () => finish(false));
 }
 const bars = () => { const a = Object.entries(G.by).filter(x => WEAPONS[x[0]] || ITEMS[x[0]] || ['skill', 'mirror', 'treasure', 'kid'].includes(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 6), m = a[0]?.[1] || 1; return `<div class="bars">${a.map(([k, v]) => { const w = G.wep.find(w => w.id === k); return `<div>${img(k === 'skill' ? 'sk_' + G.ch : k === 'treasure' ? 't_' + G.ch : k)}<span>${ITEMS[k] ? ITEMS[k][0] : k === 'skill' ? SKILLS[G.ch].n : k === 'kid' ? '혼령' : k === 'mirror' ? '구리거울' : k === 'treasure' ? PASSIVES['t_' + G.ch].n : w?.evo ? WEAPONS[k].evo : WEAPONS[k].n}</span><span><i style="width:${Math.max(2, v / m * 100)}%"></i></span><b>${v > 99999 ? num(v / 10000) + '만' : num(v)}</b></div>`; }).join('')}</div>`; };
 
@@ -261,7 +272,7 @@ addEventListener('keydown', e => {
   const c = e.code;
   if (G.state === 'play') { if (MOVE[c]) { keys[c] = 1; e.preventDefault(); } else if (c === 'Space') { e.preventDefault(); if (!e.repeat) skill(); } else if (c === 'Escape' || c === 'KeyP') pause(); return; }
   if (c === 'Escape') { if (G.state === 'pause') $('#b-go') ? resume() : pause(); else $('#b-back')?.click(); return; }
-  if (G.state === 'level') { const b = [...ov.querySelectorAll('.card')]; if (/^(Digit|Numpad)[1-6]$/.test(c)) b[+c.slice(-1) - 1]?.click(); else if (c === 'KeyR') $('#b-re')?.click(); else if (MOVE[c]) { const i = b.indexOf(document.activeElement), [x, y] = MOVE[c]; b[(i + (x || y) + b.length) % b.length].focus(); e.preventDefault(); } }
+  if (G.state === 'level' && ov.querySelector('.card')) { const b = [...ov.querySelectorAll('.card')]; if (/^(Digit|Numpad)[1-6]$/.test(c)) b[+c.slice(-1) - 1]?.click(); else if (c === 'KeyR') $('#b-re')?.click(); else if (MOVE[c]) { const i = b.indexOf(document.activeElement), [x, y] = MOVE[c]; b[(i + (x || y) + b.length) % b.length].focus(); e.preventDefault(); } }
 });
 addEventListener('keyup', e => { keys[e.code] = 0; });
 cv.addEventListener('pointerdown', e => { document.activeElement?.blur?.(); if (G.state !== 'play') return; Object.assign(stick, { on: true, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); cv.setPointerCapture(e.pointerId); });
