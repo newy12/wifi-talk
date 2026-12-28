@@ -39,7 +39,23 @@ function tavern() {
 // ---------- 첫 화면 ----------
 let stats = null;
 const owned = k => !CHARS[k].cost || save.chars.includes(k);
-const statLine = () => stats ? `오늘 ${num(stats.today_players)}명이 플레이했어요 · 누적 ${num(stats.total_plays)}판` : '';
+// 첫 화면 맨 아래 숫자. 들어올 때 0부터 차오르고, 캐릭터만 바꿀 때는 하던 데서 잇는다
+let statAt = 0;
+function statLine(fresh) {
+  const e = $('.stat'); if (!e || !stats) return;
+  if (fresh) statAt = performance.now();
+  e.innerHTML = `오늘 <b>${num(stats.today_players)}</b>명이 플레이했어요 · 누적 <b>${num(stats.total_plays)}</b>판`;
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const l = [...e.querySelectorAll('b')], to = [+stats.today_players, +stats.total_plays];
+  l.map(b => b.getBoundingClientRect().width).forEach((w, i) => { l[i].style.minWidth = w + 'px'; });   // 자리를 미리 잡아 글이 흔들리지 않게 한다
+  const step = () => {
+    if (!e.isConnected) return;
+    const p = Math.min(1, (performance.now() - statAt) / 1400), k = 1 - (1 - p) ** 4;
+    l.forEach((b, i) => { b.textContent = num(Math.round(to[i] * k)); if (p === 1) b.style.minWidth = ''; });
+    if (p < 1) requestAnimationFrame(step);
+  };
+  step();
+}
 function home(err = '') {
   G.state = 'title'; $('#hud').hidden = true; $('#toast').className = '';
   const c = CHARS[save.sel];
@@ -52,10 +68,10 @@ function home(err = '') {
     <p class="err" role="alert" ${err ? '' : 'hidden'}>${err}</p>
     <button class="btn go">밤을 맞이한다</button>
     <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-book">조합표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button>${IN_APP ? '' : '<button type="button" class="btn" id="b-cup" aria-label="개발자에게 커피 한 잔">커피</button>'}</div>
-    <p class="stat">${statLine()}</p></form></section>`, false, true);
+    <p class="stat"></p></form></section>`, false, true);
   ov.querySelectorAll('.char').forEach(b => { b.querySelector('canvas').getContext('2d').drawImage(heroFrame(b.dataset.c, 'idle').c, 27, 0, 318, 384, 0, 0, 114, 138); });
   { const r = ov.querySelector('.chars'), b = r.querySelector('.on'), x = b.offsetLeft - r.offsetLeft; r.scrollLeft = clamp(sx ?? 0, x + b.offsetWidth + 40 - r.clientWidth, x - 40); }
-  placeTitle();
+  statLine(sx === undefined); placeTitle();
   const keep = () => { save.name = $('#nick').value; store(); };
   $('#nick').addEventListener('input', keep);
   on('.char', b => {
@@ -330,4 +346,4 @@ makeArt(); resize(); Snd.set(save.opt.snd, save.opt.mus); home(); requestAnimati
 { const n = claim(); if (n) toast(`엽전 ${num(n)}개`, '지난 판에서 번 것을 챙겼어요'); }
 Net.flush(); addEventListener('online', () => Net.flush());
 document.fonts?.load('400 72px "East Sea Dokdo"', '첫닭').catch(() => {});
-Net.stats().then(d => { stats = d; const e = $('.stat'); if (e) e.textContent = statLine(); }).catch(() => {});
+Net.stats().then(d => { stats = d; statLine(true); }).catch(() => {});
