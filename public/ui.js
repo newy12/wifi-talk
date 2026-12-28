@@ -76,15 +76,15 @@ const nick = () => (save.name || '').replace(/\s+/g, ' ').trim();
 const badName = () => { if ([...nick()].length >= 2) return false; home('이름을 2~10자로 적어 주세요'); $('#nick').focus(); return true; };
 // 맵 고르기
 function maps() {
-  if (badName()) return; const cur = MAPS[save.map] ? save.map : 'field';
-  show(`<section class="cards"><h2>어디서 밤을 새울까</h2><div class="maps">${Object.entries(MAPS).map(([k, m]) => `<button class="map ${k === cur ? 'on' : ''}" data-m="${k}"><canvas width="440" height="190"></canvas><span class="mt"><strong>${m.n}</strong><em>${['', '보통', '조금 어려움', '어려움', '매우 어려움'][m.lv]}</em></span><p>${m.d}</p><small>${m.gold > 1 ? `엽전 ${m.gold}배 · ` : ''}${save.mb?.[k] ? `내 기록 ${mmss(save.mb[k])}` : '첫 도전'}</small></button>`).join('')}</div><div class="tools"><button class="btn" id="b-back">돌아가기</button></div></section>`);
+  if (badName()) return; const cur = MAPS[save.map] && mapOpen(save.map) ? save.map : 'field';
+  show(`<section class="cards"><h2>어디서 밤을 새울까</h2><div class="maps">${Object.entries(MAPS).map(([k, m]) => !mapOpen(k) ? `<button class="map shut" data-m="${k}" aria-disabled="true"><canvas width="440" height="190"></canvas><img class="lk" src="${ICON.lock}" alt="잠김"><span class="mt"><strong>${m.n}</strong><em>${LEVELS[m.lv]}</em></span><p>${MAPS[m.need].n}에서 12분을 버티면 열려요</p><small>엽전 ${m.gold}배${save.mb?.[m.need] ? ` · ${MAPS[m.need].s} 내 기록 ${mmss(save.mb[m.need])}` : ''}</small></button>` : `<button class="map ${k === cur ? 'on' : ''}" data-m="${k}"><canvas width="440" height="190"></canvas><span class="mt"><strong>${m.n}</strong><em>${LEVELS[m.lv]}</em></span><p>${m.d}</p><small>${m.gold > 1 ? `엽전 ${m.gold}배 · ` : ''}${save.mb?.[k] ? `내 기록 ${mmss(save.mb[k])}` : '첫 도전'}</small></button>`).join('')}</div><div class="tools"><button class="btn" id="b-back">돌아가기</button></div></section>`);
   ov.querySelectorAll('.map').forEach(b => mapThumb(b.querySelector('canvas'), b.dataset.m));
-  on('.map', b => { if (performance.now() - shownAt < 260) return; save.map = b.dataset.m; begin(); }); on('#b-back', () => home());
+  on('.map', b => { if (performance.now() - shownAt < 260) return; if (!mapOpen(b.dataset.m)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } save.map = b.dataset.m; begin(); }); on('#b-back', () => home());
   if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.map.on').focus({ preventScroll: true });
 }
 function begin() {
   if (!CHARS[save.sel] || !owned(save.sel)) save.sel = 'mudang';
-  if (badName()) return; const name = nick(); if (!MAPS[save.map]) save.map = 'field';
+  if (badName()) return; const name = nick(); if (!MAPS[save.map] || !mapOpen(save.map)) save.map = 'field';
   save.name = name; delete save.pend; store(); document.activeElement?.blur(); Snd.init(); Snd.step = 0;
   const run = Net.start(name, save.sel, save.map); const mine = G.runNo = (G.runNo || 0) + 1;
   run.then(d => { if (G.runNo !== mine) return; if (!d?.name) return; G.name = d.name; if (d.name !== name && G.state === 'play') toast(esc(d.name), '같은 이름이 있어 번호를 붙였어요'); }, () => {});
@@ -193,15 +193,16 @@ setInterval(() => { if (live()) stash(); }, 10000);
 // 판 도중에 창을 닫거나 다른 앱으로 넘어가면 그때까지의 기록을 남긴다
 const keep = () => { if (live()) { Net.progress(result()); stash(); } };
 addEventListener('pagehide', keep);
+const opens = sec => sec >= NIGHT && Object.keys(MAPS).find(k => MAPS[k].need === G.map && !mapOpen(k));      // 이번 판으로 새로 열리는 맵
 function finish(win) {                // 판이 끝났을 때
-  const r = result(), coins = earn(win), best = r.sec > (save.mb?.[G.map] || 0);
+  const r = result(), coins = earn(win), best = r.sec > (save.mb?.[G.map] || 0), next = opens(r.sec);
   delete save.pend; save.coins += coins; (save.mb ??= {})[G.map] = Math.max(save.mb[G.map] || 0, r.sec); save.best = Math.max(save.best, r.sec); save.kills += r.kills; if (G.won) save.wins++; store(); G.state = 'end'; $('#hud').hidden = true;
   let msg = '기록을 남기는 중이에요', no = 0;
   const draw = () => {
     back = draw; show(`<section class="sheet"><h2>${G.won ? '날이 밝았다' : '밤에 스러지다'}</h2><p>${esc(G.name || '')} · ${M().n}${best ? ' · 내 최고 기록' : ''}</p>
-    <div class="nums"><div><b>${mmss(r.sec)}</b><span>버틴 시간</span></div><div><b>${num(r.kills)}</b><span>처치</span></div><div><b>${r.lv}</b><span>레벨</span></div><div><b>+${num(coins)}</b><span>엽전</span></div></div>${bars()}
+    <div class="nums"><div><b>${mmss(r.sec)}</b><span>버틴 시간</span></div><div><b>${num(r.kills)}</b><span>처치</span></div><div><b>${r.lv}</b><span>레벨</span></div><div><b>+${num(coins)}</b><span>엽전</span></div></div>${next ? `<div class="opened"><canvas width="440" height="190"></canvas><div><b>새 맵이 열렸다!</b><span>${MAPS[next].n} · ${LEVELS[MAPS[next].lv]}</span></div><button class="btn go" id="b-next">가 본다</button></div>` : ''}${bars()}
     <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-maps">다른 맵</button><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div>${coffee(G.won ? '함께 새벽을 맞은 개발자에게 커피 한 잔' : '다음 밤도 만들 수 있게, 개발자에게 커피 한 잔')}</section>`, true, true); bindCoffee();
-    on('#b-again', () => { back = null; begin(); }); on('#b-maps', () => { back = null; maps(); }); on('#b-rank', () => rank('all', G.map)); on('#b-home', () => { back = null; home(); });
+    if (next) { mapThumb($('.opened canvas'), next); on('#b-next', () => { back = null; save.map = next; begin(); }); } on('#b-again', () => { back = null; begin(); }); on('#b-maps', () => { back = null; maps(); }); on('#b-rank', () => rank('all', G.map)); on('#b-home', () => { back = null; home(); });
   };
   const put = m => { msg = m; const e = $('#saved'); if (e && G.state === 'end') e.textContent = m; };
   const starting = Net.starting; let run = null;
@@ -215,8 +216,8 @@ function finish(win) {                // 판이 끝났을 때
   draw(); send();
 }
 function dawn() {
-  G.state = 'choose';
-  show(`<section class="sheet" style="max-width:460px"><h2>꼬끼오!</h2><p>첫닭이 울고 요괴가 스러졌다.<br>${num(G.kills)}마리를 물리치고 12분을 버텼다.</p><div style="display:grid;gap:9px"><button class="btn go" id="b-end">아침을 맞이한다</button><button class="btn" id="b-more">끝없는 밤으로 간다</button></div></section>`);
+  G.state = 'choose'; const next = opens(G.t);
+  show(`<section class="sheet" style="max-width:460px"><h2>꼬끼오!</h2><p>첫닭이 울고 요괴가 스러졌다.<br>${num(G.kills)}마리를 물리치고 12분을 버텼다.${next ? `<br><b class="new">새 맵 ‘${MAPS[next].n}’이 열렸다!</b>` : ''}</p><div style="display:grid;gap:9px"><button class="btn go" id="b-end">아침을 맞이한다</button><button class="btn" id="b-more">끝없는 밤으로 간다</button></div></section>`);
   on('#b-end', () => finish(true)); on('#b-more', () => { G.endless = true; G.bossT = 20; G.coins += 150; resume(); toast('끝없는 밤', '어디까지 버틸 수 있을까', 1); });
 }
 

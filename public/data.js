@@ -126,15 +126,25 @@ const FOES = {
   yaksha: { n: '야차',    hp: 62,  v: 64, dmg: 15, r: 17, xp: 4, k: .84, ai: 'dash', glow: 'glowR' },
   beom:   { n: '장산범',   hp: 56,  v: 66, dmg: 14, r: 18, xp: 4, k: .8, ai: 'stalk' },
   bulga:  { n: '불가사리',  hp: 230, v: 84, dmg: 12, r: 18, xp: 6, k: .72, ai: 'eat', heavy: .35 },
+  // 용궁. guard: 방패가 향한 쪽에서 온 공격을 막는다
+  jelly:  { n: '해파리',   hp: 10,  v: 84, dmg: 7,  r: 13, xp: 1, k: .72, glow: 'glowP', fly: 1 },
+  fish:   { n: '갈치 떼',  hp: 13,  v: 190, dmg: 9, r: 12, xp: 1, k: .74, ai: 'line', fly: 1 },
+  crab:   { n: '꽃게 장수', hp: 64,  v: 74, dmg: 14, r: 18, xp: 3, k: .84, ai: 'zig' },
+  turtle: { n: '자라 병사', hp: 58,  v: 56, dmg: 14, r: 18, xp: 4, k: .84, ai: 'guard' },
+  // 도깨비 대궐. mask: 가짜 분신을 만든다
+  mask:   { n: '탈 쓴 도깨비', hp: 56, v: 68, dmg: 15, r: 17, xp: 4, k: .84, ai: 'mask' },
   dokkaebi: { n: '도깨비 대장', hp: 1500, v: 62, dmg: 22, r: 44, xp: 60, k: 1.15, boss: 1, heavy: 0 },
   fox:      { n: '구미호',     hp: 4600, v: 74, dmg: 24, r: 40, xp: 110, k: 1.1, boss: 1, heavy: 0, glow: 'glowR' },
   reaper:   { n: '저승사자',    hp: 10500, v: 66, dmg: 28, r: 38, xp: 170, k: 1.1, boss: 1, heavy: 0, fly: 1, glow: 'glowP' },
   imugi:    { n: '이무기',     hp: 19000, v: 118, dmg: 32, r: 42, xp: 300, k: 1.1, boss: 1, heavy: 0, fly: 1, glow: 'glowB' },
   yama:     { n: '염라대왕',   hp: 19000, v: 58, dmg: 32, r: 44, xp: 300, k: 1.15, boss: 1, heavy: 0, glow: 'glowR' },
+  yongwang: { n: '용왕',      hp: 19000, v: 62, dmg: 33, r: 44, xp: 320, k: 1.15, boss: 1, heavy: 0, fly: 1, glow: 'glowB' },
+  imgeum:   { n: '도깨비 임금', hp: 19000, v: 72, dmg: 34, r: 46, xp: 340, k: 1.2, boss: 1, heavy: 0, glow: 'glowR' },
   seg:      { n: '이무기', hp: 1, v: 0, dmg: 18, r: 27, xp: 0, k: 1, heavy: 0, fly: 1 },
   pot:      { n: '장독', hp: 1, v: 0, dmg: 0, r: 17, xp: 0, k: .95, heavy: 0 }
 };
 // 맵. swap: 이 맵에서 다른 요괴로 바뀌는 것, night: [초저녁, 한밤, 새벽] 어둠의 색
+// need: 이 맵에서 12분을 버텨야 열린다. flow: 물살(방향을 바꾸며 민다), snuff: 등불이 꺼지고 요괴가 몰려온다
 // hp: 요괴 체력 배수, slip: 멈추는 힘(작을수록 미끄럽다), wind: 눈보라가 미는 속도
 const MAPS = {
   field:  { n: '달빛 들판', s: '들판', lv: 1, d: '트인 들판. 첫 밤을 보내기 좋다', swap: {}, bosses: ['dokkaebi', 'fox', 'reaper', 'imugi'], hp: .85, gold: 1, light: 1,
@@ -148,8 +158,20 @@ const MAPS = {
     decor: [['snowpine', .4], ['ice', .62], ['cairn', .74], ['snowman', .82], ['lamp', .92], ['grave', 1]] },
   hell:   { n: '저승길', s: '저승', lv: 4, d: '땅에서 불기둥이 솟고, 끝에는 염라대왕이 기다린다', swap: { broom: 'yaksha', water: 'yaksha' }, bosses: ['dokkaebi', 'reaper', 'fox', 'yama'], hp: 1.5, gold: 1.8, light: .95, erupt: 1,
     ground: ['#4c2f3d', ['#432837', '#573646', '#3a2331', '#613b48'], '#7d3a34', ['#7d4a50', '#2b1826'], ['#ff8a4c', '#c4524a', '#d9b09a']], night: [[84, 26, 44], [40, 8, 34], [150, 60, 60]],
-    decor: [['deadtree', .3], ['lava', .56], ['bones', .76], ['brazier', .9], ['totem', 1]] }
+    decor: [['deadtree', .3], ['lava', .56], ['bones', .76], ['brazier', .9], ['totem', 1]] },
+  sea:    { n: '용궁', s: '용궁', lv: 5, need: 'hell', d: '물살에 떠밀리고, 방패 든 자라 병사가 길을 막는다', swap: { wisp: 'jelly', crow: 'fish', broom: 'turtle', water: 'turtle', gangsi: 'crab' }, bosses: ['dokkaebi', 'reaper', 'imugi', 'yongwang'], hp: 1.45, gold: 2.3, light: .95, wind: 62, flow: 1,
+    ground: ['#2b5c78', ['#265370', '#336a85', '#214a66', '#3b7690'], '#a89a7c', ['#3f8f86', '#1f4c66'], ['#ffb0a0', '#ffe6b0', '#8fe0dc']], night: [[24, 58, 104], [8, 20, 62], [60, 110, 140]],
+    decor: [['weed', .34], ['coral', .6], ['cairn', .72], ['clam', .86], ['seapost', 1]] },
+  palace: { n: '도깨비 대궐', s: '대궐', lv: 6, need: 'sea', d: '등불이 꺼지면 요괴가 몰려오고, 도깨비는 가짜를 만든다', swap: { broom: 'mask', water: 'mask' }, bosses: ['dokkaebi', 'reaper', 'fox', 'imgeum'], hp: 1.3, gold: 3, light: 1, snuff: 1,
+    ground: ['#575068', ['#4e4860', '#625a74', '#464058', '#6b627c'], '#3f394f', ['#6f6784', '#38324a'], ['#d8b45c', '#b8506a', '#7f9fc4'], 1], night: [[70, 34, 84], [20, 8, 44], [150, 80, 90]],
+    decor: [['column', .34], ['cheong', .6], ['haetae', .78], ['jars', .9], ['totem', 1]] }
 };
+const LEVELS = ['', '보통', '조금 어려움', '어려움', '매우 어려움', '지옥', '악몽'];
+// 처음 만나면 알려 주는 말
+const MEET = { beom: ['장산범', '모습을 감추고 다가와 덮친다'], turtle: ['자라 병사', '앞은 방패로 막는다. 뒤로 돌아가 치자'], mask: ['탈 쓴 도깨비', '흐릿한 가짜를 만든다. 가짜는 한 대면 사라진다'] };
+const SHIELD = { cut: .3, turn: .85, over: ['bolt', 'fire', 'salt', 'skill', 'env', 'bomb'] };   // 방패: 막으면 피해가 cut 배, turn: 1초에 도는 각도, over: 못 막는 공격
+const FAKE = { t: 5, max: 24 };   // 가짜 분신: 남아 있는 시간, 한꺼번에 있을 수 있는 수
+const DARK = 7;                  // 등불이 꺼져 있는 시간
 const BOSS_SLOT = { hp: [1500, 4600, 10500, 19000], dmg: [22, 24, 28, 32], xp: [60, 110, 170, 300] };   // 3, 6, 9, 11분 두목의 세기
 // 불가사리: 구슬과 엽전을 먹고 자란다. max: 이만큼 먹으면 다 자란다, back: 잡으면 먹은 경험치를 이 배로 토해 낸다
 const EATER = { max: 40, back: 1.5, coins: 3 };

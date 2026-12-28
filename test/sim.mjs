@@ -38,7 +38,8 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   const g = vm.runInNewContext(src + ';({ ids: Object.keys(WEAPONS), n: SLOTS })', { Math }); assert.ok(+sql.match(/p_kills > p_seconds \* (\d+)/)[1] >= 60); assert.equal(+sql.match(/cardinality\(w\) > (\d+)/)[1], g.n); for (const id of g.ids) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 무기: ' + id); }
 // 서버가 모르는 캐릭터로는 기록을 시작할 수 없다
 { const dir = new URL('../supabase/migrations/', import.meta.url), sql = readdirSync(dir).sort().map(f => readFileSync(new URL(f, dir), 'utf8')).filter(s => s.includes('function public.game_join')).at(-1);
-  for (const id of vm.runInNewContext(src + ';Object.keys(CHARS)', { Math })) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 캐릭터: ' + id); }
+  for (const id of vm.runInNewContext(src + ';Object.keys(CHARS)', { Math })) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 캐릭터: ' + id);
+  for (const id of vm.runInNewContext(src + ';Object.keys(MAPS)', { Math })) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 맵: ' + id); }
 // 광대와 어부: 홀린 요괴는 나를 해치지 않고 서로 때리며, 만선은 모아서 내리치고, 전용 보물이 듣는다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { const ok = (v, m) => { if (!v) throw new Error('새 캐릭터: ' + m); }, set = ch => { newRun(ch); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = G.altarT = G.kidT = 9999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) update(1 / 60); };
@@ -79,12 +80,22 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   for (const w of WAVES) for (const k in w[2]) ok(FOES[k], k); set(); let e = foe('beom', 420, 0), hid = 0, vis = 0, near0 = 1e9; run(9, () => { hid = Math.max(hid, e.veil || 0); if (e.da) { vis = Math.max(vis, 1 - e.veil); near0 = Math.min(near0, Math.hypot(e.x, e.y)); } }); ok(hid === 1, '숨지 않는다'); ok(vis === 1 && near0 < 60, '드러내고 덮치지 않는다 ' + near0);
   set(); happen('eater'); e = G.en[0]; e.x = 300; e.y = 0; const r = e.r, h = e.max; for (let i = 0; i < 12; i++) G.gems.push({ x: 300 + i * 12, y: 40, v: 2, go: 0 }); G.items.push({ k: 'coin', x: 320, y: 20, t: 0 }); run(8); ok(e.ate === 13 && e.meal === 24 && e.gold === 1 && e.r > r && e.max > h, '먹지 않는다 ' + e.ate); ok(!G.gems.length, '먹은 구슬이 남는다');
   G.p.x = 9000; die(e); ok(Math.abs(G.gems.reduce((a, g) => a + g.v, 0) - 36 - FOES.bulga.xp) < 1e-9 && G.items.filter(i => i.k === 'coin').length >= 4, '토해 내지 않는다'); }`, { Math, console })();
+// 용궁과 도깨비 대궐: 앞 맵을 버텨야 열리고, 방패와 가짜와 물살과 정전이 약속대로 돌며, 두목이 모든 기술을 쓴다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error('새 맵: ' + m); }, set = map => { newRun('mudang', map); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = G.altarT = G.kidT = 9999; G.envT = 9999; input.x = input.y = 0; }, run = (s, f) => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); f?.(); } };
+  save.mb = {}; ok(['field', 'bamboo', 'snow', 'hell'].every(mapOpen) && !mapOpen('sea') && !mapOpen('palace'), '처음 잠금'); save.mb = { hell: 719 }; ok(!mapOpen('sea'), '719초에 열린다'); save.mb = { hell: 720 }; ok(mapOpen('sea') && !mapOpen('palace'), '용궁이 열리지 않는다'); save.mb.sea = 900; ok(mapOpen('palace'), '대궐이 열리지 않는다'); save.mb = {};
+  for (const m of Object.values(MAPS)) { ok(LEVELS[m.lv], '난이도'); for (const k of [...Object.values(m.swap), ...m.bosses]) ok(FOES[k], k); }
+  set('sea'); let e = foe('turtle', 200, 0); e.hp = e.max = 1e6; run(.1); let h = e.hp; for (let i = 0; i < 200; i++) hurt(e, 10, 'talis'); const front = h - e.hp; h = e.hp; for (let i = 0; i < 200; i++) hurt(e, 10, 'talis', -50, 0); const back = h - e.hp; ok(front < back * .45, '방패 ' + front + ' ' + back);
+  set('sea'); e = foe('egg', 300, 0); G.envT = 0; const x = G.p.x, y = G.p.y; run(3); ok(G.wind > 0 && Math.hypot(G.p.x - x, G.p.y - y) > 40, '물살');
+  set('palace'); e = foe('mask', 200, 0); e.hp = 1e6; e.t = 0; run(.1); ok(G.en.length === 3 && G.en.filter(q => q.fake).length === 2, '가짜 ' + G.en.length); const n = G.kills; hurt(G.en.find(q => q.fake), 5, 'talis'); ok(G.kills === n && !G.gems.length, '가짜가 구슬을 준다'); e.t = 99; run(FAKE.t + .5); ok(G.en.length === 1 && !e.dead, '가짜가 남는다');
+  set('palace'); G.envT = 0; run(.1); ok(G.dark > 6 && G.en.length >= 6, '정전'); run(DARK); ok(!(G.dark > 0) && G.envT > 20, '등불이 돌아오지 않는다');
+  for (const [map, b] of [['sea', 'yongwang'], ['palace', 'imgeum']]) { set(map); e = foe(b, 250, 0); let z = 0, s = 0; run(30, () => { input.x = Math.cos(G.t); input.y = Math.sin(G.t); e.hp = e.max * .4; z = Math.max(z, G.zones.length); s = Math.max(s, G.bad.length); }); ok(e.n > 6 && z > 8 && s > 10 && Number.isFinite(e.x + G.p.x), b); } }`, { Math, console })();
 // 구슬이 많이 쌓여도 잡은 자리에 떨어지고, 경험치 총량은 그대로다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);
   if (!G.gems.some(g => Math.abs(g.x - 90000) < 20) || G.gems.length > 381 || G.gems.reduce((a, g) => a + g.v, 0) !== 601) throw new Error('구슬이 사라졌다'); }`, { Math, console })();
 // 판마다 다른 프로세스 스레드에서 한꺼번에 돌린다
-const RUNS = [['mudang', 'field'], ['seonbi', 'bamboo'], ['geomgaek', 'snow'], ['hunter', 'hell'], ['herb', 'snow'], ['duri', 'field'], ['gwangdae', 'bamboo'], ['eobu', 'field']];
+const RUNS = [['mudang', 'field'], ['seonbi', 'bamboo'], ['geomgaek', 'snow'], ['hunter', 'hell'], ['herb', 'snow'], ['duri', 'field'], ['gwangdae', 'bamboo'], ['eobu', 'field'], ['seonbi', 'sea'], ['geomgaek', 'palace']];
 await Promise.all(RUNS.map(([ch, map]) => new Promise((ok, no) => {
   const w = new Worker(`const { workerData: [run, ch, map], parentPort } = require('node:worker_threads'); const play = require('node:vm').runInNewContext(run, { Math, console }); parentPort.postMessage([play(ch, true, map), play(ch, false, map)]);`, { eval: true, workerData: [run, ch, map] });
   w.on('error', no).on('message', ([win, die]) => { try {
