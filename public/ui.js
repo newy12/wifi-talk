@@ -5,9 +5,20 @@ const num = n => Math.round(n).toLocaleString('ko-KR');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const img = k => `<img src="${ICON[k]}" alt="">`;
 let shownAt = 0, back = null;
-function show(html, dim = true) { ov.innerHTML = html; ov.className = dim ? 'dim' : ''; ov.scrollTop = 0; shownAt = performance.now(); }
+function show(html, dim = true, ad = false) { strip(ad); ov.innerHTML = html; ov.className = dim ? 'dim' : ''; ov.scrollTop = 0; shownAt = performance.now(); }
 const on = (q, f) => ov.querySelectorAll(q).forEach((b, i) => b.addEventListener('click', e => { Snd.init(); Snd.play('tick'); f(b, i, e); }));
 toast = (a, b, bad) => { const t = $('#toast'); t.className = ''; t.innerHTML = `<b>${a}</b><span>${b}</span>`; void t.offsetWidth; t.className = 'on' + (bad ? ' bad' : ''); };
+
+// ---------- 웹 배너 ----------
+// 첫 화면과 결과 화면 맨 아래에만 보인다. 화면을 다시 그려도 광고를 또 부르지 않도록 #ov 바깥에 한 번만 만든다
+const adTest = new URLSearchParams(location.search).has('ad'); let adOn = !IN_APP && !!(AD.unit || adTest), adMade = false;
+function strip(want) {
+  const s = adOn && want && innerHeight >= 600; document.body.classList.toggle('ad', s); if (!s || adMade) return; adMade = true;
+  const box = $('#strip'); if (adTest) { box.innerHTML = `<i>광고 자리 ${AD.w} x ${AD.h}</i>`; return; }
+  const off = window.adFail = () => { adOn = false; document.body.classList.remove('ad'); placeTitle(); };    // 보여 줄 광고가 없으면 자리를 거둔다
+  box.innerHTML = `<ins class="kakao_ad_area" style="display:none" data-ad-unit="${AD.unit}" data-ad-width="${AD.w}" data-ad-height="${AD.h}" data-ad-onfail="adFail"></ins>`;
+  box.append(Object.assign(document.createElement('script'), { src: 'https://t1.kakaocdn.net/kas/static/ba.min.js', async: true, onerror: off }));
+}
 
 // ---------- 개발자에게 커피 한 잔 ----------
 const cup = '<svg class="cup" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 5q-4 4 0 8M26 4q-4 5 0 9" fill="none" stroke="#a88a62" stroke-width="3" stroke-linecap="round"/><path d="M35 22h4a6 6 0 0 1 0 13h-5" fill="none" stroke="#2a1c2b" stroke-width="4"/><path d="M7 18h29l-3 21q-1 4-5 4H15q-4 0-5-4Z" fill="#c4362b" stroke="#2a1c2b" stroke-width="3" stroke-linejoin="round"/><path d="M9 24h25l-1 7H10Z" fill="#ffd968"/></svg>';
@@ -17,7 +28,7 @@ const bindCoffee = () => on('#b-copy', async b => {
   catch { getSelection().selectAllChildren(ov.querySelector('.acct')); b.textContent = '길게 눌러 복사'; }
 });
 function tavern() {
-  show(`<section class="sheet" style="max-width:520px"><h2>주막</h2><p>첫닭은 광고 없이 혼자 만들고 운영해요.<br>즐겁게 밤을 새우셨다면 커피 한 잔 부탁드려요.</p>${coffee('개발자에게 커피 한 잔')}<div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
+  show(`<section class="sheet" style="max-width:520px"><h2>주막</h2><p>첫닭은 ${AD.unit ? '' : '광고 없이 '}혼자 만들고 운영해요.<br>즐겁게 밤을 새우셨다면 커피 한 잔 부탁드려요.</p>${coffee('개발자에게 커피 한 잔')}<div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
   bindCoffee(); on('#b-back', () => home());
 }
 
@@ -37,7 +48,7 @@ function home(err = '') {
     <p class="err" role="alert" ${err ? '' : 'hidden'}>${err}</p>
     <button class="btn go">밤을 맞이한다</button>
     <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button>${IN_APP ? '' : '<button type="button" class="btn" id="b-cup">커피 한 잔</button>'}</div>
-    <p class="stat">${statLine()}</p></form></section>`, false);
+    <p class="stat">${statLine()}</p></form></section>`, false, true);
   ov.querySelectorAll('.char').forEach(b => { b.querySelector('canvas').getContext('2d').drawImage(heroFrame(b.dataset.c, 'idle').c, 27, 0, 318, 384, 0, 0, 114, 138); });
   { const r = ov.querySelector('.chars'), b = r.querySelector('.on'), x = b.offsetLeft - r.offsetLeft; r.scrollLeft = clamp(sx ?? 0, x + b.offsetWidth + 40 - r.clientWidth, x - 40); }
   placeTitle();
@@ -185,7 +196,7 @@ function finish(win) {                // 판이 끝났을 때
   const draw = () => {
     back = draw; show(`<section class="sheet"><h2>${G.won ? '날이 밝았다' : '밤에 스러지다'}</h2><p>${esc(G.name || '')} · ${M().n}${best ? ' · 내 최고 기록' : ''}</p>
     <div class="nums"><div><b>${mmss(r.sec)}</b><span>버틴 시간</span></div><div><b>${num(r.kills)}</b><span>처치</span></div><div><b>${r.lv}</b><span>레벨</span></div><div><b>+${num(coins)}</b><span>엽전</span></div></div>${bars()}
-    <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-maps">다른 맵</button><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div>${coffee(G.won ? '함께 새벽을 맞은 개발자에게 커피 한 잔' : '다음 밤도 만들 수 있게, 개발자에게 커피 한 잔')}</section>`); bindCoffee();
+    <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-maps">다른 맵</button><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div>${coffee(G.won ? '함께 새벽을 맞은 개발자에게 커피 한 잔' : '다음 밤도 만들 수 있게, 개발자에게 커피 한 잔')}</section>`, true, true); bindCoffee();
     on('#b-again', () => { back = null; begin(); }); on('#b-maps', () => { back = null; maps(); }); on('#b-rank', () => rank('all', G.map)); on('#b-home', () => { back = null; home(); });
   };
   const put = m => { msg = m; const e = $('#saved'); if (e && G.state === 'end') e.textContent = m; };
