@@ -248,7 +248,7 @@ $('#pause').addEventListener('click', pause);
 $('#skill').addEventListener('pointerdown', e => { e.preventDefault(); skill(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); if (G.state === 'play') pause(); Snd.ctx?.suspend(); } else Snd.ctx?.resume(); });
 addEventListener('blur', () => { if (G.state === 'play') pause(); });
-addEventListener('resize', () => { resize(); placeTitle(); });
+addEventListener('resize', () => { resize(); if (adBar.want && !adBar.tries) strip(true); else adShow(); placeTitle(); });      // 키보드가 내려가면 배너를 되돌린다
 // 폰을 눕히면 안내(#turn)가 화면을 덮으므로 게임도 멈춘다. 조건은 style.css 의 #turn 과 같다
 const lying = matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:500px) and (min-width:560px)');
 lying.addEventListener('change', () => { if (lying.matches && G.state === 'play') pause(); });
