@@ -11,13 +11,17 @@ toast = (a, b, bad) => { const t = $('#toast'); t.className = ''; t.innerHTML = 
 
 // ---------- 웹 배너 ----------
 // 첫 화면과 결과 화면 맨 아래에만 보인다. 화면을 다시 그려도 광고를 또 부르지 않도록 #ov 바깥에 한 번만 만든다
-const adTest = new URLSearchParams(location.search).has('ad'); let adOn = !IN_APP && !!(AD.unit || adTest), adMade = false;
+const adTest = new URLSearchParams(location.search).has('ad'), adBar = { on: !IN_APP && !!(AD.unit || adTest), want: false, ok: false, tries: 0, wait: 0 };
+const adShow = () => document.body.classList.toggle('ad', adBar.on && adBar.want && innerHeight >= 600);
 function strip(want) {
-  const s = adOn && want && innerHeight >= 600; document.body.classList.toggle('ad', s); if (!s || adMade) return; adMade = true;
-  const box = $('#strip'); if (adTest) { box.innerHTML = `<i>광고 자리 ${AD.w} x ${AD.h}</i>`; return; }
-  const off = window.adFail = () => { adOn = false; document.body.classList.remove('ad'); placeTitle(); };    // 보여 줄 광고가 없으면 자리를 거둔다
-  box.innerHTML = `<ins class="kakao_ad_area" style="display:none" data-ad-unit="${AD.unit}" data-ad-width="${AD.w}" data-ad-height="${AD.h}" data-ad-onfail="adFail"></ins>`;
-  box.append(Object.assign(document.createElement('script'), { src: 'https://t1.kakaocdn.net/kas/static/ba.min.js', async: true, onerror: off }));
+  adBar.want = want; if (want && !adBar.ok && adBar.tries && adBar.tries < 3 && !adBar.dead) adBar.on = true;    // 부르는 사이에 판을 시작해 못 받았으면 다음 화면에서 다시 부른다
+  adShow(); if (!document.body.classList.contains('ad') || adBar.ok || adBar.wait) return;
+  const box = $('#strip'); if (adTest) { adBar.ok = true; box.innerHTML = `<i>광고 자리 ${AD.w} x ${AD.h}</i>`; return; }
+  const hide = dead => { clearTimeout(adBar.wait); adBar.wait = 0; adBar.on = false; adBar.dead = dead; adShow(); placeTitle(); };
+  window.adFail = () => hide(true); window.adLoad = () => { clearTimeout(adBar.wait); adBar.wait = 0; adBar.ok = adBar.on = true; adShow(); placeTitle(); };
+  adBar.tries++; adBar.wait = setTimeout(() => hide(false), 5000);      // 답이 없으면 빈 띠를 거둔다
+  box.innerHTML = `<ins class="kakao_ad_area" style="display:none" data-ad-unit="${AD.unit}" data-ad-width="${AD.w}" data-ad-height="${AD.h}" data-ad-onload="adLoad" data-ad-onfail="adFail"></ins>`;
+  box.append(Object.assign(document.createElement('script'), { src: 'https://t1.kakaocdn.net/kas/static/ba.min.js', async: true, onerror: window.adFail }));
 }
 
 // ---------- 개발자에게 커피 한 잔 ----------
