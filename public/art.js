@@ -64,7 +64,7 @@ const FXN = 5, fxCache = {};
 function fxArt(kind, col, i) {
   return fxCache[kind + col + i] ||= (() => {
     const c = document.createElement('canvas'), g = c.getContext('2d'), u = (i + .35) / FXN, rgb = col.split(',').map(Number), tone = (k, a = 1) => `rgba(${rgb.map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))},${a})`;
-    c.width = c.height = 200; g.translate(100, 100); g.lineJoin = g.lineCap = 'round'; const out = 1 - (1 - u) ** 2.500, fade = u < .55 ? 1 : 1 - (u - .55) / .5;
+    c.width = c.height = 132; g.scale(.66, .66); g.translate(100, 100); g.lineJoin = g.lineCap = 'round'; const out = 1 - (1 - u) ** 2.500, fade = u < .55 ? 1 : 1 - (u - .55) / .5;
     const star = (n, R, r, sd) => { const p = new Path2D(); for (let j = 0; j < n * 2; j++) { const a = j / n / 2 * TAU + sd, q = j % 2 ? r : R * (.72 + .28 * Math.abs(Math.sin(j * 2.300 + sd * 5))); p.lineTo(Math.cos(a) * q, Math.sin(a) * q); } p.closePath(); return p; };
     const fill = (p, f, o, w) => { if (o) { g.strokeStyle = o; g.lineWidth = w; g.stroke(p); } g.fillStyle = f; g.fill(p, 'evenodd'); };
     g.globalAlpha = fade;
