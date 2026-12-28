@@ -18,7 +18,7 @@ const CHARS = {
   seonbi:   { n: '유생', job: '선비', w: 'fan',   cost: 0, d: '부채로 시작. 무기를 12% 더 빨리 쓴다.', s: { cd: .12 } },
   hunter:   { n: '산이', job: '사냥꾼', w: 'bow',   cost: 0,   d: '각궁으로 시작. 치명타 확률 +8%.', s: { crit: .08 } },
   herb:     { n: '달래', job: '약초꾼', w: 'bean',  cost: 0,   d: '팥으로 시작. 1초에 체력 +0.5, 줍는 거리 +30%.', s: { regen: .5, mag: .3 } },
-  gwangdae: { n: '탈이', job: '광대', w: 'top', cost: 0, d: '팽이로 시작. 걸음 +12%, 체력 -10.', s: { move: .12, hp: -10 } },
+  gwangdae: { n: '탈이', job: '광대', w: 'top', cost: 0, d: '팽이로 시작. 걸음 +12%.', s: { move: .12 } },
   eobu:     { n: '바우', job: '어부', w: 'net', cost: 0, d: '투망으로 시작. 체력 +30, 엽전 +20%.', s: { hp: 30, gold: .2 } },
   geomgaek: { n: '무진', job: '검객', w: 'blade', cost: 600, d: '신칼로 시작. 피해 +15%, 체력 +30, 받는 피해 -1.', s: { dmg: .15, hp: 30, armor: 1 } },
   duri:     { n: '두리', job: '꼬마 도깨비', w: 'fire', cost: 900, d: '도깨비불로 시작. 피해 +12%, 걸음 +10%, 체력 -15.', s: { dmg: .12, move: .1, hp: -15 } }

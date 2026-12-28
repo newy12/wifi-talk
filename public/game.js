@@ -581,7 +581,7 @@ function treasure(dt) {
     near(p.x, p.y, r, e => { hurt(e, (14 + a * 10) * k, 'treasure'); });
   }
   if (m) {
-    G.trA += dt * 4.6; for (const [x, y] of sangmo(m)) near(x, y, 17, e => { if (e.sb > G.t) return; e.sb = G.t + .5; const a = Math.atan2(e.y - p.y, e.x - p.x); hurt(e, (6 + m * 5) * k, 'treasure', Math.cos(a) * 120, Math.sin(a) * 120); });
+    G.trA += dt * 4.6; for (const [x, y] of sangmo(m)) near(x, y, 17, e => { if (e.sb > G.t) return; e.sb = G.t + .5; const a = Math.atan2(e.y - p.y, e.x - p.x); hurt(e, (12 + m * 9) * k, 'treasure', Math.cos(a) * 120, Math.sin(a) * 120); });
   }
   if (h && (G.trT -= dt) <= 0) {        // 작살: 가장 붐비는 쪽으로 던진다
     let e = null, best = -1; const c = nearest(40); for (let j = 0; j < 6 && c.length; j++) { const q = pick(c); let n = 0; near(q.x, q.y, 70, () => { n++; }); if (n > best) { best = n; e = q; } }
