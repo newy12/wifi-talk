@@ -133,6 +133,8 @@ const FOES = {
   turtle: { n: '자라 병사', hp: 58,  v: 56, dmg: 14, r: 18, xp: 4, k: .84, ai: 'guard' },
   // 도깨비 대궐. mask: 가짜 분신을 만든다
   mask:   { n: '탈 쓴 도깨비', hp: 56, v: 68, dmg: 15, r: 17, xp: 4, k: .84, ai: 'mask' },
+  lantern: { n: '초롱귀신', hp: 11, v: 82, dmg: 7,  r: 13, xp: 1, k: .74, ai: 'lamp', glow: 'glow', fly: 1 },
+  statue: { n: '해태 석상', hp: 66, v: 62, dmg: 15, r: 19, xp: 3, k: .84, ai: 'stone' },
   dokkaebi: { n: '도깨비 대장', hp: 1500, v: 62, dmg: 22, r: 44, xp: 60, k: 1.15, boss: 1, heavy: 0 },
   fox:      { n: '구미호',     hp: 4600, v: 74, dmg: 24, r: 40, xp: 110, k: 1.1, boss: 1, heavy: 0, glow: 'glowR' },
   reaper:   { n: '저승사자',    hp: 10500, v: 66, dmg: 28, r: 38, xp: 170, k: 1.1, boss: 1, heavy: 0, fly: 1, glow: 'glowP' },
@@ -162,14 +164,16 @@ const MAPS = {
   sea:    { n: '용궁', s: '용궁', lv: 5, need: 'hell', d: '물살에 떠밀리고, 방패 든 자라 병사가 길을 막는다', swap: { wisp: 'jelly', crow: 'fish', broom: 'turtle', water: 'turtle', gangsi: 'crab' }, bosses: ['dokkaebi', 'reaper', 'imugi', 'yongwang'], hp: 1.45, gold: 2.3, light: .95, wind: 62, flow: 1,
     ground: ['#2b5c78', ['#265370', '#336a85', '#214a66', '#3b7690'], '#a89a7c', ['#3f8f86', '#1f4c66'], ['#ffb0a0', '#ffe6b0', '#8fe0dc']], night: [[24, 58, 104], [8, 20, 62], [60, 110, 140]],
     decor: [['weed', .34], ['coral', .6], ['cairn', .72], ['clam', .86], ['seapost', 1]] },
-  palace: { n: '도깨비 대궐', s: '대궐', lv: 6, need: 'sea', d: '등불이 꺼지면 요괴가 몰려오고, 도깨비는 가짜를 만든다', swap: { broom: 'mask', water: 'mask' }, bosses: ['dokkaebi', 'reaper', 'fox', 'imgeum'], hp: 1.3, gold: 3, light: 1, snuff: 1,
+  palace: { n: '도깨비 대궐', s: '대궐', lv: 6, need: 'sea', d: '등불이 꺼지면 요괴가 몰려오고, 도깨비는 가짜를 만든다', swap: { wisp: 'lantern', gangsi: 'statue', broom: 'mask', water: 'mask' }, bosses: ['dokkaebi', 'reaper', 'fox', 'imgeum'], hp: 1.35, gold: 3, light: 1, snuff: 1,
     ground: ['#575068', ['#4e4860', '#625a74', '#464058', '#6b627c'], '#3f394f', ['#6f6784', '#38324a'], ['#d8b45c', '#b8506a', '#7f9fc4'], 1], night: [[70, 34, 84], [20, 8, 44], [150, 80, 90]],
     decor: [['column', .34], ['cheong', .6], ['haetae', .78], ['jars', .9], ['totem', 1]] }
 };
 const LEVELS = ['', '보통', '조금 어려움', '어려움', '매우 어려움', '지옥', '악몽'];
 // 처음 만나면 알려 주는 말
-const MEET = { beom: ['장산범', '모습을 감추고 다가와 덮친다'], turtle: ['자라 병사', '앞은 방패로 막는다. 뒤로 돌아가 치자'], mask: ['탈 쓴 도깨비', '흐릿한 가짜를 만든다. 가짜는 한 대면 사라진다'] };
+const MEET = { beom: ['장산범', '모습을 감추고 다가와 덮친다'], turtle: ['자라 병사', '앞은 방패로 막는다. 뒤로 돌아가 치자'], mask: ['탈 쓴 도깨비', '흐릿한 가짜를 만든다. 가짜는 한 대면 사라진다'],
+  lantern: ['초롱귀신', '등불이 꺼지면 빨라진다'], statue: ['해태 석상', '돌처럼 멈췄다가 다가가면 달려든다'] };
 const SHIELD = { cut: .3, turn: .85, over: ['bolt', 'fire', 'salt', 'skill', 'env', 'bomb'] };   // 방패: 막으면 피해가 cut 배, turn: 1초에 도는 각도, over: 못 막는 공격
+const STONE = { t: 5, near: 200, wake: .5, rush: 1.1, v: 270, cut: .5 };   // 해태 석상: 멈춰 있는 시간, 깨어나는 거리, 깨는 시간, 돌진하는 시간과 속도, 돌일 때 받는 피해 배수
 const FAKE = { t: 5, max: 24 };   // 가짜 분신: 남아 있는 시간, 한꺼번에 있을 수 있는 수
 const DARK = 7;                  // 등불이 꺼져 있는 시간
 const BOSS_SLOT = { hp: [1500, 4600, 10500, 19000], dmg: [22, 24, 28, 32], xp: [60, 110, 170, 300] };   // 3, 6, 9, 11분 두목의 세기

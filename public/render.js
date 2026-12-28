@@ -53,7 +53,7 @@ function castTop(f) {
   else if (f.ch === 'splash') { at('crit', '150,220,255', u * 2.200 * FXN, f.x, f.y - 10, 260); puffs(11, '150,214,246', f.r, 92, 34); }
 }
 const HITART = { geomgaek: 'slash', blade: 'slash', fan: 'slash', bow: 'slash', tiger: 'slash', net: 'slash', fire: 'flame', bolt: 'zap' };
-const SMOKE = { wisp: '143,240,238', egg: '236,224,205', gangsi: '169,199,154', water: '108,201,181', shade: '143,116,201', snowy: '205,228,255', yaksha: '240,130,96', broom: '214,176,112', jelly: '217,184,255', fish: '223,238,250', crab: '255,154,108', turtle: '143,199,154', mask: '232,150,130' };
+const SMOKE = { wisp: '143,240,238', egg: '236,224,205', gangsi: '169,199,154', water: '108,201,181', shade: '143,116,201', snowy: '205,228,255', yaksha: '240,130,96', broom: '214,176,112', jelly: '217,184,255', fish: '223,238,250', crab: '255,154,108', turtle: '143,199,154', mask: '232,150,130', lantern: '255,207,122', statue: '196,192,210' };
 const pats = {};
 function decor(x0, y0, x1, y1) {
   const r = [], C = 230;
@@ -66,7 +66,7 @@ function decor(x0, y0, x1, y1) {
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 function drawFoe(e) {
-  const s = S[e.type === 'crow' ? (Math.sin(e.ph * 16) > 0 ? 'crow' : 'crow2') : e.type]; let y = e.y, sx = 1, sy = 1, rot = 0, a = 1;
+  const s = S[e.type === 'crow' ? (Math.sin(e.ph * 16) > 0 ? 'crow' : 'crow2') : e.st > 1 ? 'statue2' : e.type]; let y = e.y, sx = 1, sy = 1, rot = 0, a = 1;
   const ice = G.freeze > 0 && !e.b.boss && e.type !== 'pot';
   if (!ice) switch (e.type) {
     case 'egg': rot = Math.sin(e.ph * 6) * .13; y -= Math.abs(Math.sin(e.ph * 6)) * 4; break;
@@ -86,6 +86,8 @@ function drawFoe(e) {
     case 'crab': rot = Math.sin(e.ph * 16) * .07; y -= Math.abs(Math.sin(e.ph * 16)) * 3; break;
     case 'turtle': rot = Math.sin(e.ph * 6) * .05; y -= Math.abs(Math.sin(e.ph * 6)) * 3; break;
     case 'mask': rot = Math.sin(e.ph * 7) * .15; y -= Math.abs(Math.sin(e.ph * 7)) * 9; if (e.fake) a = .5 + Math.sin(e.ph * 18) * .1; break;
+    case 'lantern': y -= 12 + Math.sin(e.ph * 4) * 5; rot = Math.sin(e.ph * (G.dark > 0 ? 14 : 4)) * .16; break;
+    case 'statue': if (e.st === 1) break; if (e.st === 2) { rot = Math.sin(e.ph * 60) * .07; break; } y -= Math.abs(Math.sin(e.ph * (e.st === 3 ? 13 : 7))) * 6; rot = e.st === 3 ? .16 * e.face : 0; break;
     case 'yongwang': y -= 16 + Math.sin(e.ph * 2) * 8; rot = Math.sin(e.ph * 1.6) * .04; break;
     case 'imgeum': y -= (e.z || 0) + Math.abs(Math.sin(e.ph * 4)) * 5; rot = Math.sin(e.ph * 4) * .04; break;
     case 'water': sx = 1 + Math.sin(e.ph * 4) * .06; sy = 1 - Math.sin(e.ph * 4) * .06; break;

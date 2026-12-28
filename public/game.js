@@ -93,6 +93,7 @@ function hurt(e, dmg, src, kx = 0, ky = 0) {
   if (G.s.brew && G.p.hp > G.s.hp * .8) dmg *= 1 + G.s.brew * .07;
   dmg *= G.s.dmg * rnd(.9, 1.1) * (1 + G.s.rage * (1 - G.p.hp / G.s.hp)); const crit = Math.random() < .05 + G.s.luck * .15 + G.s.crit; if (crit) dmg *= 2 + G.s.critd;
   if (h.b.ai === 'guard' && !(h.stun > 0) && !SHIELD.over.includes(src) && Math.cos((kx || ky ? Math.atan2(-ky, -kx) : Math.atan2(G.p.y - h.y, G.p.x - h.x)) - h.ga) > .35) { dmg *= SHIELD.cut; h.clang = .15; }
+  if (h.st === 1) dmg *= STONE.cut;
   G.by[src] = (G.by[src] || 0) + Math.min(dmg, Math.max(0, h.hp));
   h.hp -= dmg; e.hit = h.hit = .09; impact(e, src, crit, kx, ky);
   const w = h.b.heavy ?? 1, kk = h.elite ? .3 : w; h.kx += kx * kk; h.ky += ky * kk;
@@ -128,7 +129,7 @@ function die(e) {
   if (e.fake) { burst(e.x, e.y - e.r, '#d9c7ff', 6); Snd.play('kill'); return; }      // 가짜는 아무것도 남기지 않는다
   G.kills++; G.trN++; Snd.play('kill');
   if (G.orb > 0 && !e.b.boss && !e.elite && G.pops.length < 80) G.pops.push({ x: e.x, y: e.y, dmg: e.max * TRICK.orb });
-  burst(e.x, e.y - e.r, { wisp: '#8ff0ee', egg: '#f5ecdc', gangsi: '#a9c79a', water: '#6cc9b5', shade: '#8f74c9', beom: '#f4f1ff', bulga: '#ffd968', jelly: '#d9b8ff', fish: '#dfeefa', crab: '#ff9a6c', turtle: '#8fc79a', mask: '#ff9a7c' }[e.type] || '#cdbfe6', e.b.boss ? 60 : e.elite ? 24 : 6);
+  burst(e.x, e.y - e.r, { wisp: '#8ff0ee', egg: '#f5ecdc', gangsi: '#a9c79a', water: '#6cc9b5', shade: '#8f74c9', beom: '#f4f1ff', bulga: '#ffd968', jelly: '#d9b8ff', fish: '#dfeefa', crab: '#ff9a6c', turtle: '#8fc79a', mask: '#ff9a7c', lantern: '#ffcf7a', statue: '#c4c0d2' }[e.type] || '#cdbfe6', e.b.boss ? 60 : e.elite ? 24 : 6);
   G.fx.push({ k: 'soul', x: e.x, y: e.y, t: .5, T: .5, e, a: e.ja ?? 0 });
   if (e.type === 'bulga') {
     for (let i = 0, m = Math.ceil((e.meal || 0) * EATER.back), n = Math.min(8, m); i < n; i++) gem(e.x + rnd(-40, 40), e.y + rnd(-30, 30), m / n);
@@ -432,6 +433,14 @@ function foes(dt) {
           }
           else if (ai === 'guard') { e.ga ??= a; e.ga += clamp(Math.atan2(Math.sin(a - e.ga), Math.cos(a - e.ga)), -SHIELD.turn * dt, SHIELD.turn * dt); }      // 방패는 천천히 돈다
           else if (ai === 'mask') split(e, dt, a, d);
+          else if (ai === 'lamp') { if (G.dark > 0) v *= 1.75; }
+          else if (ai === 'stone') {         // st 0: 화면에 들어올 때까지 걷는다 → 1: 돌이 된다 → 2: 깨어난다 → 3: 돌진한다 → 4: 걷는다
+            if (!e.st) { if (onScreen(e, -50)) { e.st = 1; e.t = STONE.t; } }
+            else if (e.st < 4) {
+              e.t -= dt; if (e.st < 3) v = 0; else { v = STONE.v; e.da ??= a; }
+              if (e.t <= 0 || (e.st === 1 && d < STONE.near)) { e.st++; e.t = e.st === 2 ? STONE.wake : STONE.rush; if (e.st === 4) e.da = undefined; }
+            }
+          }
           else if (ai === 'eat') feed(e, dt);
           else if (ai === 'shoot') { e.t -= dt; if (d < 230) v *= .25; if (e.t < 0 && d < 420 && G.bad.length < 90) { e.t = rnd(2.800, 4); shot(e.x, e.y - 16, a, 165, e.dmg * .8); } }
           const aa = e.food ? Math.atan2(e.food.y - e.y, e.food.x - e.x) : (e.da || a) + (e.za || 0); e.vx = Math.cos(aa) * v; e.vy = Math.sin(aa) * v;
