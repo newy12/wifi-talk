@@ -65,18 +65,25 @@ function home(err = '') {
   on('#b-rank', () => rank('all')); on('#b-book', () => book(home)); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
   ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); });
 }
+// 지금 화면 위에 묻는 창을 띄운다. 창이 떠 있는 동안 뒤로 가기(#b-back)는 창을 닫는다
+function popup(label, html, yes) {
+  const base = ov.firstElementChild, under = base.querySelector('#b-back'), from = document.activeElement, at = performance.now(), early = () => performance.now() - at < 260;
+  const pop = document.createElement('div'); pop.className = 'pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', label); pop.innerHTML = `<section class="sheet">${html}</section>`;
+  const close = () => { pop.remove(); base.inert = false; if (under) under.id = 'b-back'; from?.focus?.({ preventScroll: true }); };
+  base.inert = true; under?.removeAttribute('id'); ov.append(pop); pop.addEventListener('click', e => { if (e.target === pop && !early()) close(); });
+  $('#b-back').addEventListener('click', close); $('#b-open')?.addEventListener('click', () => { if (!early()) yes(); });
+  if (!matchMedia('(pointer:coarse)').matches) pop.querySelector('.go').focus({ preventScroll: true });
+  return pop;
+}
+const short = c => `<div class="gauge"><i style="width:${save.coins / c * 100}%"></i></div><p>지금 ${num(save.coins)}개 / ${num(c)}개<br>밤을 버틸수록 엽전이 쌓여요</p>`;
+const answer = (ok, yes) => `<div class="row">${ok ? `<button type="button" class="btn" id="b-back">다음에</button><button type="button" class="btn go" id="b-open">${yes}</button>` : '<button type="button" class="btn go" id="b-back">알겠어요</button>'}</div>`;
 // 잠긴 캐릭터: 엽전이 되면 열지 묻고, 모자라면 얼마나 모자란지 알린다. 첫 화면 위에 띄운다
 function unlock(k) {
-  const c = CHARS[k], ok = save.coins >= c.cost, base = ov.querySelector('.home'), from = document.activeElement, at = performance.now();
-  const pop = document.createElement('div'); pop.className = 'pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', `${c.n} 열기`);
-  pop.innerHTML = `<section class="sheet"><canvas width="159" height="192"></canvas><h2>${c.n}</h2><p><b class="new">${c.job}</b><br>${c.d}<br>기술 · ${SKILLS[k].n}: ${SKILLS[k].d}</p>
-    ${ok ? `<p class="ask">엽전 ${num(c.cost)}개로 열까요?</p><p>열고 나면 ${num(save.coins - c.cost)}개가 남아요</p>` : `<p class="ask">엽전이 ${num(c.cost - save.coins)}개 모자라서 아직 열 수 없어요</p><div class="gauge"><i style="width:${save.coins / c.cost * 100}%"></i></div><p>지금 ${num(save.coins)}개 / ${num(c.cost)}개<br>밤을 버틸수록 엽전이 쌓여요</p>`}
-    <div class="row">${ok ? '<button type="button" class="btn" id="b-back">다음에</button><button type="button" class="btn go" id="b-open">연다</button>' : '<button type="button" class="btn go" id="b-back">알겠어요</button>'}</div></section>`;
+  const c = CHARS[k], ok = save.coins >= c.cost;
+  const pop = popup(`${c.n} 열기`, `<canvas width="159" height="192"></canvas><h2>${c.n}</h2><p><b class="new">${c.job}</b><br>${c.d}<br>기술 · ${SKILLS[k].n}: ${SKILLS[k].d}</p>
+    ${ok ? `<p class="ask">엽전 ${num(c.cost)}개로 열까요?</p><p>열고 나면 ${num(save.coins - c.cost)}개가 남아요</p>` : `<p class="ask">엽전이 ${num(c.cost - save.coins)}개 모자라서 아직 열 수 없어요</p>${short(c.cost)}`}${answer(ok, '연다')}`,
+    () => { if (owned(k) || save.coins < c.cost) return; save.coins -= c.cost; save.chars.push(k); save.sel = k; store(); Snd.play('chest'); home(); });
   pop.querySelector('canvas').getContext('2d').drawImage(heroFrame(k, 'idle').c, 27, 0, 318, 384, 0, 0, 159, 192);
-  const close = () => { pop.remove(); base.inert = false; from?.focus?.({ preventScroll: true }); };
-  base.inert = true; ov.append(pop); pop.addEventListener('click', e => { if (e.target === pop && performance.now() - at > 260) close(); });
-  $('#b-back').addEventListener('click', close); $('#b-open')?.addEventListener('click', () => { if (performance.now() - at < 260 || owned(k) || save.coins < c.cost) return; save.coins -= c.cost; save.chars.push(k); save.sel = k; store(); Snd.play('chest'); home(); });
-  if (!matchMedia('(pointer:coarse)').matches) (pop.querySelector('.go')).focus({ preventScroll: true });
 }
 // 첫 화면의 주인공이 메뉴 바로 위에 서게 한다. 설명 글이 그림을 가리지 않는다
 function placeTitle() {
@@ -138,8 +145,15 @@ async function rank(scope, map = '') {
 
 // ---------- 성황당, 설정 ----------
 function shop() {
-  show(`<section class="sheet"><h2>성황당</h2><p>엽전 ${num(save.coins)}개 · 바친 힘은 계속 남는다</p><div class="shop">${Object.entries(SHRINE).map(([k, u]) => { const l = save.up[k] || 0, c = u.c * (l + 1), m = l >= u.max; return `<button data-u="${k}" ${m || save.coins < c ? 'disabled' : ''}><span class="c">${m ? '다 채움' : `엽전 ${c}`}</span>${u.n} ${l}/${u.max}<small>${u.d}</small></button>`; }).join('')}</div><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
-  on('[data-u]', b => { const k = b.dataset.u, l = save.up[k] || 0; save.coins -= SHRINE[k].c * (l + 1); save.up[k] = l + 1; store(); Snd.play('level'); shop(); }); on('#b-back', () => home());
+  show(`<section class="sheet"><h2>성황당</h2><p>엽전 ${num(save.coins)}개 · 바친 힘은 계속 남는다</p><div class="shop">${Object.entries(SHRINE).map(([k, u]) => { const l = save.up[k] || 0, c = u.c * (l + 1), m = l >= u.max; return `<button data-u="${k}" ${m ? 'disabled' : save.coins < c ? 'class="poor"' : ''}><span class="c">${m ? '다 채움' : `엽전 ${c}`}</span>${u.n} ${l}/${u.max}<small>${u.d}</small></button>`; }).join('')}</div><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
+  on('[data-u]', b => offer(b.dataset.u)); on('#b-back', () => home());
+}
+// 바치기 전에 한 번 더 묻는다. 모자라면 얼마나 모자란지 알린다
+function offer(k) {
+  const u = SHRINE[k], l = save.up[k] || 0, c = u.c * (l + 1), ok = save.coins >= c;
+  popup(`${u.n} 사기`, `<h2>${u.n}</h2><p><b class="new">${l}단계 → ${l + 1}단계</b> (최대 ${u.max}단계)<br>${u.d}</p>
+    ${ok ? `<p class="ask">엽전 ${num(c)}개로 살까요?</p><p>사고 나면 ${num(save.coins - c)}개가 남아요</p>` : `<p class="ask">엽전이 ${num(c - save.coins)}개 모자라서 아직 살 수 없어요</p>${short(c)}`}${answer(ok, '산다')}`,
+    () => { if ((save.up[k] || 0) !== l || save.coins < c) return; save.coins -= c; save.up[k] = l + 1; store(); Snd.play('level'); const y = ov.scrollTop; shop(); ov.scrollTop = y; if (!matchMedia('(pointer:coarse)').matches) (ov.querySelector(`[data-u="${k}"]:enabled`) || $('#b-back')).focus({ preventScroll: true }); });
 }
 // 조합표: 무기와 짝 장신구, 각성. 판 도중에는 가진 것을 위로 올리고 무엇이 모자란지 알린다
 function book(ret, play) {
