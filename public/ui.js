@@ -79,8 +79,15 @@ function maps() {
   if (badName()) return; const cur = MAPS[save.map] && mapOpen(save.map) ? save.map : 'field';
   show(`<section class="cards"><h2>어디서 밤을 새울까</h2><div class="maps">${Object.entries(MAPS).map(([k, m]) => !mapOpen(k) ? `<button class="map shut" data-m="${k}" aria-disabled="true"><canvas width="440" height="190"></canvas><img class="lk" src="${ICON.lock}" alt="잠김"><span class="mt"><strong>${m.n}</strong><em>${LEVELS[m.lv]}</em></span><p>${MAPS[m.need].n}에서 12분을 버티면 열려요</p><small>엽전 ${m.gold}배${save.mb?.[m.need] ? ` · ${MAPS[m.need].s} 내 기록 ${mmss(save.mb[m.need])}` : ''}</small></button>` : `<button class="map ${k === cur ? 'on' : ''}" data-m="${k}"><canvas width="440" height="190"></canvas><span class="mt"><strong>${m.n}</strong><em>${LEVELS[m.lv]}</em></span><p>${m.d}</p><small>${m.gold > 1 ? `엽전 ${m.gold}배 · ` : ''}${save.mb?.[k] ? `내 기록 ${mmss(save.mb[k])}` : '첫 도전'}</small></button>`).join('')}</div><div class="tools"><button class="btn" id="b-back">돌아가기</button></div></section>`);
   ov.querySelectorAll('.map').forEach(b => mapThumb(b.querySelector('canvas'), b.dataset.m));
-  on('.map', b => { if (performance.now() - shownAt < 260) return; if (!mapOpen(b.dataset.m)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } save.map = b.dataset.m; begin(); }); on('#b-back', () => home());
+  on('.map', b => { if (performance.now() - shownAt < 260) return; if (!mapOpen(b.dataset.m)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } ready(b.dataset.m); }); on('#b-back', () => home());
   if (!matchMedia('(pointer:coarse)').matches) ov.querySelector('.map.on').focus({ preventScroll: true });
+}
+// 고른 맵으로 시작할지 한 번 더 묻는다
+function ready(k) {
+  const m = MAPS[k], c = CHARS[save.sel];
+  show(`<section class="sheet ready"><h2>${m.n}</h2><canvas width="440" height="190"></canvas><p><b class="new">${LEVELS[m.lv]}</b>${m.gold > 1 ? ` · 엽전 ${m.gold}배` : ''} · ${save.mb?.[k] ? `내 기록 ${mmss(save.mb[k])}` : '첫 도전'}<br>${m.d}</p><p>캐릭터 · ${c.n}(${c.job})<br>이 맵에서 시작할까요?</p><div class="row"><button class="btn" id="b-back">다른 맵</button><button class="btn go" id="b-start">시작한다</button></div></section>`);
+  mapThumb(ov.querySelector('.ready canvas'), k); on('#b-back', () => maps()); on('#b-start', () => { if (performance.now() - shownAt < 260) return; save.map = k; begin(); });
+  if (!matchMedia('(pointer:coarse)').matches) $('#b-start').focus({ preventScroll: true });
 }
 function begin() {
   if (!CHARS[save.sel] || !owned(save.sel)) save.sel = 'mudang';
