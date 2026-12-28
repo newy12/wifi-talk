@@ -37,7 +37,7 @@ function tavern() {
 }
 
 // ---------- 첫 화면 ----------
-let stats = null, buying = '';
+let stats = null;
 const owned = k => !CHARS[k].cost || save.chars.includes(k);
 const statLine = () => stats ? `오늘 ${num(stats.today_players)}명이 플레이했어요 · 누적 ${num(stats.total_plays)}판` : '';
 function home(err = '') {
@@ -59,12 +59,24 @@ function home(err = '') {
   const keep = () => { save.name = $('#nick').value; store(); };
   $('#nick').addEventListener('input', keep);
   on('.char', b => {
-    keep(); const k = b.dataset.c, ask = buying === k; buying = '';
-    if (!owned(k)) { if (save.coins < CHARS[k].cost) return home(`${CHARS[k].n}: 엽전이 ${num(CHARS[k].cost - save.coins)}개 모자라요`); if (!ask) { buying = k; return home(`${CHARS[k].n} · ${CHARS[k].job}. 한 번 더 누르면 엽전 ${num(CHARS[k].cost)}개로 데려와요`); } save.coins -= CHARS[k].cost; save.chars.push(k); Snd.play('chest'); }
+    keep(); const k = b.dataset.c; if (!owned(k)) return unlock(k);
     save.sel = k; store(); home();
   });
   on('#b-rank', () => rank('all')); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
   ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); });
+}
+// 잠긴 캐릭터: 엽전이 되면 열지 묻고, 모자라면 얼마나 모자란지 알린다. 첫 화면 위에 띄운다
+function unlock(k) {
+  const c = CHARS[k], ok = save.coins >= c.cost, base = ov.querySelector('.home'), from = document.activeElement, at = performance.now();
+  const pop = document.createElement('div'); pop.className = 'pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', `${c.n} 열기`);
+  pop.innerHTML = `<section class="sheet"><canvas width="159" height="192"></canvas><h2>${c.n}</h2><p><b class="new">${c.job}</b><br>${c.d}<br>기술 · ${SKILLS[k].n}: ${SKILLS[k].d}</p>
+    ${ok ? `<p class="ask">엽전 ${num(c.cost)}개로 열까요?</p><p>열고 나면 ${num(save.coins - c.cost)}개가 남아요</p>` : `<p class="ask">엽전이 ${num(c.cost - save.coins)}개 모자라서 아직 열 수 없어요</p><div class="gauge"><i style="width:${save.coins / c.cost * 100}%"></i></div><p>지금 ${num(save.coins)}개 / ${num(c.cost)}개<br>밤을 버틸수록 엽전이 쌓여요</p>`}
+    <div class="row">${ok ? '<button type="button" class="btn" id="b-back">다음에</button><button type="button" class="btn go" id="b-open">연다</button>' : '<button type="button" class="btn go" id="b-back">알겠어요</button>'}</div></section>`;
+  pop.querySelector('canvas').getContext('2d').drawImage(heroFrame(k, 'idle').c, 27, 0, 318, 384, 0, 0, 159, 192);
+  const close = () => { pop.remove(); base.inert = false; from?.focus?.({ preventScroll: true }); };
+  base.inert = true; ov.append(pop); pop.addEventListener('click', e => { if (e.target === pop && performance.now() - at > 260) close(); });
+  $('#b-back').addEventListener('click', close); $('#b-open')?.addEventListener('click', () => { if (performance.now() - at < 260 || owned(k) || save.coins < c.cost) return; save.coins -= c.cost; save.chars.push(k); save.sel = k; store(); Snd.play('chest'); home(); });
+  if (!matchMedia('(pointer:coarse)').matches) (pop.querySelector('.go')).focus({ preventScroll: true });
 }
 // 첫 화면의 주인공이 메뉴 바로 위에 서게 한다. 설명 글이 그림을 가리지 않는다
 function placeTitle() {
