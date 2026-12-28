@@ -47,6 +47,11 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set('eobu'); for (const y of [-200, 0, 200]) foe('egg', 170, y).hp = 1e6; const w0 = 400; regrid(); skill(); run(1.4); ok(Math.max(...G.en.map(e => e.y)) - Math.min(...G.en.map(e => e.y)) < w0 / 3, '만선이 모으지 않는다'); const s1 = G.by.skill; run(.4); ok(G.by.skill > s1, '내리치지 않는다'); ok(!G.nets.length, '그물이 남는다');
   set('gwangdae'); G.pas.t_gwangdae = 1; for (let i = 0; i < 8; i++) foe('shade', Math.cos(i) * 80, Math.sin(i) * 80).hp = 1e6; run(2); ok(G.by.treasure > 0, '상모');
   set('eobu'); G.pas.t_eobu = 1; foe('shade', 200, 0).hp = 1e6; G.gems.push({ x: 260, y: 0, v: 3, go: 0 }); G.trT = 0; run(2.5); ok(G.by.treasure > 0, '작살'); ok(!G.gems.length, '구슬을 낚지 않는다'); newRun('mudang'); ok(!pool().some(c => c.id === 't_eobu' || c.id === 't_gwangdae'), '남의 보물이 나온다'); }`, { Math, console })();
+// 산신령: 백호를 탄 동안 다치지 않고 더 빨리 달리며 들이받고, 때가 되면 내린다. 영지 지팡이는 둘레를 밀어낸다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error('산신령: ' + m); }, set = () => { newRun('sansin'); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = G.altarT = G.kidT = 9999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) update(1 / 60); };
+  set(); input.x = 1; run(1); const v = G.p.x; set(); foe('dokkaebi', 60, 0).hp = 1e7; regrid(); skill(); ok(G.ride, '타지 않는다'); input.x = 1; const hp = G.p.hp, x0 = G.p.x; run(1); ok(G.p.x - x0 > v * 1.3, '빠르지 않다'); input.x = 0; run(4.5); ok(G.p.hp >= hp, '타고도 다친다'); ok(G.by.skill > 300, '들이받지 않는다 ' + G.by.skill); run(RIDE.t - 5); ok(!G.ride, '내리지 않는다'); G.p.sk = 0; skill(); newRun('sansin'); ok(!G.ride, '다음 판에 남는다'); input.x = 0;
+  set(); G.pas.t_sansin = 3; const e = foe('shade', 100, 0); e.hp = e.max = 1e6; G.trT = 1; run(.9); ok(!G.by.treasure, '지팡이가 이르다'); G.p.inv = 9; run(.3); ok(G.by.treasure > 0, '지팡이'); }`, { Math, console })();
 // 도사와 저승차사: 분신이 곁에서 싸우다 사라지고, 사슬은 끌어와 묶고 다친 요괴를 데려가며, 전용 보물이 듣는다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { const ok = (v, m) => { if (!v) throw new Error('도사와 차사: ' + m); }, set = ch => { newRun(ch); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = G.altarT = G.kidT = 9999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); } };
@@ -118,7 +123,7 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);
   if (!G.gems.some(g => Math.abs(g.x - 90000) < 20) || G.gems.length > 381 || G.gems.reduce((a, g) => a + g.v, 0) !== 601) throw new Error('구슬이 사라졌다'); }`, { Math, console })();
 // 판마다 다른 프로세스 스레드에서 한꺼번에 돌린다
-const RUNS = [['mudang', 'field'], ['seonbi', 'bamboo'], ['geomgaek', 'snow'], ['hunter', 'hell'], ['herb', 'snow'], ['duri', 'field'], ['gwangdae', 'bamboo'], ['eobu', 'field'], ['seonbi', 'sea'], ['geomgaek', 'palace'], ['dosa', 'snow'], ['chasa', 'bamboo']];
+const RUNS = [['mudang', 'field'], ['seonbi', 'bamboo'], ['geomgaek', 'snow'], ['hunter', 'hell'], ['herb', 'snow'], ['duri', 'field'], ['gwangdae', 'bamboo'], ['eobu', 'field'], ['seonbi', 'sea'], ['geomgaek', 'palace'], ['dosa', 'snow'], ['chasa', 'bamboo'], ['sansin', 'hell']];
 await Promise.all(RUNS.map(([ch, map]) => new Promise((ok, no) => {
   const w = new Worker(`const { workerData: [run, ch, map], parentPort } = require('node:worker_threads'); const play = require('node:vm').runInNewContext(run, { Math, console }); parentPort.postMessage([play(ch, true, map), play(ch, false, map)]);`, { eval: true, workerData: [run, ch, map] });
   w.on('error', no).on('message', ([win, die]) => { try {

@@ -119,6 +119,10 @@ function castArt(ch) {
     } else if (ch === 'chasa') {        // 저승 문양과 여덟 갈래 사슬
       halo('170,110,255', .45); for (const [r, w, col] of [[288, 11, '#b98cff'], [262, 4, '#e8d6ff'], [96, 7, '#b98cff']]) { ring(r, w + 6, 'rgba(24,10,44,.7)'); ring(r, w, col); }
       spin(8, () => { for (const [w, col] of [[13, '#1a1030'], [6, '#d5deec']]) for (let j = 0; j < 8; j++) { g.strokeStyle = col; g.lineWidth = w; g.stroke(ell(0, -112 - j * 20, j % 2 ? 4 : 9, 13)); } }); spin(24, () => line(g, 'M0 -276 V-250', '#e8d6ff', 4)); g.fillStyle = 'rgba(24,10,44,.8)'; g.fill(ell(0, 0, 82)); form(g, 'M-40 -30 H40 M0 -56 V-30', '#e5483a', '#e5483a', 0, 0); line(g, 'M-44 -26 H44 M0 -54 V-26 M-26 -26 L-44 14 M-30 0 H-6 L-34 44 M14 -20 V36 Q14 46 26 44 H44 V28 M42 -8 L14 14', '#ff7a62', 9);
+    } else if (ch === 'sansin') {       // 산봉우리를 두른 구름과 호랑이 발자국
+      halo('200,232,255', .45); for (const [r, w, col] of [[288, 10, '#eaf6ff'], [150, 6, '#ffd968']]) { ring(r, w + 6, 'rgba(30,50,90,.55)'); ring(r, w, col); }
+      spin(10, i => { form(g, 'M-58 -168 L-26 -224 L-12 -206 L8 -252 L30 -212 L40 -222 L60 -168 Q0 -186 -58 -168Z', i % 2 ? '#8fc7b8' : '#6fa9b8', '#3a6684', 6, 4, '#22405e'); form(g, 'M-4 -226 L8 -252 L21 -228 L12 -232 L6 -224Z', '#ffffff', '#dcecff', 1, 2, '#22405e'); });
+      form(g, 'M-50 34 Q-56 -6 0 -12 Q56 -6 50 34 Q42 66 0 54 Q-42 66 -50 34Z', '#ffffff', '#b4c8e6', 6, 5, '#22405e'); for (const [x, y, a] of [[-60, -22, -.5], [-22, -58, -.15], [22, -58, .15], [60, -22, .5]]) { g.save(); g.translate(x, y); g.rotate(a); form(g, ell(0, 0, 17, 24), '#ffffff', '#b4c8e6', 4, 5, '#22405e'); g.restore(); }
     } else {                            // 물결 (어부)
       halo('90,190,240', .45); for (const [r, w, k] of [[276, 16, 18], [206, 12, 14], [132, 9, 10]]) for (const [dw, col] of [[8, 'rgba(24,60,110,.6)'], [0, r > 250 ? '#eafaff' : '#8fdcff']]) { g.strokeStyle = col; g.lineWidth = w + dw; g.beginPath(); for (let j = 0; j <= 180; j++) { const a = j / 180 * TAU, q = r + Math.abs(Math.sin(a * k / 2)) * 17; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.stroke(); }
       for (let j = 0; j < 40; j++) { const a = rn(j, 1) * TAU, r = 90 + rn(j, 2) * 205; g.fillStyle = '#eafaff'; g.fill(ell(Math.cos(a) * r, Math.sin(a) * r, 2 + rn(j, 3) * 5)); }
@@ -318,17 +322,18 @@ function makeArt() {
   });
   S.arrow = mk(56, 16, g => { line(g, 'M6 8 L44 8', INK, 5); line(g, 'M6 8 L44 8', '#c98f56', 2.400); form(g, 'M40 2 L54 8 L40 14 L43 8Z', '#eef4f8', '#8fa6bd', 2, 1.600); form(g, 'M2 2 L13 8 L2 14 L7 8Z', '#e5483a', '#99223a', 1, 1.400); });
   S.gourd = mk(28, 28, g => { form(g, ell(14, 15, 11, 10), '#d8a552', '#8e5a31', 3, 2); form(g, ell(14, 10, 9.500, 4.500), '#ffffff', '#ccd6e4', 2, 1.800); });
-  S.tiger = mk(124, 76, g => {
-    line(g, 'M20 38 Q2 34 6 14', INK, 11); line(g, 'M20 38 Q2 34 6 14', '#f2a24a', 6.500); line(g, 'M9 28 L4 27 M7 19 L3 20', INK, 3);
-    for (const d of ['M26 46 Q14 58 8 66 L20 68 Q32 60 38 52Z', 'M78 48 Q96 58 106 68 L94 72 Q78 64 68 54Z']) form(g, d, '#d8813a', '#9a4a34', 4, 2.400);
-    form(g, 'M16 38 Q22 22 46 24 Q70 18 90 26 Q98 40 86 52 Q60 60 34 56 Q14 54 16 38Z', '#f7ab50', '#bf5f38', 8, 2.600); form(g, 'M34 53 Q58 59 82 52 Q62 47 34 53Z', '#fff3da', '#dcbfae', 2, 0);
+  const cat = (C, D, E, F, G1, G2) => mk(124, 76, g => {
+    line(g, 'M20 38 Q2 34 6 14', INK, 11); line(g, 'M20 38 Q2 34 6 14', C, 6.500); line(g, 'M9 28 L4 27 M7 19 L3 20', INK, 3);
+    for (const d of ['M26 46 Q14 58 8 66 L20 68 Q32 60 38 52Z', 'M78 48 Q96 58 106 68 L94 72 Q78 64 68 54Z']) form(g, d, E, F, 4, 2.400);
+    form(g, 'M16 38 Q22 22 46 24 Q70 18 90 26 Q98 40 86 52 Q60 60 34 56 Q14 54 16 38Z', C, D, 8, 2.600); form(g, 'M34 53 Q58 59 82 52 Q62 47 34 53Z', '#fff3da', '#dcbfae', 2, 0);
     for (const d of ['M34 24 Q38 34 33 42', 'M47 23 Q52 34 46 45', 'M61 21 Q66 32 60 44', 'M24 33 Q28 40 24 47']) line(g, d, INK, 4);
-    for (const d of ['M34 50 Q26 64 26 72 L38 72 Q44 62 48 54Z', 'M72 50 Q86 60 88 72 L76 73 Q66 64 62 55Z']) form(g, d, '#f7ab50', '#bf5f38', 4, 2.400);
-    form(g, ell(82, 13, 6, 6), '#f7ab50', '#bf5f38', 2, 2.200); form(g, ell(105, 12, 6, 6), '#f7ab50', '#bf5f38', 2, 2.200); form(g, 'M74 28 Q74 10 95 10 Q115 11 115 28 Q115 46 96 48 Q75 47 74 28Z', '#f9b45c', '#c8693c', 5, 2.600);
+    for (const d of ['M34 50 Q26 64 26 72 L38 72 Q44 62 48 54Z', 'M72 50 Q86 60 88 72 L76 73 Q66 64 62 55Z']) form(g, d, C, D, 4, 2.400);
+    form(g, ell(82, 13, 6, 6), C, D, 2, 2.200); form(g, ell(105, 12, 6, 6), C, D, 2, 2.200); form(g, 'M74 28 Q74 10 95 10 Q115 11 115 28 Q115 46 96 48 Q75 47 74 28Z', G1, G2, 5, 2.600);
     form(g, 'M86 34 Q98 27 114 33 Q114 47 98 48 Q86 46 86 34Z', '#fff6e2', '#dcc2b0', 3, 1.600); line(g, 'M89 13 L103 13 M91 17.500 L101 17.500 M96 11 L96 21', INK, 2.600);
-    line(g, 'M83 22 L92 25.500 M110 22 L103 25.500', INK, 3); dot(g, 89, 28, 3, 3.400, '#ffe36e'); dot(g, 106, 28, 3, 3.400, '#ffe36e'); dot(g, 90, 28, 1.400, 2.800, INK); dot(g, 107, 28, 1.400, 2.800, INK); form(g, ell(101, 33.500, 4, 2.600), '#e5647a', '#99223a', 1, 1.500);
+    line(g, 'M83 22 L92 25.500 M110 22 L103 25.500', INK, 3); dot(g, 89, 28, 3, 3.400, C === '#fbfdff' ? '#7fe0ff' : '#ffe36e'); dot(g, 106, 28, 3, 3.400, C === '#fbfdff' ? '#7fe0ff' : '#ffe36e'); dot(g, 90, 28, 1.400, 2.800, INK); dot(g, 107, 28, 1.400, 2.800, INK); form(g, ell(101, 33.500, 4, 2.600), '#e5647a', '#99223a', 1, 1.500);
     form(g, 'M90 38 Q101 43 112 37 Q109 47 100 47 Q92 46 90 38Z', '#7d2236', '#7d2236', 0, 1.700); g.fillStyle = '#fff'; g.fill(new Path2D('M92.500 39 l2.500 5 l2.500 -4Z M105 40 l2 4 l3 -5.500Z'));
   });
+  S.tiger = cat('#f7ab50', '#bf5f38', '#d8813a', '#9a4a34', '#f9b45c', '#c8693c'); S.baekho = cat('#fbfdff', '#a9b9d8', '#cfdaee', '#7f8fb4', '#ffffff', '#b4c3de');
   const hen = (b, w, c, tail) => mk(56, 56, g => {
     tail.forEach((t, i) => { const d = `M16 34 Q${6 - i * 2} ${26 - i * 6} ${10 + i * 5} ${15 - i * 4}`; line(g, d, INK, 8); line(g, d, t, 4.500); });
     line(g, 'M25 46 L24 53 L29 53 M33 46 L33 53 L38 53', INK, 4); line(g, 'M25 46 L24 53 L28 53 M33 46 L33 53 L37 53', '#f2a83c', 2);
@@ -553,6 +558,8 @@ function makeArt() {
   ic('sk_chasa', g => { put(g, S.glowP, 24, 24, .75); for (const [w, c] of [[8.500, INK], [4.200, '#d5deec']]) for (let i = 0; i < 5; i++) { g.strokeStyle = c; g.lineWidth = w; g.stroke(ell(8 + i * 8, 40 - i * 8, i % 2 ? 3 : 5.500, i % 2 ? 3 : 5.500)); } });
   ic('t_dosa', g => { form(g, 'M8 6 L37 4 L41 41 L12 44Z', '#3fa79c', '#1f5a6b', 5); form(g, 'M15 12 L31 11 L33 33 L17 35Z', '#fff3d0', '#d4b48a', 2, 2); line(g, 'M24 15 L18 25 H25 L22 32 L31 21 H24 L28 15', '#c4362b', 2.400); line(g, 'M10 14 L6 15 M11 24 L7 25 M12 34 L8 35', '#ffd968', 3); });
   ic('t_chasa', g => { form(g, 'M14 9 H34 V44 H14Z', '#d8432e', '#841e36', 5); form(g, 'M11 9 Q24 -1 37 9 L35 14 H13Z', '#3a3050', '#120d1a', 3); line(g, 'M24 18 V38 M18 23 H30 M19 31 H29', '#ffe9b0', 3); });
+  ic('sk_sansin', g => { put(g, S.glowB, 24, 24, .75); g.drawImage(S.baekho.c, 68 * 3, 0, 52 * 3, 52 * 3, 1, 1, 46, 46); });
+  ic('t_sansin', g => { put(g, S.glow, 24, 18, .6); line(g, 'M22 46 Q18 34 25 24 Q28 18 24 12', INK, 9); line(g, 'M22 46 Q18 34 25 24 Q28 18 24 12', '#a8693f', 5); form(g, 'M5 17 Q8 3 24 3 Q41 3 43 17 Q33 22 24 19 Q14 22 5 17Z', '#e5583a', '#99223a', 4); line(g, 'M12 14 Q24 5 36 14', '#ffd968', 2.600); form(g, 'M26 32 Q36 24 42 30 Q38 37 27 36Z', '#ffb14a', '#c4622c', 2, 2); });
   ic('t_eobu', g => { line(g, 'M8 26 Q0 40 14 44 Q26 46 24 36', '#e9d3a0', 2.600); put(g, S.spear, 25, 23, .78, -.75); });
   ic('sk_hunter', g => { for (const [x, y] of [[12, 22], [25, 16], [37, 25]]) put(g, S.arrow, x, y, .62, 1.700); line(g, 'M6 42 L18 42 M20 38 L31 38 M32 44 L43 44', '#ffd968', 3); });
   ic('sk_herb', g => { form(g, 'M7 34 Q8 25 17 26 Q18 13 29 17 Q40 15 39 26 Q46 28 41 37 Q24 44 7 34Z', '#c9ecb0', '#6fae7a', 5); form(g, 'M24 36 Q14 28 21 20 Q18 12 25 6 Q31 12 28 20 Q35 28 24 36Z', '#7cc06a', '#3d7f58', 3); line(g, 'M24 34 L25 14', '#2f6148', 2); });

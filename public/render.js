@@ -35,7 +35,7 @@ function number(s, st, x, y, k) {
 // 캐릭터 기술: 바닥 그림은 요괴 밑에, 날아다니는 것은 위에 그린다
 function castGround(f) {
   const u = 1 - f.t / f.T, ch = f.ch === 'splash' ? 'eobu' : f.ch; if (ch === 'geomgaek') return;
-  const s = f.r * (ch === 'seonbi' ? 1 - (1 - u) ** 2.200 : 1 - (1 - Math.min(1, u * 3.500)) ** 3) / 280 * 320 + 1; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate({ mudang: u * 1.300, gwangdae: u * 4, herb: u * .7, hunter: (1 - u) ** 3 * 2, seonbi: u * .8, dosa: u * 1.6, chasa: -u * .5 }[ch] || 0);
+  const s = f.r * (ch === 'seonbi' ? 1 - (1 - u) ** 2.200 : 1 - (1 - Math.min(1, u * 3.500)) ** 3) / 280 * 320 + 1; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate({ mudang: u * 1.300, gwangdae: u * 4, herb: u * .7, hunter: (1 - u) ** 3 * 2, seonbi: u * .8, dosa: u * 1.6, chasa: -u * .5, sansin: u * .5 }[ch] || 0);
   ctx.globalAlpha = Math.min(1, (1 - u) * 2.600) * (ch === 'gwangdae' || ch === 'hunter' ? .7 : .92); ctx.drawImage(castArt(ch), -s, -s, s * 2, s * 2); ctx.restore();
 }
 function castTop(f) {
@@ -53,6 +53,7 @@ function castTop(f) {
   else if (f.ch === 'chasa') {              // 사슬이 뻗었다가 감겨 온다
     const L = f.r * (u < .3 ? u / .3 : Math.max(.12, 1 - (u - .3) * 1.500)); ctx.globalAlpha = a; for (const [w, col] of [[8, '#1a1030'], [3.600, '#d5deec']]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i < 10; i++) { const b = i / 10 * TAU + .2, c = Math.cos(b), s = Math.sin(b); for (let d = 26, j = 0; d < L; d += 15, j++) { const v = Math.sin(j * .9 + u * 14 + i) * 6, x = f.x + c * d - s * v, y = f.y - 14 + s * d + c * v, r = j % 2 ? 3.500 : 6.500; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } } ctx.stroke(); } ctx.globalAlpha = 1; puffs(8, '178,130,255', f.r * .8, 84, 40, .55);
   }
+  else if (f.ch === 'sansin') { puffs(12, '224,240,255', f.r * .8, 104, 34, .85); at('burst', '214,240,255', u * 2 * FXN, f.x, f.y - 30, 280); }
   else if (f.ch === 'herb') puffs(12, '160,212,124', f.r, 104, 46, .7);
   else if (f.ch === 'splash') { at('crit', '150,220,255', u * 2.200 * FXN, f.x, f.y - 10, 260); puffs(11, '150,214,246', f.r, 92, 34); }
 }
@@ -114,6 +115,14 @@ function drawFoe(e) {
   if (e.charm > 0) spr(S.tal, e.x, e.y - e.r * 2.3 - 12 + Math.sin(G.time * 9 + e.ph) * 4, .72, { rot: Math.sin(G.time * 7 + e.ph) * .25 });
   if (e.elite) { const w = 54; ctx.fillStyle = INK; ctx.fillRect(e.x - w / 2 - 1, e.y + 9, w + 2, 6); ctx.fillStyle = '#e0503a'; ctx.fillRect(e.x - w / 2, e.y + 10, w * Math.max(0, e.hp / e.max), 4); }
 }
+// 백호를 탄 산신령. 다리는 호랑이 몸에 가린다. 내릴 때가 되면 깜빡여 알린다
+function rider(p) {
+  const u = p.moving ? Math.sin(G.time * 17) : Math.sin(G.time * 3) * .15, h = p.moving ? Math.abs(u) * 9 : 0, a = G.ride.t < 1.2 && Math.sin(G.time * 34) > 0 ? .55 : 1;
+  ctx.drawImage(S.shadow.c, p.x - 52, p.y - 12, 104, 26); glow('glowB', p.x, p.y - 34, 92, .55);
+  if (p.moving) for (let i = 0; i < 3; i++) { const v = (G.time * 3 + i / 3) % 1, w = 34 + v * 30; ctx.globalAlpha = (1 - v) * .6; ctx.drawImage(fxArt('poof', '224,240,255', Math.floor(v * FXN)), p.x - p.fx * (36 + v * 60) - w / 2, p.y - 8 - p.fy * (20 + v * 50) - v * 12 - w / 2, w, w); } ctx.globalAlpha = 1;
+  spr(heroSprite('sansin', { cast: p.cast }), p.x - p.face * 6, p.y - 24 - h, .7, { flip: p.face, a });
+  spr(S.baekho, p.x + p.face * 6, p.y + 6 - h, 1.12, { flip: p.face, rot: u * .07 * p.face, a });
+}
 function drawHero(x, y, ch, o = {}) {
   const k = (o.k || 1) * .7;
   ctx.drawImage(S.shadow.c, x - 27 * k, y - 10 * k, 54 * k, 20 * k);
@@ -142,7 +151,7 @@ function render(dt) {
     const r = q.r * (.62 + .38 * q.t / q.T), a = Math.min(1, q.t * 5); ctx.save(); ctx.beginPath(); ctx.ellipse(q.x, q.y, r, r * .8, 0, 0, TAU); ctx.fillStyle = `rgba(20,14,34,${a * .22})`; ctx.fill(); ctx.strokeStyle = `rgba(${q.evo ? '255,214,130' : '226,205,165'},${a})`; ctx.lineWidth = 4; ctx.stroke(); ctx.clip(); ctx.globalAlpha = a * .7; ctx.lineWidth = 1.6; ctx.beginPath(); const g = r / 4; for (let i = -8; i <= 8; i++) { ctx.moveTo(q.x + i * g - r, q.y - r); ctx.lineTo(q.x + i * g + r, q.y + r); ctx.moveTo(q.x + i * g + r, q.y - r); ctx.lineTo(q.x + i * g - r, q.y + r); } ctx.stroke(); ctx.restore();
   }
   for (const q of G.posts) { const a = Math.min(1, q.t * 2); ctx.strokeStyle = `rgba(255,206,130,${a * .22})`; ctx.lineWidth = 2; for (const [x, y] of q.evo ? [[q.x, q.y], [q.x2, q.y2]] : [[q.x, q.y]]) { ctx.beginPath(); ctx.arc(x, y, q.r, 0, TAU); ctx.stroke(); } }
-  const hero = () => drawHero(p.x, p.y, G.ch, { walk: p.walk, mv: p.moving, cast: p.cast, face: p.face, flash: p.hurt > .15, a: p.inv > 0 && Math.sin(G.time * 40) > 0 ? .55 : 1, rot: G.state === 'dying' ? (1.500 - G.dieT) * 1.050 : 0 });
+  const hero = () => G.ride ? rider(p) : drawHero(p.x, p.y, G.ch, { walk: p.walk, mv: p.moving, cast: p.cast, face: p.face, flash: p.hurt > .15, a: p.inv > 0 && Math.sin(G.time * 40) > 0 ? .55 : 1, rot: G.state === 'dying' ? (1.500 - G.dieT) * 1.050 : 0 });
   // 앞뒤 순서대로
   const dec = decor(x0, y0, x1, y1), list = [...dec]; for (const e of G.en) if (inV(e)) list.push(e); for (const i of G.items) if (inV(i)) { i.item = 1; list.push(i); } list.push({ hero: 1, x: p.x, y: p.y }); for (const c of G.clones || []) list.push({ clone: c, x: c.x, y: c.y }); for (const q of G.posts) { list.push({ post: q, x: q.x, y: q.y }); if (q.evo) list.push({ post: q, wife: 1, x: q.x2, y: q.y2 }); } if (G.doll) list.push({ doll: 1, x: G.doll.x, y: G.doll.y }); if (G.kid && inV(G.kid, 60)) list.push({ kid: G.kid, x: G.kid.x, y: G.kid.y }); if (G.altar && inV(G.altar, 160)) list.push({ altar: 1, x: G.altar.x, y: G.altar.y }); if (G.gale) list.push({ gale: 1, x: G.gale.x, y: G.gale.y }); const hw = G.wep.find(w => w.pets); if (hw) for (const c of hw.pets) list.push({ pet: c, evo: hw.evo, x: c.x, y: c.y }); list.sort((a, b) => a.y - b.y);
   for (const o of list) {
@@ -230,7 +239,7 @@ function render(dt) {
   for (const b of G.bad) spr(S.orb, b.x, b.y, 1.150, { mid: 1 });
   if (G.en.length > 140) for (const q of G.parts) { ctx.globalAlpha = Math.min(1, q.t * 3); ctx.fillStyle = q.col; ctx.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2); }
   else for (const q of G.parts) { ctx.lineCap = 'round'; ctx.globalAlpha = Math.min(1, q.t * 3); ctx.strokeStyle = q.col; ctx.lineWidth = q.r * 1.900; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * .045, q.y - q.vy * .045 - .1); ctx.stroke(); } ctx.globalAlpha = 1;
-  if (p.ward > 0) { const a = p.ward < 1.500 ? .4 + Math.sin(G.time * 18) * .3 : .8; ctx.strokeStyle = `rgba(255,224,122,${a})`; ctx.fillStyle = `rgba(255,224,122,${a * .16})`; ctx.lineWidth = 3.500; ctx.beginPath(); ctx.arc(p.x, p.y - 32, 50, 0, TAU); ctx.fill(); ctx.stroke(); }
+  if (p.ward > 0 && !G.ride) { const a = p.ward < 1.500 ? .4 + Math.sin(G.time * 18) * .3 : .8; ctx.strokeStyle = `rgba(255,224,122,${a})`; ctx.fillStyle = `rgba(255,224,122,${a * .16})`; ctx.lineWidth = 3.500; ctx.beginPath(); ctx.arc(p.x, p.y - 32, 50, 0, TAU); ctx.fill(); ctx.stroke(); }
   if (G.orb > 0) { const a = G.time * 4, x = p.x + Math.cos(a) * 34, y = p.y - 34 + Math.sin(a) * 12; glow('glowP', x, y, 34, G.orb < 2 ? .5 + Math.sin(G.time * 18) * .4 : .95); spr(S.i_orb, x, y + 8, .55); }
   if (G.tonic > 0 && Math.random() < .35) G.parts.push({ x: p.x + rnd(-20, 20), y: p.y - rnd(50), vx: 0, vy: -70, t: .5, T: .5, r: rnd(2, 4), col: '#8fe9ff' });
   if (p.zeal > 0 && Math.random() < .4) G.parts.push({ x: p.x + rnd(-18, 18), y: p.y - rnd(50), vx: 0, vy: -90, t: .45, T: .45, r: rnd(2, 4), col: '#ff9a4c' });
@@ -343,6 +352,8 @@ function titleSkill(ch, q, x, y, fx, fy, u) {
     for (const s of [-1, 1]) { const X = x + s * 46 * u * Math.min(1, q * 6), v = q * 5 * FXN; drawHero(X, y - 2, 'dosa', { k: 1.05 * u, cast: q < .8 ? 1 : 0, a: fade * .72 }); if (v < FXN) c.drawImage(fxArt('poof', '214,240,252', Math.floor(v)), X - 44 * u, y - 80 * u, 88 * u, 88 * u); for (let i = 0; i < 4; i++) { const p = q * 3 - .5 - i * .5 - (s > 0 ? .22 : 0); if (p > 0 && p < 1) { const w = 40 * u, X2 = X + (fx + (i - 1.5) * 22 * u - X) * p, Y2 = y - 34 * u + (fy - (30 + i * 16) * u - y + 34 * u) * p; c.drawImage(fxArt('zap', '150,232,255', 1), X2 - w / 2, Y2 - w / 2, w, w); } } }
   } else if (ch === 'chasa') {
     const p = Math.min(1, q * 3.500); c.globalAlpha = fade; for (const [w, col] of [[7, '#1a1030'], [3, '#d5deec']]) { c.strokeStyle = col; c.lineWidth = w * u; c.beginPath(); for (let i = 0; i < 3; i++) { const tx = fx + (i - 1) * 34 * u, ty = fy - (26 + i * 26) * u, L = Math.hypot(tx - x, ty - y + 34 * u) * p, n = Math.floor(L / (10 * u)); for (let j = 2; j <= n; j++) { const t = j / n * p, r = (j % 2 ? 2.500 : 4.600) * u, X = x + (tx - x) * t, Y = y - 34 * u + (ty - y + 34 * u) * t + Math.sin(j * .8 + q * 20) * 4 * u * (1 - q); c.moveTo(X + r, Y); c.arc(X, Y, r, 0, TAU); } } c.stroke(); } ring(fx, fy, 74 * u, 5 * u, '#b98cff', fade);
+  } else if (ch === 'sansin') {
+    const p = clamp((q - .06) / .8, 0, 1), X = x + (fx - x) * p * 1.35, Y = fy + 4 * u - Math.abs(Math.sin(p * 9)) * 20 * u; for (let i = 0; i < 4; i++) { const v = clamp(p * 4 - i, 0, .99), w = 60 * u; if (v > 0 && v < .99) { c.globalAlpha = .8; c.drawImage(fxArt('poof', '224,240,255', Math.floor(v * FXN)), x + (fx - x) * i / 3.2 - w / 2, fy - 24 * u - w / 2, w, w); } } c.globalAlpha = 1; spr(S.baekho, X, Y, 1.35 * u, { rot: Math.sin(p * 18) * .1, a: fade });
   } else if (ch === 'eobu') {
     const p = Math.min(1, q * 3), R = (92 - 16 * h) * u, cx = x + (fx - x) * p, cy = fy - 46 * u - Math.sin(p * Math.PI) * 70 * u, r = R * (.3 + .7 * p); c.globalAlpha = fade; c.beginPath(); c.ellipse(cx, cy, r, r * .72, 0, 0, TAU); c.fillStyle = 'rgba(20,14,34,.18)'; c.fill(); c.strokeStyle = '#ffe0a0'; c.lineWidth = 4 * u; c.stroke(); c.clip(); c.lineWidth = 1.800 * u; c.beginPath(); for (let i = -9; i <= 9; i++) { const o = i * r * .24; c.moveTo(cx + o - r, cy - r); c.lineTo(cx + o + r, cy + r); c.moveTo(cx + o + r, cy - r); c.lineTo(cx + o - r, cy + r); } c.stroke();
   }

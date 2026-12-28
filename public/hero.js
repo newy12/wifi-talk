@@ -224,6 +224,28 @@ const HERO = {
     const hx = p.cast ? 82 : 76 + p.s * 3, hy = p.cast ? 58 : 76; g.save(); g.translate(hx + 1, hy); g.rotate(p.cast ? .3 : .05 + p.sway * .05); const st = 'M0 32 Q-3 12 1 -4 Q5 -20 -1 -30 Q-8 -42 3 -47 Q13 -48 12 -39 Q10 -33 4 -36'; line(g, st, INK, 8); line(g, st, '#9a6040', 4.600); line(g, 'M1 -4 Q4 -18 0 -27', '#d09a68', 1.600); g.restore();
     sleeve(g, 64, 66, hx, hy, 18, C, Y[0]); hand(g, hx + 1, hy);
   },
+  // 산신령 백운: 긴 흰 수염과 눈썹, 금관, 흰 도포에 붉은 띠, 깃털 부채와 영지 지팡이
+  sansin(g, p) {
+    const q = p.sway * 3.5, W = ['#fdfaf2', '#b9bfd8'], Y = ['#ffd968', '#c78a35'], R = ['#e5483a', '#99223a'], H = ['#ffffff', '#c3cbe2'];
+    ribbon(g, 38, 72, 34, p.sway, R, 6); form(g, `M35 62 L${16 - q * 2} 96 Q${32 - q} 107 48 102Z`, '#4f9a86', '#22564f', 5, 2.4);
+    leg(g, 44, p.s, p.l1, ['#e8e4f2', '#a9abc8'], ['#7a5240', '#432b2a']); leg(g, 58, -p.s, p.l2, ['#e8e4f2', '#a9abc8'], ['#7a5240', '#432b2a']);
+    form(g, `M36 60 Q50 55 66 60 L${79 - q} 101 Q${64 - q} 108 50 105 Q${36 - q} 108 ${23 - q} 101Z`, W[0], W[1], 8, 2.6); line(g, `M${26 - q} 99 Q${36 - q} 105 50 102.5 Q${64 - q} 105 ${76 - q} 99`, Y[0], 2.8);
+    for (const x of [36, 64]) line(g, `M${x - 7 - q * .8} 94 L${x - 2 - q * .8} 87 L${x + 1 - q * .8} 91 L${x + 4 - q * .8} 85 L${x + 9 - q * .8} 94`, '#6fa9b8', 1.8);
+    form(g, 'M35 75 Q51 81 68 75 L68 81 Q51 86.5 35 81Z', R[0], R[1], 2, 2.2); form(g, `M60 80 L66 79 L${70 - q} 97 L${63 - q} 98Z`, R[0], R[1], 2, 2);
+    const bx = p.cast ? 22 : 25 - p.s * 4, by = p.cast ? 50 : 77; g.save(); g.translate(bx - 1, by); g.rotate(p.cast ? -.5 : -1.1 + p.sway * .08);
+    for (let i = -2; i <= 2; i++) { g.save(); g.rotate(i * .34); form(g, 'M-3.4 -5 Q-6 -18 0 -27 Q6 -18 3.4 -5Z', '#ffffff', '#b4c3de', 2, 1.8); line(g, 'M0 -21 V-26', '#4a5a86', 2.2); g.restore(); } form(g, ell(0, -4, 4.4, 3.8), Y[0], Y[1], 1, 1.7); g.restore();
+    sleeve(g, 38, 66, bx, by, 21, W, Y[0]); hand(g, bx - 1, by + 1);
+    g.save(); g.translate(0, p.head); line(g, `M34 38 Q26 54 ${27 - p.sway * 3} 74`, INK, 12); line(g, `M34 38 Q26 54 ${27 - p.sway * 3} 74`, H[1], 8); line(g, `M33 38 Q25 54 ${26 - p.sway * 3} 72`, H[0], 4.5);
+    face(g, { ...p, iris: '#c98a2a' });
+    form(g, `M43 52 Q50 49.5 56 52 Q63 49.5 69 51 Q72 62 ${66 - p.sway} 72 Q${62 - p.sway * 2} 84 ${55 - p.sway * 3} 91 Q${46 - p.sway * 2} 82 ${43 - p.sway} 72 Q38 62 43 52Z`, H[0], H[1], 5, 2.3); line(g, `M49 60 Q${49 - p.sway} 72 ${53 - p.sway * 2} 82 M57 60 Q${58 - p.sway} 72 ${56 - p.sway * 2} 84 M64 59 Q${64 - p.sway} 68 ${61 - p.sway} 75`, '#aab4d2', 1.6);
+    if (p.cast) form(g, ell(56, 56, 3.2, 2.6), '#a33a45', '#7d2236', 1, 1.3); else line(g, 'M52.5 55.5 Q56 58 59.5 55.3', '#7d3a3e', 1.9);
+    for (const [a, w] of [['M40 38 Q46 32 52 36 Q46 36 38 43Z', 0], ['M59 36 Q64 32 69 37 Q73 41 72 45 Q68 38 59 36Z', 0]]) form(g, a, H[0], H[1], 1, 1.7);
+    form(g, 'M31 44 Q27 22 50 20 Q75 21 72 40 Q70 32 62 30 Q50 34 38 31 Q36 38 35 49 Q31 49 31 44Z', H[0], H[1], 4, 2.3);
+    form(g, ell(51, 10, 7.5, 7), H[0], H[1], 3, 2.2); form(g, 'M34 27 L32 11 L41 18 L45 6 L51 15 L58 6 L61 18 L70 11 L69 27 Q51 21 34 27Z', Y[0], Y[1], 3, 2.4); form(g, ell(51.5, 19, 3.4, 3.6), '#7be3dc', '#2f8f8a', 1, 1.6); dot(g, 41, 22, 1.7, 1.7, R[0]); dot(g, 62, 22, 1.7, 1.7, R[0]); g.restore();
+    const hx = p.cast ? 83 : 76 + p.s * 3, hy = p.cast ? 56 : 76; g.save(); g.translate(hx + 1, hy); g.rotate(p.cast ? .28 : .05 + p.sway * .05); const st = 'M0 32 Q-4 14 1 -2 Q5 -20 0 -34'; line(g, st, INK, 8.5); line(g, st, '#8a5a3c', 5); line(g, 'M1 -2 Q4 -18 0 -32', '#c98f5a', 1.7);
+    form(g, 'M-15 -33 Q-13 -47 1 -47 Q16 -47 17 -33 Q8 -28 1 -31 Q-7 -28 -15 -33Z', R[0], R[1], 3, 2.3); line(g, 'M-9 -36 Q1 -44 11 -36', Y[0], 2); form(g, 'M2 -14 Q10 -21 14 -15 Q11 -9 3 -10Z', '#ffb14a', '#c4622c', 1, 1.7); g.restore();
+    sleeve(g, 64, 66, hx, hy, 20, W, Y[0]); hand(g, hx + 1, hy);
+  },
   // 저승차사 강림: 넓은 검은 갓, 검은 도포에 붉은 안감, 창백한 얼굴, 붉은 명부, 쇠사슬
   chasa(g, p) {
     const old = SKIN, q = p.sway * 3.500, K = ['#443a5c', '#1c1529'], R = ['#d8432e', '#841e36']; SKIN = ['#eee6f2', '#aea0c4'];

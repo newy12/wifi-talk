@@ -44,9 +44,9 @@ let statAt = 0;
 function statLine(fresh) {
   const e = $('.stat'); if (!e || !stats) return;
   if (fresh) statAt = performance.now();
-  e.innerHTML = `오늘 <b>${num(stats.today_players)}</b>명이 플레이했어요 · 누적 <b>${num(stats.total_plays)}</b>판`;
+  e.innerHTML = `오늘 <b>${num(stats.today_players)}</b>명 플레이 · 누적 <b>${num(stats.total_players)}</b>명이 <b>${num(stats.total_plays)}</b>판`;
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const l = [...e.querySelectorAll('b')], to = [+stats.today_players, +stats.total_plays];
+  const l = [...e.querySelectorAll('b')], to = [+stats.today_players, +stats.total_players, +stats.total_plays];
   l.map(b => b.getBoundingClientRect().width).forEach((w, i) => { l[i].style.minWidth = w + 'px'; });   // 자리를 미리 잡아 글이 흔들리지 않게 한다
   const step = () => {
     if (!e.isConnected) return;
