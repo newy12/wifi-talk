@@ -28,6 +28,7 @@ const CHARS = {
   chasa:    { n: '강림', job: '저승차사', w: 'bell', cost: 2500, d: '무당방울로 시작. 피해 +20%, 체력 +40, 1초에 체력 +0.6.', s: { dmg: .2, hp: 40, regen: .6 } }
 };
 // 새 캐릭터의 기술. charm: 홀린 시간, 우두머리에게는 elite 만큼
+const TOTEM = { t: 7, beat: .8, gap: 85, line: .45 }, STARS = { t: 4.5, reach: 270, boom: 78, boss: .4 }, KITE = { spin: 1.7, beat: .4 }, JAR = { reach: 420, slow: 1.6, wisps: 4 };   // 새 무기 넷의 고정값
 const CLONE = { t: 10, cd: .36, dmg: 38 }, CHAIN = { r: 300, cut: .4, stun: 1.6 };   // 분신이 머무는 시간과 공격 / 사슬이 닿는 거리, 바로 데려가는 체력 비율
 const DANCE = { r: 300, t: 5, elite: 2.5 }, HAUL = { r: 320, t: 1.6, off: 170 };
 
@@ -62,7 +63,16 @@ const WEAPONS = {
   net: { n: '투망', p: 'mirror', d: '몰린 곳에 그물을 던져 한데 끌어모으고 묶는다', evo: '천라지망', ed: '커다란 그물이 오래 조이다가 터진다',
     st: (l, e) => ({ dmg: 18 + l * 7 + e * 26, n: 1 + (l > 3) + e, r: 72 + l * 5 + e * 24, cd: 3.4 - l * .15 - e * .4 }) },
   top: { n: '팽이', p: 'wine', d: '요괴와 요괴 사이를 튕겨 다닌다', evo: '불꽃 팽이', ed: '더 오래 튕기고, 부딪칠 때마다 불꽃이 터진다',
-    st: (l, e) => ({ dmg: 11 + l * 4.4 + e * 16, n: 1 + (l > 2) + (l > 5) + e, hop: 4 + (l * 1.5 | 0) + e * 6, cd: 2 - l * .1 - e * .25 }) }
+    st: (l, e) => ({ dmg: 11 + l * 4.4 + e * 16, n: 1 + (l > 2) + (l > 5) + e, hop: 4 + (l * 1.5 | 0) + e * 6, cd: 2 - l * .1 - e * .25 }) },
+  // 아래 넷은 짝 장신구를 다른 무기와 함께 쓴다
+  totem: { n: '장승', p: 'gat', d: '선 자리에 장승을 세운다. 호통을 쳐 둘레의 요괴를 때린다', evo: '천하대장군', ed: '부부 장승이 마주 서고, 둘 사이를 지나는 요괴가 크게 다친다',
+    st: (l, e) => ({ dmg: 15 + l * 6 + e * 18, n: 1 + (l > 3), r: 92 + l * 7 + e * 14, cd: 5 - l * .25 - e * .5 }) },
+  stars: { n: '북두칠성', p: 'censer', d: '요괴들을 별로 잇는다. 하나를 때리면 나머지도 나눠 다친다', evo: '칠성판', ed: '별자리가 둘이 되고, 사라질 때 별마다 터진다',
+    st: (l, e) => ({ dmg: 16 + l * 7 + e * 26, n: 4 + (l >> 1), share: 14 + l * 2 + e * 8, cd: 5 - l * .2 - e * .6 }) },
+  kite: { n: '방패연', p: 'magnet', d: '연이 크게 돌며, 팽팽한 연줄에 닿은 요괴를 벤다', evo: '가오리연 떼', ed: '연이 늘고, 서로 거꾸로 돌며 줄이 엇갈린다',
+    st: (l, e) => ({ dmg: 15 + l * 6.5 + e * 24, n: 1 + (l > 3) + e, r: 142 + l * 10 + e * 24 }) },
+  jar: { n: '항아리', p: 'pouch', d: '잡은 요괴의 혼을 모은다. 가득 차면 던져 크게 터뜨린다', evo: '혼불 항아리', ed: '터진 자리에서 혼불이 나와 요괴를 쫓아간다',
+    st: (l, e) => ({ dmg: 32 + l * 12 + e * 36, need: 13 - l - e, r: 84 + l * 6 + e * 16, cd: 1.1 - l * .04 - e * .1 }) }
 };
 const PASSIVES = {
   ink:     { n: '먹',     d: '피해 +10%',            s: { dmg: .1 } },
@@ -211,3 +221,15 @@ const SHRINE = {
   skill:  { n: '수련',   d: '기술 대기 시간 -7%',  max: 4, c: 80,  s: { skill: .07 } },
   revive: { n: '환생',   d: '쓰러지면 한 번 일어난다', max: 1, c: 500, s: { revive: 1 } }
 };
+// 이름이 괜찮으면 빈 글자, 아니면 고칠 점. 서버의 game_join 도 같은 규칙으로 막는다
+const tidyName = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+function nameError(s) {
+  const n = tidyName(s), many = re => (n.match(re) || []).length;
+  if (!n) return '순위표에 올릴 이름을 적어 주세요';
+  if (/[ㄱ-ㅎㅏ-ㅣ]/.test(n)) return '자음이나 모음만 쓴 글자는 안 돼요. 완성된 글자로 적어 주세요';
+  if (/[^가-힣a-z0-9 ]/i.test(n)) return '이름에는 한글, 영어, 숫자만 쓸 수 있어요';
+  if (n.length > 10) return '이름은 10자까지 쓸 수 있어요';
+  if (many(/[가-힣]/g) < 2 && many(/[a-z]/gi) < 3) return '한글은 2자, 영어는 3자 이상 적어 주세요';
+  if (/^(.)\1{2,}$/.test(n.toLowerCase().replace(/ /g, ''))) return '같은 글자만 되풀이한 이름은 쓸 수 없어요';
+  return '';
+}

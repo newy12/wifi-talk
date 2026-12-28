@@ -62,6 +62,16 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set(); put(); regrid(); G.nets.push({ x: 260, y: 0, r: 100, t: 1, T: 1, dmg: 1, evo: 0 }); run(.9); ok(wide() < 45, '투망이 모으지 않는다 ' + wide());
   set(); put(); G.items.push({ k: 'gale', x: 0, y: 0, t: 0 }); run(4); ok(G.by.gale > 0, '용오름'); run(4); ok(!G.gale, '용오름이 끝나지 않는다');
   set(); skill(); G.items.push({ k: 'tonic', x: 0, y: 0, t: 0 }); update(1 / 60); ok(skill(), '청심환'); const a = G.p.sk; run(1); ok(a - G.p.sk > 2.9, '청심환 속도'); }`, { Math, console })();
+// 새 무기 넷: 장승은 서 있다 사라지고, 별은 피해를 나누며, 연줄이 베고, 항아리는 혼이 차야 나간다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error('새 무기: ' + m); }, set = (id, evo = 0) => { newRun('mudang'); G.wep = [{ id, lv: evo ? 6 : 1, evo, t: 0, a: 0 }]; G.ev = 99; G.spawn = -9999; G.potT = G.altarT = G.kidT = 9999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); } }, big = (x, y = 0, t = 'egg') => { const e = foe(t, x, y); e.hp = e.max = 1e6; e.v = 0; return e; };
+  set('totem'); run(.1); ok(G.posts.length === 1, '장승이 서지 않는다'); G.wep[0].t = 99; G.p.x = 900; const a = big(60), b = big(400); run(2); ok(a.hp < a.max && b.hp === b.max, '장승 범위'); run(TOTEM.t); ok(!G.posts.length, '장승이 남는다');
+  set('totem', 1); run(.1); G.wep[0].t = 99; const q = G.posts[0]; ok(Math.hypot(q.x2 - q.x, q.y2 - q.y) > 100, '부부 장승');
+  set('stars'); const L = [big(100), big(180), big(260)]; const far = big(330, 330); regrid(); run(.05); ok(G.stars.length === 1 && L.every(e => e.star), '별이 이어지지 않는다'); G.wep[0].t = 99; const h = L[2].hp, w0 = L[0].hp; hurt(L[0], 1000, 'talis'); const mine = w0 - L[0].hp; run(.4); const got = h - L[2].hp; ok(Math.abs(got / mine - .16) < .01, '나눠 받는 몫 ' + got / mine); ok(w0 - L[0].hp - mine < 1, '때린 요괴가 또 다친다'); run(STARS.t); ok(!G.stars.length && L.every(e => !e.star), '별이 남는다');
+  set('stars', 1); for (let i = 0; i < 16; i++) big(100 + i * 20, (i % 3) * 30); regrid(); run(.05); ok(G.stars.length === 2, '별자리 둘');
+  set('kite'); const k = big(80); run(4.5); ok(k.hp < k.max, '연줄에 베이지 않는다'); ok(Math.hypot(G.wep[0].fly[0].x - G.p.x, G.wep[0].fly[0].y - G.p.y) > 90, '연이 뜨지 않는다');
+  set('jar'); big(200); run(1); ok(!G.lobs.length && !G.by.jar, '혼이 차기 전에 나간다'); for (let i = 0; i < 14; i++) die(foe('egg', 60, 0)); run(.8); ok(G.by.jar > 0, '항아리가 터지지 않는다'); ok(G.wep[0].soul < 6, '혼이 비지 않는다'); newRun('mudang'); ok(!G.posts.length && !G.stars.length, '다음 판에 남는다');
+  const c = {}; for (const w of Object.values(WEAPONS)) { ok(PASSIVES[w.p] && !PASSIVES[w.p].ch, w.n + ' 짝'); c[w.p] = (c[w.p] || 0) + 1; } ok(Object.values(c).every(n => n <= 2), '짝 하나에 무기 셋'); }`, { Math, console })();
 // 서낭당: 나타났다 사라지고, 닿으면 서로 다른 소원 셋이 나오며, 소원마다 약속한 일이 일어난다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { const ok = (v, m) => { if (!v) throw new Error('서낭당: ' + m); }, set = () => { newRun('mudang'); G.ev = 99; G.spawn = -9999; G.potT = 9999; input.x = input.y = 0; }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); } };
@@ -99,6 +109,10 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set('palace'); e = foe('lantern', 300, 0); run(.1); const slow = Math.hypot(e.vx, e.vy); G.dark = 3; run(.1); ok(Math.hypot(e.vx, e.vy) > slow * 1.6, '초롱귀신');
   set('palace'); G.envT = 0; run(.1); ok(G.dark > 6 && G.en.length >= 6, '정전'); run(DARK); ok(!(G.dark > 0) && G.envT > 20, '등불이 돌아오지 않는다');
   for (const [map, b] of [['sea', 'yongwang'], ['palace', 'imgeum']]) { set(map); e = foe(b, 250, 0); let z = 0, s = 0; run(30, () => { input.x = Math.cos(G.t); input.y = Math.sin(G.t); e.hp = e.max * .4; z = Math.max(z, G.zones.length); s = Math.max(s, G.bad.length); }); ok(e.n > 6 && z > 8 && s > 10 && Number.isFinite(e.x + G.p.x), b); } }`, { Math, console })();
+// 이름: 완성된 한글 2자나 영어 3자부터. 자음과 모음, 숫자만, 기호, 되풀이는 막는다
+{ const f = vm.runInNewContext(src + ';nameError', { Math });
+  for (const n of ['영재', '김영재', 'Tom', 'tom cat', '닭 1호', '하늘2', '나나', ' 바우 ', '영재'.normalize('NFD'), '열글자이름입니다요옹']) assert.equal(f(n), '', '막히면 안 되는 이름: ' + n);
+  for (const n of ['', ' ', '김', 'ㅋㅋㅋ', 'ㅏㅏ', '김ㅋㅋ', 'ㄱㄴㄷ', 'ab', 'a1', '12345', '김a', '!!!', '영재!', '가가가', 'aaa', 'AaA', '...', '열한글자나되는이름이네']) assert.ok(f(n), '막아야 하는 이름: ' + n); }
 // 구슬이 많이 쌓여도 잡은 자리에 떨어지고, 경험치 총량은 그대로다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { newRun('mudang'); for (let i = 0; i < 600; i++) gem(i * 10, 0, 1); G.p.x = 90000; gem(90000, 0, 1);

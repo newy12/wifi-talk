@@ -84,8 +84,8 @@ function placeTitle() {
   titleTop = [...ov.querySelectorAll('.home header > *')].reduce((a, e) => Math.max(a, e.getBoundingClientRect().bottom), 0) + ov.scrollTop;
   const hz = Math.max(H * .22, m.getBoundingClientRect().top + ov.scrollTop - 46); if (Math.abs(hz - titleHz) > 1) { titleHz = hz; scene = null; }
 }
-const nick = () => (save.name || '').replace(/\s+/g, ' ').trim();
-const badName = () => { if ([...nick()].length >= 2) return false; home('이름을 2~10자로 적어 주세요'); $('#nick').focus(); return true; };
+const nick = () => tidyName(save.name);
+const badName = () => { const e = nameError(save.name); if (!e) return false; home(e); $('#nick').focus(); return true; };
 // 맵 고르기
 function maps() {
   if (badName()) return; const cur = MAPS[save.map] && mapOpen(save.map) ? save.map : 'field';
@@ -155,7 +155,7 @@ function settings(ret) {
 
 // ---------- 판 중간 화면 ----------
 function diff(id, l) {                // 다음 단계에서 달라지는 수치
-  const a = WEAPONS[id].st(l, 0), b = WEAPONS[id].st(l + 1, 0), n = { dmg: '피해', n: '개수', r: '범위', cd: '대기', pierce: '관통', hop: '튕김' }, f = v => +(+v).toFixed(2);
+  const a = WEAPONS[id].st(l, 0), b = WEAPONS[id].st(l + 1, 0), n = { dmg: '피해', n: '개수', r: '범위', cd: '대기', pierce: '관통', hop: '튕김', share: '나눔 %', need: '필요한 혼' }, f = v => +(+v).toFixed(2);
   return Object.keys(n).filter(k => k in a && f(a[k]) !== f(b[k])).map(k => `<span>${n[k]} ${f(a[k])} → ${f(b[k])}</span>`).join(' ');
 }
 function card(c) {
@@ -167,7 +167,7 @@ function card(c) {
   let pair = '';
   if (w) { const ok = G.pas[d.p]; pair = `<span class="pair ${ok ? 'ok' : ''}">${img(d.p)}${ok ? `${PASSIVES[d.p].n} 있음` : `${PASSIVES[d.p].n}${josa(PASSIVES[d.p].n)} 짝`}</span>`; }
   else if (d.ch) pair = `<span class="pair ok">${CHARS[d.ch].job} 전용 보물</span>`;
-  else { const m = Object.entries(WEAPONS).find(([, x]) => x.p === c.id); if (m) { const ok = G.wep.some(x => x.id === m[0]); pair = `<span class="pair ${ok ? 'ok' : ''}">${img(m[0])}${m[1].n}의 짝</span>`; } }
+  else { const all = Object.keys(WEAPONS).filter(k => WEAPONS[k].p === c.id), own = all.filter(k => G.wep.some(x => x.id === k)), m = own.length ? own : all; if (m.length) pair = `<span class="pair ${own.length ? 'ok' : ''}">${m.map(img).join('')}${m.map(k => WEAPONS[k].n).join(', ')}의 짝</span>`; }
   return `${img(c.id)}<em>${c.up ? `${c.up} → ${c.up + 1}단계` : w ? '새 무기' : d.ch ? '새 보물' : '새 장신구'}</em><strong>${d.n}</strong><p>${w && c.up ? diff(c.id, c.up) : d.d}</p>${pair}`;
 }
 const josa = s => { const c = s.charCodeAt(s.length - 1) - 44032; return c >= 0 && c % 28 ? '과' : '와'; };
