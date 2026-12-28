@@ -75,12 +75,13 @@ function nearest(n, x = G.p.x, y = G.p.y) {
 }
 
 // 맞은 느낌: 요괴가 움찔하고, 무기 색 불꽃이 튄다. 피해량과는 상관없다. 한 장면에 튀는 불꽃 수를 묶어 후반에도 화면이 하얘지지 않게 한다
-const HITCOL = { talis: '255,190,80', bell: '255,217,104', bean: '255,112,92', bolt: '165,215,255', blade: '185,225,255', drum: '255,205,120', fire: '110,205,255', fan: '175,235,255', tiger: '255,160,80', hen: '255,150,70', salt: '235,246,255', bow: '255,240,190', net: '150,215,255', top: '255,135,170' };
+const HITCOL = { talis: '255,190,80', bell: '255,217,104', bean: '255,112,92', bolt: '165,215,255', blade: '185,225,255', drum: '255,205,120', fire: '110,205,255', fan: '175,235,255', tiger: '255,160,80', hen: '255,150,70', salt: '235,246,255', bow: '255,240,190', net: '150,215,255', top: '255,135,170', mudang: '255,205,90', seonbi: '172,146,255', geomgaek: '150,215,255', hunter: '255,226,150', herb: '170,226,128', duri: '255,170,84', gwangdae: '255,150,190', eobu: '135,212,255' };
 function impact(e, src, crit, kx, ky) {
+  if (G.en.length > 360 && !e.b.boss) return;      // 아주 많이 몰리면 번쩍임과 숫자만 남긴다
   e.jolt = .2; e.ja = kx || ky ? Math.atan2(ky, kx) : Math.atan2(e.y - G.p.y, e.x - G.p.x);
   if (e.spk > G.time || G.sparks >= (G.en.length > 140 ? 1 : 4) || !onScreen(e, 0)) return;
-  e.spk = G.time + (G.en.length > 140 ? .3 : .12); G.sparks++; const col = HITCOL[src] || '255,236,190', y = e.y - e.r * .9;
-  G.fx.push({ k: 'spark', x: e.x, y, r: (crit ? 40 : 25) + e.r * .3, a: e.ja, col, crit, seed: rnd(9), t: crit ? .24 : .17, T: crit ? .24 : .17 });
+  e.spk = G.time + (G.en.length > 140 ? .3 : .12); G.sparks++; const col = HITCOL[src === 'skill' ? G.ch : src] || '255,236,190', y = e.y - e.r * .9;
+  G.fx.push({ k: 'spark', x: e.x + rnd(-6, 6), y: y + rnd(-6, 6), r: (crit ? 42 : 27) + e.r * .3, a: e.ja, col, s: src, crit, seed: rnd(9), t: crit ? .3 : .22, T: crit ? .3 : .22 });
   for (let i = 0, n = G.en.length > 140 ? 1 : crit ? 6 : 2; i < n && G.parts.length < 260; i++) { const a = e.ja + rnd(-.7, .7), v = rnd(110, 290); G.parts.push({ x: e.x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, t: rnd(.2, .4), T: .4, r: rnd(1.400, crit ? 4 : 3), col: `rgb(${col})` }); }
 }
 function hurt(e, dmg, src, kx = 0, ky = 0) {
@@ -124,7 +125,7 @@ function die(e) {
   G.kills++; G.trN++; Snd.play('kill');
   if (G.orb > 0 && !e.b.boss && !e.elite && G.pops.length < 80) G.pops.push({ x: e.x, y: e.y, dmg: e.max * TRICK.orb });
   burst(e.x, e.y - e.r, { wisp: '#8ff0ee', egg: '#f5ecdc', gangsi: '#a9c79a', water: '#6cc9b5', shade: '#8f74c9', beom: '#f4f1ff', bulga: '#ffd968' }[e.type] || '#cdbfe6', e.b.boss ? 60 : e.elite ? 24 : 6);
-  G.fx.push({ k: 'soul', x: e.x, y: e.y, t: .4, T: .4, e, a: e.ja ?? 0 });
+  G.fx.push({ k: 'soul', x: e.x, y: e.y, t: .5, T: .5, e, a: e.ja ?? 0 });
   if (e.type === 'bulga') {
     for (let i = 0, m = Math.ceil((e.meal || 0) * EATER.back), n = Math.min(8, m); i < n; i++) gem(e.x + rnd(-40, 40), e.y + rnd(-30, 30), m / n);
     for (let i = 0; i < Math.min(30, (e.gold || 0) + EATER.coins); i++) G.items.push({ k: 'coin', x: e.x + rnd(-50, 50), y: e.y + rnd(-40, 40), t: 0 });
@@ -177,27 +178,28 @@ function skill() {
   const p = G.p, k = 1 + G.t / 200; if (G.state !== 'play' || p.sk > 0) return false;
   p.sk = p.skT = SKILLS[G.ch].cd * (1 - G.s.skill); p.cast = .5; G.shake = Math.max(G.shake, .4);
   const all = (r, f) => { for (const e of G.en) if (!e.dead && e.type !== 'pot' && Math.hypot(e.x - p.x, e.y - p.y) < r) f(e, Math.atan2(e.y - p.y, e.x - p.x)); };
+  const show = (r, T, o) => G.fx.push({ k: 'cast', ch: G.ch, x: p.x, y: p.y, r, t: T, T, ...o });
   if (G.ch === 'mudang') {
-    Snd.play('evo'); p.hp = Math.min(G.s.hp, p.hp + 25); G.txt.push({ x: p.x, y: p.y - 60, s: '+25', t: .9, heal: 1 }); G.fx.push({ k: 'gut', x: p.x, y: p.y, r: 270, t: 1.200, T: 1.200 });
+    Snd.play('evo'); p.hp = Math.min(G.s.hp, p.hp + 25); G.txt.push({ x: p.x, y: p.y - 60, s: '+25', t: .9, heal: 1 }); show(270, 1.500);
     all(270, e => { hurt(e, 45 * k, 'skill'); if (!e.b.boss && !e.par) e.stun = 3; });
   } else if (G.ch === 'seonbi') {
-    Snd.play('drum'); Snd.play('blade'); G.fx.push({ k: 'inkwave', x: p.x, y: p.y, r: 430, t: .7, T: .7 }); G.bad.length = 0;
+    Snd.play('drum'); Snd.play('blade'); show(430, .8); G.bad.length = 0;
     all(430, (e, a) => { hurt(e, 55 * k, 'skill', Math.cos(a) * 620, Math.sin(a) * 620); e.slow = 5; });
   } else if (G.ch === 'hunter') {
-    Snd.play('fan'); const c = nearest(60); G.rain = []; for (let i = 0; i < 18; i++) { const e = c.length ? c[i % c.length] : null; G.rain.push({ e, x: e ? e.x : p.x + rnd(-300, 300), y: e ? e.y : p.y + rnd(-200, 200), t: .25 + i * .06, dmg: 62 * k }); }
+    Snd.play('fan'); show(190, 1.200); const c = nearest(60); G.rain = []; for (let i = 0; i < 18; i++) { const e = c.length ? c[i % c.length] : null; G.rain.push({ e, x: e ? e.x : p.x + rnd(-300, 300), y: e ? e.y : p.y + rnd(-200, 200), t: .25 + i * .06, dmg: 62 * k }); }
   } else if (G.ch === 'herb') {
-    Snd.play('fire'); p.hp = Math.min(G.s.hp, p.hp + 30); G.txt.push({ x: p.x, y: p.y - 60, s: '+30', t: .9, heal: 1 }); G.fires.push({ x: p.x, y: p.y, r: 185, dmg: 9 * k, t: 6, T: 6, tick: 0, herb: 1 });
+    Snd.play('fire'); show(185, 1.300); p.hp = Math.min(G.s.hp, p.hp + 30); G.txt.push({ x: p.x, y: p.y - 60, s: '+30', t: .9, heal: 1 }); G.fires.push({ x: p.x, y: p.y, r: 185, dmg: 9 * k, t: 6, T: 6, tick: 0, herb: 1 });
   } else if (G.ch === 'duri') {
-    Snd.play('boom'); G.shake = 1; G.fx.push({ k: 'slam', x: p.x, y: p.y, r: 235, t: .55, T: .55 }); burst(p.x, p.y, '#e8c08a', 26);
+    Snd.play('boom'); G.shake = 1; show(235, 1.200); burst(p.x, p.y, '#e8c08a', 26);
     all(235, (e, a) => { hurt(e, 95 * k, 'skill', Math.cos(a) * 760, Math.sin(a) * 760); if (!e.b.boss && !e.par) e.stun = .8; }); for (let i = 0; i < 4; i++) G.items.push({ k: 'coin', x: p.x + rnd(-70, 70), y: p.y + rnd(-60, 60), t: 0 });
   } else if (G.ch === 'gwangdae') {
-    Snd.play('drum'); Snd.play('evo'); G.fx.push({ k: 'gut', img: 'tal', x: p.x, y: p.y, r: DANCE.r, t: 1.200, T: 1.200 });
+    Snd.play('drum'); Snd.play('evo'); show(DANCE.r, 1.500);
     all(DANCE.r, e => { hurt(e, 30 * k, 'skill'); if (!e.b.boss && !e.par) { e.charm = e.elite ? DANCE.elite : DANCE.t; e.foe = null; e.da = e.hunt = e.veil = 0; } });
   } else if (G.ch === 'eobu') {
     // 묶인 요괴가 몸을 지나 끌려오므로 그동안은 다치지 않는다
     Snd.play('fan'); Snd.play('drum'); p.ward = Math.max(p.ward, HAUL.t); const x = p.x + p.fx * HAUL.off, y = p.y + p.fy * HAUL.off;
-    near(x, y, HAUL.r, e => { hurt(e, 35 * k, 'skill'); }); G.nets.push({ x, y, r: HAUL.r, t: HAUL.t, T: HAUL.t, dmg: 85 * k, evo: 1, haul: 1 });
-  } else { Snd.play('blade'); Snd.play('fan'); p.dash = .24; p.inv = Math.max(p.inv, .5); p.dhit = new Set; p.dx = p.fx; p.dy = p.fy; G.fx.push({ k: 'dash', x: p.x, y: p.y, a: Math.atan2(p.fy, p.fx), r: 270, t: .45, T: .45 }); }
+    show(HAUL.r, HAUL.t, { x, y }); near(x, y, HAUL.r, e => { hurt(e, 35 * k, 'skill'); }); G.nets.push({ x, y, r: HAUL.r, t: HAUL.t, T: HAUL.t, dmg: 85 * k, evo: 1, haul: 1 });
+  } else { Snd.play('blade'); Snd.play('fan'); p.dash = .24; p.inv = Math.max(p.inv, .5); p.dhit = new Set; p.dx = p.fx; p.dy = p.fy; show(270, .6, { a: Math.atan2(p.fy, p.fx) }); }
   return true;
 }
 
@@ -311,7 +313,7 @@ function weapons(dt) {
   G.lobs = G.lobs.filter(l => l.t < l.T);
   for (const q of G.nets) {
     q.t -= dt; pull(q.x, q.y, q.r, 22, dt); near(q.x, q.y, q.r, e => { if (!e.b.boss && !e.par) { if (e.elite) e.slow = Math.max(e.slow || 0, .3); else e.stun = Math.max(e.stun, .1); } });
-    if (q.t <= 0 && q.haul) { G.shake = .8; Snd.play('boom'); burst(q.x, q.y, '#8fd8ff', 26); G.fx.push({ k: 'slam', x: q.x, y: q.y, r: 170, t: .5, T: .5 }); near(q.x, q.y, 190, e => { hurt(e, q.dmg, 'skill'); }); }
+    if (q.t <= 0 && q.haul) { G.shake = .8; Snd.play('boom'); burst(q.x, q.y, '#8fd8ff', 26); G.fx.push({ k: 'cast', ch: 'splash', x: q.x, y: q.y, r: 200, t: .7, T: .7 }); near(q.x, q.y, 190, e => { hurt(e, q.dmg, 'skill'); }); }
     else if (q.t <= 0 && q.evo) { G.fx.push({ k: 'pop', x: q.x, y: q.y, r: q.r, t: .3, T: .3 }); near(q.x, q.y, q.r, e => { hurt(e, q.dmg * .8, 'net'); }); }
   }
   G.nets = G.nets.filter(q => q.t > 0);

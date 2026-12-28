@@ -59,6 +59,65 @@ const groundTile = P => mk(512, 512, g => {
   for (let i = 0; i < 36; i++) { const x = r() * 512, y = r() * 512, c = P[4][i % 3]; wrap(() => dot(g, x, y, 1.8, 1.4, c)); }
 }, 1);
 
+// 타격 그림: 한 번 그린 장면을 구워 두고 찍기만 한다. 무기 색과 모양마다 다섯 장
+const FXN = 5, fxCache = {};
+function fxArt(kind, col, i) {
+  return fxCache[kind + col + i] ||= (() => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), u = (i + .35) / FXN, rgb = col.split(',').map(Number), tone = (k, a = 1) => `rgba(${rgb.map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))},${a})`;
+    c.width = c.height = 200; g.translate(100, 100); g.lineJoin = g.lineCap = 'round'; const out = 1 - (1 - u) ** 2.500, fade = u < .55 ? 1 : 1 - (u - .55) / .5;
+    const star = (n, R, r, sd) => { const p = new Path2D(); for (let j = 0; j < n * 2; j++) { const a = j / n / 2 * TAU + sd, q = j % 2 ? r : R * (.72 + .28 * Math.abs(Math.sin(j * 2.300 + sd * 5))); p.lineTo(Math.cos(a) * q, Math.sin(a) * q); } p.closePath(); return p; };
+    const fill = (p, f, o, w) => { if (o) { g.strokeStyle = o; g.lineWidth = w; g.stroke(p); } g.fillStyle = f; g.fill(p, 'evenodd'); };
+    g.globalAlpha = fade;
+    if (kind === 'burst' || kind === 'crit') {
+      const big = kind === 'crit', R = (big ? 58 : 46) + out * (big ? 38 : 30), h = Math.min(R * .43, Math.max(0, u - .22) * R * 1.150), p = star(big ? 11 : 8, R, R * (.5 - u * .02), .3); if (h > 1) p.addPath(ell(0, 0, h, h));
+      fill(p, tone(0), tone(-.62), 7); if (u < .7) { const m = star(big ? 11 : 8, R * .76, R * .47, .3); if (h > 1) m.addPath(ell(0, 0, h, h)); fill(m, tone(.72)); } if (u < .4) fill(ell(0, 0, R * .34 * (1 - u)), '#ffffff');
+      for (let j = 0; j < (big ? 9 : 6); j++) { const a = j * 2.399 + .5, d = 34 + out * (big ? 58 : 48), r = (big ? 6 : 4.500) * (1 - u * .8); fill(ell(Math.cos(a) * d, Math.sin(a) * d, r), tone(.5), tone(-.62), 4); }
+      if (big) { const L = 96 * (1 - u * .5), w = 9 * (1 - u); g.rotate(.2); for (let j = 0; j < 2; j++) { g.rotate(Math.PI / 2); fill(new Path2D(`M${-L} 0 Q0 ${-w} ${L} 0 Q0 ${w} ${-L} 0Z`), '#fffdf0'); } }
+    } else if (kind === 'slash') {      // 초승달 모양으로 베고 지나간다
+      const s = -1.250 + out * .5, e = -1.250 + 2.500 * Math.min(1, .35 + out), arc = (R, t) => { const p = new Path2D(), n = 18; for (let j = 0; j <= n; j++) { const a = s + (e - s) * j / n; p.lineTo(-46 + Math.cos(a) * R, Math.sin(a) * R); } for (let j = n; j >= 0; j--) { const v = j / n, a = s + (e - s) * v, q = R - Math.sin(v * Math.PI) * t * (1 - u * .5); p.lineTo(-46 + Math.cos(a) * q, Math.sin(a) * q); } p.closePath(); return p; };
+      fill(arc(96, 38), tone(.1), tone(-.6), 6); fill(arc(93, 24), tone(.65)); fill(arc(91, 12), '#ffffff'); for (let j = 0; j < 5; j++) { const a = -1 + j * .5, d = 52 + out * 46; fill(ell(-46 + Math.cos(a) * d + 6, Math.sin(a) * d, 4.500 * (1 - u)), '#ffffff', tone(-.4), 3); }
+    } else if (kind === 'flame') {
+      for (const [x, sc, d] of [[-26, .7, .1], [27, .62, .2], [0, 1, 0]]) { const v = clamp((u - d) / (1 - d) + .25, 0, 1), H = (62 + v * 34) * sc, w = 25 * sc * (1.150 - v * .7), y = 34 - v * 22, sh = k => new Path2D(`M${x} ${y - H * k} Q${x + w * 1.500 * k} ${y - H * .3 * k} ${x + w * k} ${y} Q${x} ${y + w * 1.100 * k} ${x - w * k} ${y} Q${x - w * 1.200 * k} ${y - H * .4 * k} ${x} ${y - H * k}Z`); fill(sh(1), tone(-.08), tone(-.62), 6); fill(sh(.66), tone(.5)); fill(sh(.36), '#ffffff'); }
+      for (let j = 0; j < 6; j++) fill(ell(Math.sin(j * 2.600) * 52, 20 - out * (40 + j * 9), 4.500 * (1 - u)), tone(.6), tone(-.5), 3);
+    } else if (kind === 'zap') {
+      fill(ell(0, 0, 26 * (1 - u) + 4), '#ffffff', tone(.1), 10); for (const [w, k] of [[13, -.6], [8, .15], [3.500, 1]]) { g.strokeStyle = tone(k); g.lineWidth = w * (1 - u * .5); for (let j = 0; j < 6; j++) { const a = j / 6 * TAU + .4; g.beginPath(); for (let q = 0; q <= 4; q++) { const d = 12 + out * 14 + q * (11 + out * 7), b = a + (q % 2 ? .15 : -.13) * (q ? 1 : 0) + Math.sin(i * 5 + j * 3 + q) * .1; g.lineTo(Math.cos(b) * d, Math.sin(b) * d); } g.stroke(); } }
+    } else {      // 'poof': 사라질 때의 연기
+      const P = [[-30, 6, 22], [28, 8, 21], [-14, -20, 23], [18, -18, 20], [0, 8, 27]], k = .6 + out * .32, sz = 1.120 - u * .5; for (const o of [5, 0]) for (const [x, y, r] of P) { const q = ell(x * k * 1.300, y * k * 1.300 - out * 22, Math.max(1, r * sz + o)); g.fillStyle = o ? tone(-.55) : tone(.12); g.fill(q); } for (const [x, y, r] of P) { g.fillStyle = tone(.62); g.fill(ell(x * k * 1.300 - r * .2, y * k * 1.300 - out * 22 - r * .24, Math.max(1, r * sz * .62))); }
+    }
+    return c;
+  })();
+}
+
+// 기술을 쓸 때 바닥에 펼쳐지는 그림. 캐릭터마다 한 장만 굽는다. 반지름 300
+const castCache = {};
+function castArt(ch) {
+  return castCache[ch] ||= (() => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 640; g.translate(320, 320); g.lineJoin = g.lineCap = 'round';
+    const ring = (r, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.stroke(ell(0, 0, r)); }, spin = (n, f) => { for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * TAU); f(i); g.restore(); } }, rn = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.545; return v - Math.floor(v); };
+    const halo = (col, a) => { const q = g.createRadialGradient(0, 0, 40, 0, 0, 300); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(.8, `rgba(${col},${a * .45})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fill(ell(0, 0, 300)); };
+    if (ch === 'mudang') {              // 팔괘와 태극
+      halo('255,190,70', .4); for (const [r, w] of [[290, 9], [262, 3], [176, 5], [92, 5]]) { ring(r, w + 5, 'rgba(110,50,20,.55)'); ring(r, w, '#ffd968'); }
+      spin(8, i => { for (let j = 0; j < 3; j++) { const y = -244 + j * 19, cut = (i * 3 + 5 >> j) & 1; for (const [w, col] of [[14, 'rgba(110,50,20,.6)'], [9, '#ffe9a6']]) line(g, cut ? `M-30 ${y} H-8 M8 ${y} H30` : `M-30 ${y} H30`, col, w); } line(g, 'M0 -170 L16 -132 L0 -98 L-16 -132Z', '#ffd968', 4); });
+      const y1 = new Path2D('M0 -84 A84 84 0 0 1 0 84 A42 42 0 0 1 0 0 A42 42 0 0 0 0 -84Z'); g.globalAlpha = .85; g.fillStyle = '#3f6fc4'; g.fill(ell(0, 0, 84)); g.fillStyle = '#dc4438'; g.fill(y1); g.globalAlpha = 1;
+    } else if (ch === 'gwangdae') {     // 오방색 바람개비
+      halo('255,150,190', .35); spin(10, i => { g.globalAlpha = .8; form(g, 'M0 -62 Q74 -150 26 -286 Q-34 -220 0 -62Z', ['#e5483a', '#ffd257', '#3f7fd0', '#fff6e4', '#48a868'][i % 5], ['#9c2b35', '#d08a2c', '#274c8c', '#c9b9c4', '#2b6b55'][i % 5], 8, 5, 'rgba(40,20,50,.8)'); }); g.globalAlpha = 1; ring(60, 12, '#e5483a'); ring(48, 7, '#fff6e4');
+    } else if (ch === 'seonbi') {       // 붓으로 한 번에 돌린 먹 고리
+      for (let j = 0; j < 46; j++) { const r = 222 + rn(j, 1) * 66, a = rn(j, 2) * TAU, L = 1.200 + rn(j, 3) * 3.400; g.strokeStyle = j % 7 === 0 ? 'rgba(124,102,196,.75)' : `rgba(${j % 3 ? '24,15,44' : '46,32,82'},.6)`; g.lineWidth = 3 + rn(j, 4) * 15; g.beginPath(); g.arc(0, 0, r, a, a + L); g.stroke(); }
+      for (let j = 0; j < 60; j++) { const a = rn(j, 5) * TAU, r = 200 + rn(j, 6) * 112, q = 2 + rn(j, 7) ** 3 * 15; g.fillStyle = 'rgba(24,15,44,.85)'; g.fill(ell(Math.cos(a) * r, Math.sin(a) * r, q * 1.500, q, a)); }
+    } else if (ch === 'duri') {         // 갈라진 땅
+      halo('255,170,80', .3); spin(9, i => { let x = 0, d = 'M-13 -8', b = ''; const n = 7, L = 210 + rn(i, 1) * 80; for (let j = 1; j <= n; j++) { x = (rn(i, j + 3) - .5) * 44; const w = 12 * (1 - j / n); d += ` L${x - w} ${-L * j / n}`; b = ` L${x + w} ${-L * j / n}` + b; } const p = new Path2D(d + b + ' L13 -8Z'); g.fillStyle = '#ffb14e'; g.strokeStyle = '#1d1220'; g.lineWidth = 12; g.stroke(p); g.fill(p); }); g.fillStyle = '#1d1220'; g.fill(ell(0, 0, 36)); g.fillStyle = '#ffd98a'; g.fill(ell(0, 0, 25));
+    } else if (ch === 'herb') {         // 쑥잎 고리
+      halo('150,215,110', .4); for (const [n, r, k] of [[18, 262, 1], [12, 172, .85]]) spin(n, i => { g.translate(0, -r); g.rotate(.9); g.scale(k, k); form(g, 'M0 36 Q-9 20 -26 20 Q-14 10 -22 -6 Q-10 -6 -9 -22 Q-3 -22 0 -40 Q4 -22 10 -22 Q11 -6 23 -6 Q14 10 27 20 Q9 20 0 36Z', i % 2 ? '#8ccf72' : '#6db35f', '#3a7549', 5, 4, '#1f3a34'); line(g, 'M0 32 V-24', '#d6f2ae', 3); });
+    } else if (ch === 'hunter') {       // 과녁
+      halo('255,225,150', .28); for (const [r, w, col] of [[286, 10, '#ffe7a8'], [200, 6, '#e2604a'], [112, 6, '#ffe7a8']]) { ring(r, w + 6, 'rgba(60,30,30,.5)'); ring(r, w, col); } spin(4, () => form(g, 'M0 -190 L26 -262 L0 -244 L-26 -262Z', '#fff4d6', '#d9a45c', 5, 5)); spin(24, () => line(g, 'M0 -272 V-256', '#ffe7a8', 5));
+    } else {                            // 물결 (어부)
+      halo('90,190,240', .45); for (const [r, w, k] of [[276, 16, 18], [206, 12, 14], [132, 9, 10]]) for (const [dw, col] of [[8, 'rgba(24,60,110,.6)'], [0, r > 250 ? '#eafaff' : '#8fdcff']]) { g.strokeStyle = col; g.lineWidth = w + dw; g.beginPath(); for (let j = 0; j <= 180; j++) { const a = j / 180 * TAU, q = r + Math.abs(Math.sin(a * k / 2)) * 17; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.stroke(); }
+      for (let j = 0; j < 40; j++) { const a = rn(j, 1) * TAU, r = 90 + rn(j, 2) * 205; g.fillStyle = '#eafaff'; g.fill(ell(Math.cos(a) * r, Math.sin(a) * r, 2 + rn(j, 3) * 5)); }
+    }
+    return c;
+  })();
+}
+
 function makeArt() {
   // ---------- 잡귀 ----------
   S.egg = mk(56, 66, g => {
