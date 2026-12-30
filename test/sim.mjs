@@ -108,7 +108,7 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 // 용궁과 도깨비 대궐: 앞 맵을 버텨야 열리고, 방패와 가짜와 물살과 정전이 약속대로 돌며, 두목이 모든 기술을 쓴다
 vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
 ;() => { const ok = (v, m) => { if (!v) throw new Error('새 맵: ' + m); }, set = map => { newRun('mudang', map); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = G.altarT = G.kidT = 9999; G.envT = 9999; input.x = input.y = 0; }, run = (s, f) => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); f?.(); } };
-  save.mb = {}; ok(['field', 'bamboo', 'snow', 'hell'].every(mapOpen) && !mapOpen('sea') && !mapOpen('palace'), '처음 잠금'); save.mb = { hell: 719 }; ok(!mapOpen('sea'), '719초에 열린다'); save.mb = { hell: 720 }; ok(mapOpen('sea') && !mapOpen('palace'), '용궁이 열리지 않는다'); save.mb.sea = 900; ok(mapOpen('palace'), '대궐이 열리지 않는다'); save.mb = {};
+  save.mb = {}; ok(Object.keys(MAPS).filter(mapOpen).join() === 'field', '처음에는 들판만 열린다'); save.mb = { field: 719 }; ok(!mapOpen('bamboo'), '719초에 대숲이 열린다'); for (const [a, b] of [['field', 'bamboo'], ['bamboo', 'snow'], ['snow', 'hell']]) { save.mb = { [a]: 720 }; ok(mapOpen(b), b + ' 열림'); } save.mb = { snow: 40 }; ok(mapOpen('snow') && !mapOpen('hell'), '해 본 맵은 열려 있다'); save.mb = { hell: 719 }; ok(!mapOpen('sea'), '719초에 열린다'); save.mb = { hell: 720 }; ok(mapOpen('sea') && !mapOpen('palace'), '용궁이 열리지 않는다'); save.mb.sea = 900; ok(mapOpen('palace'), '대궐이 열리지 않는다'); save.mb = {};
   for (const m of Object.values(MAPS)) { ok(LEVELS[m.lv], '난이도'); for (const k of [...Object.values(m.swap), ...m.bosses]) ok(FOES[k], k); }
   set('sea'); let e = foe('turtle', 200, 0); e.hp = e.max = 1e6; run(.1); let h = e.hp; for (let i = 0; i < 200; i++) hurt(e, 10, 'talis'); const front = h - e.hp; h = e.hp; for (let i = 0; i < 200; i++) hurt(e, 10, 'talis', -50, 0); const back = h - e.hp; ok(front < back * .45, '방패 ' + front + ' ' + back);
   set('sea'); e = foe('egg', 300, 0); G.envT = 0; const x = G.p.x, y = G.p.y; run(3); ok(G.wind > 0 && Math.hypot(G.p.x - x, G.p.y - y) > 40, '물살');
@@ -117,6 +117,22 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set('palace'); e = foe('lantern', 300, 0); run(.1); const slow = Math.hypot(e.vx, e.vy); G.dark = 3; run(.1); ok(Math.hypot(e.vx, e.vy) > slow * 1.6, '초롱귀신');
   set('palace'); G.envT = 0; run(.1); ok(G.dark > 6 && G.en.length >= 6, '정전'); run(DARK); ok(!(G.dark > 0) && G.envT > 20, '등불이 돌아오지 않는다');
   for (const [map, b] of [['sea', 'yongwang'], ['palace', 'imgeum']]) { set(map); e = foe(b, 250, 0); let z = 0, s = 0; run(30, () => { input.x = Math.cos(G.t); input.y = Math.sin(G.t); e.hp = e.max * .4; z = Math.max(z, G.zones.length); s = Math.max(s, G.bad.length); }); ok(e.n > 6 && z > 8 && s > 10 && Number.isFinite(e.x + G.p.x), b); } }`, { Math, console })();
+// 저승 계약과 새 도구: 약속한 이득과 대가가 모두 있고, 다음 판에 남지 않는다
+vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
+;() => { const ok = (v, m) => { if (!v) throw new Error('계약: ' + m); }, near1 = (a, b) => Math.abs(a - b) < 1e-9, set = (...k) => { newRun('mudang', 'field', k); G.wep = []; G.ev = 99; G.spawn = -9999; G.potT = G.altarT = G.kidT = 9999; input.x = input.y = 0; }, use = k => { G.items.push({ k, x: G.p.x, y: G.p.y, t: 0 }); pickups(1 / 60); }, run = s => { for (let i = 0; i < s * 60; i++) { G.p.inv = 9; update(1 / 60); } };
+  set(); const base = { ...G.s }; ok(Object.keys(PACTS).length > PACT_N, '고를 것이 없다');
+  set('rope'); G.p.inv = 0; hitPlayer(20); ok(G.s.cd < base.cd && near1(G.p.hp, 100 - 20 * PACT.hurt), '외줄'); set('blood'); ok(G.s.dmg > base.dmg && G.s.hp === 65 && G.p.hp === 65, '피의 계약'); set('mark'); ok(near1(G.s.gold, base.gold * 2) && G.s.xp > base.xp, '표적');
+  set('hunger'); G.p.hp = 50; die(foe('egg', 300, 0)); ok(near1(G.p.hp, 50 + PACT.feed), '굶주린 칼'); G.pas.persim = 5; calc(); ok(G.s.regen === 0, '굶주린 칼 회복'); for (let i = 0; i < 2000; i++) dropItem(0, 0, true); ok(!G.items.some(i => i.k === 'cake' || i.k === 'dew'), '떡이 나온다');
+  set('pawn'); for (const h of [50, 25]) { G.p.inv = 0; hitPlayer(999); ok(G.state === 'play' && G.s.hp === h && G.p.hp <= h, '저당 ' + G.s.hp); } G.p.inv = 0; hitPlayer(999); ok(G.state === 'dying', '세 번 일어난다');
+  newRun('mudang', 'field', ['lone']); while (pool().length) take(pool().find(c => c.k === 'w') || pool()[0]); ok(G.wep.length === 3, '독불장군'); newRun('mudang', 'field', []); ok(near1(G.s.dmg, base.dmg) && !G.pawned && !G.revives, '다음 판에 남는다');
+  set(); let e = foe('gangsi', 150, 0); e.hp = e.max = 1e6; use('pearl'); ok(G.dragon, '여의주'); run(3); ok(G.by.pearl > 0, '청룡이 싸우지 않는다'); run(TRICK.pearlT); ok(!G.dragon, '청룡이 남는다');
+  set(); e = foe('gangsi', 200, 0); const far = foe('gangsi', 900, 0), b = foe('dokkaebi', 260, 0); use('moon'); run(.5); ok(!e.dead && G.moon, '달이 너무 빨리 떨어진다'); run(1.3); ok(!G.moon && G.by.moon > 0 && !(far.hp < far.max) && b.hp > b.max * .8, '달 조각'); }`, { Math, console })();
+// 성황당에 바친 엽전은 그대로 돌려준다
+{ const f = o => vm.runInNewContext(src + ';({ c: save.coins, up: Object.keys(save.up).length, s: save.signed.join() })', { Math, localStorage: { getItem: () => JSON.stringify(o), setItem() {} } });
+  const a = f({ coins: 10, up: { dmg: 5, revive: 1 }, chars: ['mudang'], free4: 1 }); assert.equal(a.c, 10 + 60 * 15 + 500); assert.equal(a.up, 0); assert.equal(f({ coins: 7, up: {}, chars: [], free4: 1, pacts: ['rope'], signed: ['rope', 'blood', 'xx'] }).s, 'rope'); }
+// 스크립트는 전역을 함께 쓴다. 두 파일이 같은 이름을 선언하면 브라우저에서 게임이 켜지지 않는다
+{ const files = [...readFileSync(new URL('../public/index.html', import.meta.url), 'utf8').matchAll(/<script[^>]* src="\/?([\w-]+\.js)/g)].map(m => m[1]); assert.ok(files.length >= 9, '스크립트를 찾지 못했다');
+  new vm.Script(files.map(f => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8')).join('\n;')); }
 // 이름: 완성된 한글 2자나 영어 3자부터. 자음과 모음, 숫자만, 기호, 되풀이는 막는다
 { const f = vm.runInNewContext(src + ';nameError', { Math });
   for (const n of ['영재', '김영재', 'Tom', 'tom cat', '닭 1호', '하늘2', '나나', ' 바우 ', '영재'.normalize('NFD'), '열글자이름입니다요옹']) assert.equal(f(n), '', '막히면 안 되는 이름: ' + n);

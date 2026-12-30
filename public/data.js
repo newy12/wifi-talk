@@ -115,7 +115,8 @@ const FORGE = .25;                       // 끝없는 밤의 두목을 잡으면
 const ITEMS = { cake: ['떡', '체력 40 회복'], lode: ['지남철', '떨어진 구슬을 모두 끌어온다'], bomb: ['신기전', '화면의 요괴를 쓸어버린다'], ice: ['동장군', '요괴가 5초간 얼어붙는다'],
   ward: ['호신부', '6초간 다치지 않는다'], zeal: ['신명', '8초간 무기가 두 배로 빨라진다'], dew: ['감로수', '체력을 모두 되찾는다'],
   doll: ['허수아비', '요괴들이 6초간 허수아비를 쫓고, 끝나면 터진다'], ledger: ['저승 명부', '화면에 있는 요괴의 체력이 절반으로 준다'], orb: ['여우구슬', '10초간 잡은 요괴가 터져 곁의 요괴를 휩쓴다'], club: ['금방망이', '가까운 요괴 열이 엽전으로 바뀐다'],
-  gale: ['용오름', '7초간 회오리가 돌아다니며 요괴를 빨아들인다'], tonic: ['청심환', '기술을 바로 쓰고, 12초간 세 배 빨리 찬다'] };
+  gale: ['용오름', '7초간 회오리가 돌아다니며 요괴를 빨아들인다'], tonic: ['청심환', '기술을 바로 쓰고, 12초간 세 배 빨리 찬다'],
+  pearl: ['여의주', '청룡이 내려와 7초간 둘레를 휘감고 벼락을 떨어뜨린다'], moon: ['달 조각', '보름달이 떨어져 넓은 땅을 뒤흔든다'] };
 // 서낭당: 멀리 나타나고, 찾아가면 셋 중 하나를 빈다. c: 바치는 것, d: 얻는 것, i: 그림. 효과와 나오는 조건은 game.js 의 WISH
 const ALTAR = { first: 100, every: 110, stay: 70, dist: 1150, horde: 60, vow: .2, coins: 100 };
 const WISHES = {
@@ -130,7 +131,7 @@ const WISHES = {
 // 길 잃은 혼령: 찾아서 서낭당까지 데려가면 곁을 지킨다. life: 데려가는 동안 요괴에게 닿아도 되는 횟수, save: 대신 막아 줄 때 되찾는 체력
 const KID = { first: 150, every: 120, stay: 60, dist: 700, life: 3, cd: 1.1, save: .4 };
 // 새 도구의 세기. 요괴의 최대 체력에 견주므로 밤이 깊어도 약해지지 않는다. tough: 두목과 우두머리에게는 이만큼만 듣는다
-const TRICK = { dollT: 6, dollR: 200, doll: .4, ledger: .5, orbT: 10, orbR: 74, orb: .25, club: 10, galeT: 7, galeR: 240, gale: .05, tonicT: 12, tough: { boss: .12, elite: .4 } };
+const TRICK = { dollT: 6, dollR: 200, doll: .4, ledger: .5, orbT: 10, orbR: 74, orb: .25, club: 10, galeT: 7, galeR: 240, gale: .05, tonicT: 12, pearlT: 7, pearl: .14, pearlBolt: .3, moonT: 1.3, moonR: 400, moon: .8, tough: { boss: .12, elite: .4 } };
 
 // hp, 속도, 피해, 몸집, 경험치
 const FOES = {
@@ -168,18 +169,18 @@ const FOES = {
 };
 // 맵. swap: 이 맵에서 다른 요괴로 바뀌는 것, night: [초저녁, 한밤, 새벽] 어둠의 색
 // need: 이 맵에서 12분을 버텨야 열린다. flow: 물살(방향을 바꾸며 민다), snuff: 등불이 꺼지고 요괴가 몰려온다
-// hp: 요괴 체력 배수, slip: 멈추는 힘(작을수록 미끄럽다), wind: 눈보라가 미는 속도
+// hp: 요괴 체력 배수, hurt: 요괴가 주는 피해 배수(없으면 1), slip: 멈추는 힘(작을수록 미끄럽다), wind: 눈보라가 미는 속도
 const MAPS = {
-  field:  { n: '달빛 들판', s: '들판', lv: 1, d: '트인 들판. 첫 밤을 보내기 좋다', swap: {}, bosses: ['dokkaebi', 'fox', 'reaper', 'imugi'], hp: .85, gold: 1, light: 1,
+  field:  { n: '달빛 들판', s: '들판', lv: 1, d: '트인 들판. 첫 밤을 보내기 좋다', swap: {}, bosses: ['dokkaebi', 'fox', 'reaper', 'imugi'], hp: .65, hurt: .7, gold: 1, light: 1,
     ground: ['#34504f', ['#2f4a4c', '#3a5953', '#2b4347', '#41615a'], '#6a625f', ['#5a8272', '#243c42'], ['#e9d8b0', '#e08a7a', '#a9a4bd']], night: [[62, 40, 92], [18, 14, 54], [150, 74, 92]],
     decor: [['reed', .3], ['reed', .52], ['pine', .66], ['cairn', .75], ['grave', .85], ['lamp', .92], ['totem', 1]] },
-  bamboo: { n: '안개 대숲', s: '대숲', lv: 2, d: '안개로 앞이 좁고, 왕거미가 떼로 기어 나온다', swap: { wisp: 'spider', water: 'broom' }, bosses: ['fox', 'dokkaebi', 'imugi', 'reaper'], hp: 1.15, gold: 1.2, light: .7, fog: 1,
+  bamboo: { n: '안개 대숲', s: '대숲', lv: 2, need: 'field', d: '안개로 앞이 좁고, 왕거미가 떼로 기어 나온다', swap: { wisp: 'spider', water: 'broom' }, bosses: ['fox', 'dokkaebi', 'imugi', 'reaper'], hp: 1.15, gold: 1.2, light: .7, fog: 1,
     ground: ['#3c5540', ['#354c3a', '#466249', '#304537', '#4d6b4e'], '#5f5a48', ['#6f9560', '#26392e'], ['#d9cf94', '#9fc27e', '#c9b27c']], night: [[34, 62, 58], [10, 30, 36], [120, 110, 84]],
     decor: [['bamboo', .5], ['bamboo2', .72], ['reed', .84], ['cairn', .92], ['totem', 1]] },
-  snow:   { n: '설산', s: '설산', lv: 3, d: '발이 미끄럽고, 눈보라가 몰아치면 떠밀린다', swap: { water: 'snowy' }, bosses: ['dokkaebi', 'imugi', 'reaper', 'fox'], hp: .95, gold: 1.4, light: 1, slip: 3.6, wind: 40,
+  snow:   { n: '설산', s: '설산', lv: 3, need: 'bamboo', d: '발이 미끄럽고, 눈보라가 몰아치면 떠밀린다', swap: { water: 'snowy' }, bosses: ['dokkaebi', 'imugi', 'reaper', 'fox'], hp: .95, gold: 1.4, light: 1, slip: 3.6, wind: 40,
     ground: ['#a9b9d2', ['#9db0cc', '#b8c6dc', '#94a7c5', '#c6d2e4'], '#8fa3c0', ['#d9e4f2', '#7f93b3'], ['#ffffff', '#dfeaf8', '#8fa0bd']], night: [[58, 62, 120], [22, 28, 84], [150, 100, 130]],
     decor: [['snowpine', .4], ['ice', .62], ['cairn', .74], ['snowman', .82], ['lamp', .92], ['grave', 1]] },
-  hell:   { n: '저승길', s: '저승', lv: 4, d: '땅에서 불기둥이 솟고, 끝에는 염라대왕이 기다린다', swap: { broom: 'yaksha', water: 'yaksha' }, bosses: ['dokkaebi', 'reaper', 'fox', 'yama'], hp: 1.5, gold: 1.8, light: .95, erupt: 1,
+  hell:   { n: '저승길', s: '저승', lv: 4, need: 'snow', d: '땅에서 불기둥이 솟고, 끝에는 염라대왕이 기다린다', swap: { broom: 'yaksha', water: 'yaksha' }, bosses: ['dokkaebi', 'reaper', 'fox', 'yama'], hp: 1.5, gold: 1.8, light: .95, erupt: 1,
     ground: ['#4c2f3d', ['#432837', '#573646', '#3a2331', '#613b48'], '#7d3a34', ['#7d4a50', '#2b1826'], ['#ff8a4c', '#c4524a', '#d9b09a']], night: [[84, 26, 44], [40, 8, 34], [150, 60, 60]],
     decor: [['deadtree', .3], ['lava', .56], ['bones', .76], ['brazier', .9], ['totem', 1]] },
   sea:    { n: '용궁', s: '용궁', lv: 5, need: 'hell', d: '물살에 떠밀리고, 방패 든 자라 병사가 길을 막는다', swap: { wisp: 'jelly', crow: 'fish', broom: 'turtle', water: 'turtle', gangsi: 'crab' }, bosses: ['dokkaebi', 'reaper', 'imugi', 'yongwang'], hp: 1.45, gold: 2.3, light: .95, wind: 62, flow: 1,
@@ -214,17 +215,21 @@ const EVENTS = [
   [318, 'elite', 'broom'], [330, 'eater'], [342, 'crows'], [360, 'boss', 'fox'], [410, 'ring', 'maiden'], [430, 'elite', 'water'], [450, 'eater'], [465, 'crows'], [490, 'elite', 'gangsi'], [520, 'ring', 'gangsi'],
   [540, 'boss', 'reaper'], [575, 'eater'], [580, 'crows'], [600, 'elite', 'shade'], [630, 'ring', 'broom'], [660, 'boss', 'imugi'], [690, 'elite', 'shade']
 ];
-// 성황당: 엽전으로 사는 영구 강화
-const SHRINE = {
-  dmg:    { n: '신력',   d: '피해 +5%',        max: 5, c: 60,  s: { dmg: .05 } },
-  hp:     { n: '맷집',   d: '최대 체력 +10',    max: 5, c: 50,  s: { hp: 10 } },
-  move:   { n: '발재간',  d: '걸음 +3%',        max: 3, c: 80,  s: { move: .03 } },
-  gold:   { n: '재물운',  d: '엽전 +15%',       max: 4, c: 70,  s: { gold: .15 } },
-  xp:     { n: '깨달음',  d: '경험치 +5%',      max: 4, c: 90,  s: { xp: .05 } },
-  reroll: { n: '다시 뽑기', d: '한 판에 +1번',    max: 4, c: 60,  s: { reroll: 1 } },
-  skill:  { n: '수련',   d: '기술 대기 시간 -7%',  max: 4, c: 80,  s: { skill: .07 } },
-  revive: { n: '환생',   d: '쓰러지면 한 번 일어난다', max: 1, c: 500, s: { revive: 1 } }
+// 저승 계약: 엽전으로 한 번 맺고, 판마다 골라 든다. 이득과 대가가 함께 온다
+// 저승 계약: 엽전으로 열고, 판마다 PACT_N 장까지 골라 든다. g: 얻는 것, p: 대가, c: 값, s: 더하는 능력치. 나머지 효과는 game.js 의 pact()
+// 다 열어도 드는 수는 그대로라 오래 한다고 저절로 쉬워지지 않는다
+const PACT_N = 3;
+const PACTS = {
+  rope:   { n: '외줄',         i: 'zeal',   g: '무기를 30% 더 빨리 쓴다',          p: '받는 피해 +25%',              c: 150,  s: { cd: .3 } },
+  mark:   { n: '요괴의 표적',    i: 'club',   g: '엽전 두 배, 경험치 +30%',          p: '요괴가 1.5배로 몰려온다',        c: 300,  s: { xp: .3 } },
+  blood:  { n: '피의 계약',     i: 'bomb',   g: '피해 +50%',                     p: '최대 체력 -35%',         c: 500,  s: { dmg: .5 } },
+  hunger: { n: '굶주린 칼',     i: 'blade',  g: '요괴를 잡을 때마다 체력 회복',        p: '다른 방법으로는 거의 회복하지 못한다', c: 800,  s: {} },
+  pawn:   { n: '저당 잡힌 목숨', i: 'ledger', g: '쓰러져도 두 번 일어난다',            p: '일어날 때마다 최대 체력 절반',     c: 1200, s: {} },
+  lone:   { n: '독불장군',      i: 'bow',    g: '피해 +20%',                     p: '무기를 셋까지만 가진다',          c: 1500, s: { dmg: .2 } }
 };
+const PACT = { hurt: 1.25, crowd: 1.5, gold: 2, hp: .65, feed: .06, lives: 2, pawn: .5, slots: 3 };
+// 없어진 성황당 강화의 값. 산 사람에게 쓴 엽전을 돌려줄 때만 쓴다 (game.js)
+const OLD_SHRINE = { dmg: 60, hp: 50, move: 80, gold: 70, xp: 90, reroll: 60, skill: 80, revive: 500 };
 // 이름이 괜찮으면 빈 글자, 아니면 고칠 점. 서버의 game_join 도 같은 규칙으로 막는다
 const tidyName = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
 function nameError(s) {

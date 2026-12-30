@@ -61,14 +61,14 @@ function home(err = '') {
   G.state = 'title'; $('#hud').hidden = true; $('#toast').className = '';
   const c = CHARS[save.sel];
   const sx = ov.querySelector('.chars')?.scrollLeft;   // 카드를 골라도 넘겨 둔 자리를 지킨다
-  show(`<section class="home"><header><h1>첫닭</h1><p>첫닭이 울 때까지 12분, 귀신의 밤에서 살아남아라</p></header><button type="button" class="purse" id="b-purse" aria-label="가진 엽전 ${num(save.coins)}개, 성황당으로 가기">${purse()}</button>
+  show(`<section class="home"><header><h1>첫닭</h1><p>첫닭이 울 때까지 12분, 귀신의 밤에서 살아남아라</p></header><button type="button" class="purse" id="b-purse" aria-label="가진 엽전 ${num(save.coins)}개, 저승 계약 보기">${purse()}</button>
   <form class="menu" autocomplete="off">
     <p class="cdesc"><b>${c.n} · ${c.job}</b><br>${c.d}<br>기술 · ${SKILLS[save.sel].n}: ${SKILLS[save.sel].d}</p>
     <div class="row chars">${Object.entries(CHARS).map(([k, c]) => { const own = owned(k); return `<button type="button" class="btn char ${k === save.sel ? 'on' : ''} ${own ? '' : 'lock'}" data-c="${k}" aria-label="${c.n}, ${c.job}${own ? '' : `, 엽전 ${c.cost}`}"><canvas width="114" height="138"></canvas>${own ? '' : `<img class="lk" src="${ICON.lock}" alt="">`}<span>${own ? c.n : num(c.cost)}</span></button>`; }).join('')}</div>
     <div class="name"><label for="nick">이름</label><input id="nick" maxlength="10" placeholder="순위표에 올릴 이름" value="${esc(save.name || '')}" enterkeyhint="go"></div>
     <p class="err" role="alert" ${err ? '' : 'hidden'}>${err}</p>
     <button class="btn go">밤을 맞이한다</button>
-    <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-book">조합표</button><button type="button" class="btn" id="b-shop">성황당</button><button type="button" class="btn" id="b-set">설정</button>${IN_APP ? '' : '<button type="button" class="btn" id="b-cup" aria-label="개발자에게 커피 한 잔">커피</button>'}</div>
+    <div class="row"><button type="button" class="btn" id="b-rank">순위표</button><button type="button" class="btn" id="b-book">조합표</button><button type="button" class="btn" id="b-shop">계약</button><button type="button" class="btn" id="b-set">설정</button>${IN_APP ? '' : '<button type="button" class="btn" id="b-cup" aria-label="개발자에게 커피 한 잔">커피</button>'}</div>
     <p class="stat"></p></form></section>`, false, true);
   ov.querySelectorAll('.char').forEach(b => { b.querySelector('canvas').getContext('2d').drawImage(heroFrame(b.dataset.c, 'idle').c, 27, 0, 318, 384, 0, 0, 114, 138); });
   { const r = ov.querySelector('.chars'), b = r.querySelector('.on'), x = b.offsetLeft - r.offsetLeft; r.scrollLeft = clamp(sx ?? 0, x + b.offsetWidth + 40 - r.clientWidth, x - 40); }
@@ -79,7 +79,7 @@ function home(err = '') {
     keep(); const k = b.dataset.c; if (!owned(k)) return unlock(k);
     save.sel = k; store(); home();
   });
-  on('#b-rank', () => rank('all')); on('#b-book', () => book(home)); on('#b-shop', shop); on('#b-purse', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
+  on('#b-rank', () => rank('all')); on('#b-book', () => book(home)); on('#b-shop', () => pacts()); on('#b-purse', () => pacts()); on('#b-set', () => settings(home)); on('#b-cup', tavern);
   ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); }); nudge();
 }
 // 새 버전 안내: 첫 화면에서만, 한 버전에 한 번. 이름을 적는 중이거나 다른 창이 떠 있으면 다음에 첫 화면으로 올 때 띄운다
@@ -128,8 +128,8 @@ function maps() {
 // 고른 맵으로 시작할지 한 번 더 묻는다
 function ready(k) {
   const m = MAPS[k], c = CHARS[save.sel];
-  show(`<section class="sheet ready"><h2>${m.n}</h2><canvas width="440" height="190"></canvas><p><b class="new">${LEVELS[m.lv]}</b>${m.gold > 1 ? ` · 엽전 ${m.gold}배` : ''} · ${save.mb?.[k] ? `내 기록 ${mmss(save.mb[k])}` : '첫 도전'}<br>${m.d}</p><p>캐릭터 · ${c.n}(${c.job})<br>이 맵에서 시작할까요?</p><div class="row"><button class="btn" id="b-back">다른 맵</button><button class="btn go" id="b-start">시작한다</button></div></section>`);
-  mapThumb(ov.querySelector('.ready canvas'), k); on('#b-back', () => maps()); on('#b-start', () => { if (performance.now() - shownAt < 260) return; save.map = k; begin(); });
+  show(`<section class="sheet ready"><h2>${m.n}</h2><canvas width="440" height="190"></canvas><p><b class="new">${LEVELS[m.lv]}</b>${m.gold > 1 ? ` · 엽전 ${m.gold}배` : ''} · ${save.mb?.[k] ? `내 기록 ${mmss(save.mb[k])}` : '첫 도전'}<br>${m.d}</p><p>캐릭터 · ${c.n}(${c.job})<br>${save.signed.length ? `계약 · ${save.signed.map(x => PACTS[x].n).join(', ')}` : '계약 없이 간다'}</p><button class="btn" id="b-pact" style="width:100%">계약 ${save.signed.length ? '바꾸기' : '고르기'}</button><div class="row"><button class="btn" id="b-back">다른 맵</button><button class="btn go" id="b-start">시작한다</button></div></section>`);
+  mapThumb(ov.querySelector('.ready canvas'), k); on('#b-back', () => maps()); on('#b-pact', () => pacts(() => ready(k))); on('#b-start', () => { if (performance.now() - shownAt < 260) return; save.map = k; begin(); });
   if (!matchMedia('(pointer:coarse)').matches) $('#b-start').focus({ preventScroll: true });
 }
 function begin() {
@@ -167,17 +167,27 @@ async function rank(scope, map = '') {
   } catch { if (no === rankNo) { ov.querySelector('.sum').textContent = '순위표를 불러오지 못했어요'; ov.querySelector('.rank').innerHTML = '<li class="none">인터넷 연결을 확인하고 다시 눌러 주세요</li>'; } }
 }
 
-// ---------- 성황당, 설정 ----------
-function shop() {
-  show(`<section class="sheet"><h2>성황당</h2><p><span class="purse" role="img" aria-label="가진 엽전 ${num(save.coins)}개">${purse()}</span><br>바친 힘은 계속 남는다</p><div class="shop">${Object.entries(SHRINE).map(([k, u]) => { const l = save.up[k] || 0, c = u.c * (l + 1), m = l >= u.max; return `<button data-u="${k}" ${m ? 'disabled' : save.coins < c ? 'class="poor"' : ''}><span class="c">${m ? '다 채움' : `엽전 ${c}`}</span>${u.n} ${l}/${u.max}<small>${u.d}</small></button>`; }).join('')}</div><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
-  on('[data-u]', b => offer(b.dataset.u)); on('#b-back', () => home());
+// ---------- 저승 계약, 설정 ----------
+const pactRow = k => `<b>${PACTS[k].n}</b><span class="g">${PACTS[k].g}</span><span class="p">${PACTS[k].p}</span>`;
+// 저승 계약: 연 것은 눌러서 들거나 내려놓고, 잠긴 것은 값을 묻는다. ret: 돌아갈 화면
+function pacts(ret = home) {
+  const y = ov.querySelector('.pacts') ? ov.scrollTop : 0, on3 = save.signed.length;
+  show(`<section class="sheet pacts"><h2>저승 계약</h2><p><span class="purse" role="img" aria-label="가진 엽전 ${num(save.coins)}개">${purse()}</span><br>힘에는 대가가 따른다. 한 판에 <b>${PACT_N}장</b>까지 든다</p><div class="deals">${Object.entries(PACTS).map(([k, c]) => { const own = save.pacts.includes(k), hot = save.signed.includes(k); return `<button data-p="${k}" class="${hot ? 'on' : own ? '' : save.coins < c.c ? 'shut poor' : 'shut'}" ${own ? `aria-pressed="${hot}"` : ''}>${img(c.i)}<span class="t">${pactRow(k)}</span><span class="m">${hot ? '<i>약</i>' : own ? '들기' : `<img src="${ICON.coin}" alt="엽전">${num(c.c)}`}</span></button>`; }).join('')}</div><p class="cnt" role="status">${on3 ? `${on3}장을 들고 간다` : '아무 계약도 들지 않았다'}</p><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
+  ov.scrollTop = y;
+  on('[data-p]', b => {
+    const k = b.dataset.p; if (!save.pacts.includes(k)) return deal(k, ret);
+    if (save.signed.includes(k)) save.signed = save.signed.filter(x => x !== k);
+    else if (save.signed.length >= PACT_N) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); $('.cnt').textContent = `${PACT_N}장까지만 들 수 있다. 하나를 내려놓아라`; return; }
+    else save.signed = [...save.signed, k];
+    store(); pacts(ret); if (!matchMedia('(pointer:coarse)').matches) ov.querySelector(`[data-p="${k}"]`).focus({ preventScroll: true });
+  });
+  on('#b-back', () => ret());
 }
-// 바치기 전에 한 번 더 묻는다. 모자라면 얼마나 모자란지 알린다
-function offer(k) {
-  const u = SHRINE[k], l = save.up[k] || 0, c = u.c * (l + 1), ok = save.coins >= c;
-  popup(`${u.n} 사기`, `<h2>${u.n}</h2><p><b class="new">${l}단계 → ${l + 1}단계</b> (최대 ${u.max}단계)<br>${u.d}</p>
-    ${ok ? `<p class="ask">엽전 ${num(c)}개로 살까요?</p><p>사고 나면 ${num(save.coins - c)}개가 남아요</p>` : `<p class="ask">엽전이 ${num(c - save.coins)}개 모자라서 아직 살 수 없어요</p>${short(c)}`}${answer(ok, '산다')}`,
-    () => { if ((save.up[k] || 0) !== l || save.coins < c) return; save.coins -= c; save.up[k] = l + 1; store(); Snd.play('level'); const y = ov.scrollTop; shop(); ov.scrollTop = y; if (!matchMedia('(pointer:coarse)').matches) (ov.querySelector(`[data-u="${k}"]:enabled`) || $('#b-back')).focus({ preventScroll: true }); });
+function deal(k, ret) {
+  const c = PACTS[k], ok = save.coins >= c.c;
+  popup(`${c.n} 계약`, `<h2>${c.n}</h2><p class="terms"><span class="g">${c.g}</span><br><span class="p">${c.p}</span></p>
+    ${ok ? `<p class="ask">엽전 ${num(c.c)}개로 계약할까요?</p><p>${num(save.coins - c.c)}개가 남고, 계약서는 계속 가져요</p>` : `<p class="ask">엽전이 ${num(c.c - save.coins)}개 모자라서 아직 맺을 수 없어요</p>${short(c.c)}`}${answer(ok, '맺는다')}`,
+    () => { if (save.pacts.includes(k) || save.coins < c.c) return; save.coins -= c.c; save.pacts.push(k); if (save.signed.length < PACT_N) save.signed.push(k); store(); Snd.play('evo'); pacts(ret); });
 }
 // 조합표: 무기와 짝 장신구, 각성. 판 도중에는 가진 것을 위로 올리고 무엇이 모자란지 알린다
 function book(ret, play) {
@@ -193,7 +203,7 @@ function book(ret, play) {
 function settings(ret) {
   const o = save.opt, b = (k, n) => `<button class="btn ${o[k] ? 'on' : ''}" data-o="${k}" aria-pressed="${o[k]}">${n} ${o[k] ? '켬' : '끔'}</button>`;
   show(`<section class="sheet"><h2>설정</h2><div class="row" style="margin:14px 0;display:grid;grid-template-columns:repeat(3,1fr)">${b('snd', '소리')}${b('mus', '음악')}${b('shake', '흔들림')}${b('map', '미니맵')}${IN_APP ? b('vib', '진동') : ''}</div>
-  <dl class="how"><dt>이동</dt><dd>${IN_APP ? '화면을 누른 채 끌기' : 'WASD, 방향키, 또는 화면을 끌기'}</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>${IN_APP ? '' : '스페이스 키나 '}오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>서낭당</dt><dd>이따금 멀리 나타났다 사라진다. 찾아가면 무언가를 바치고 소원을 빈다</dd><dt>혼령</dt><dd>울고 있는 아이 혼령을 서낭당까지 데려다주면 곁을 지켜 준다. 가는 길에 요괴에게 세 번 닿으면 달아난다</dd><dt>미니맵</dt><dd>밤은 끝없이 이어진다. 네모 테두리가 지금 보이는 화면이고, 초록 마름모는 서낭당, 흰 고리는 혼령, 금색은 보물함, 하늘색은 도구, 갈색은 장독, 큰 붉은 점은 두목이다</dd><dt>기록</dt><dd>도중에 닫아도 그때까지의 기록이 남는다. 이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
+  <dl class="how"><dt>이동</dt><dd>${IN_APP ? '화면을 누른 채 끌기' : 'WASD, 방향키, 또는 화면을 끌기'}</dd><dt>공격</dt><dd>저절로 나간다. 구슬을 모아 레벨을 올린다</dd><dt>기술</dt><dd>${IN_APP ? '' : '스페이스 키나 '}오른쪽 아래 단추. 캐릭터마다 다르다</dd><dt>각성</dt><dd>무기를 ${LV}단계까지 올리고 짝이 되는 장신구를 지닌 채 보물함을 연다</dd><dt>계약</dt><dd>첫 화면의 계약에서 엽전으로 맺고, 한 판에 ${PACT_N}장까지 든다. 힘을 얻는 만큼 대가를 치른다</dd><dt>맵</dt><dd>12분을 버티면 다음 맵이 열린다</dd><dt>장독</dt><dd>부수면 ${Object.values(ITEMS).map(i => i[0]).join(', ')} 등이 나온다</dd><dt>서낭당</dt><dd>이따금 멀리 나타났다 사라진다. 찾아가면 무언가를 바치고 소원을 빈다</dd><dt>혼령</dt><dd>울고 있는 아이 혼령을 서낭당까지 데려다주면 곁을 지켜 준다. 가는 길에 요괴에게 세 번 닿으면 달아난다</dd><dt>미니맵</dt><dd>밤은 끝없이 이어진다. 네모 테두리가 지금 보이는 화면이고, 초록 마름모는 서낭당, 흰 고리는 혼령, 금색은 보물함, 하늘색은 도구, 갈색은 장독, 큰 붉은 점은 두목이다</dd><dt>기록</dt><dd>도중에 닫아도 그때까지의 기록이 남는다. 이름(겹치면 번호가 붙는다), 버틴 시간, 처치 수, 레벨, 무기가 순위표에 공개된다</dd></dl>
   <div class="row foot"><button class="btn" id="b-back">돌아가기</button></div><p class="fine"><a href="${SITE}/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><a href="mailto:${CONTACT}">문의 ${CONTACT}</a><button id="b-forget">순위표에서 내 기록 지우기</button><span>버전 ${esc(String(APP_VERSION).slice(0, 7))}</span></p></section>`);
   on('#b-forget', b => {
     if (!b.classList.contains('ask')) { b.classList.add('ask'); b.textContent = '되돌릴 수 없어요. 한 번 더 누르면 지워요'; return; }
@@ -362,6 +372,7 @@ slow = slow * .98 + (dt > .024 ? .02 : 0); avg = avg * .97 + dt * .03; tuneQuali
   render(dt); if (G.state !== 'title' && !$('#hud').hidden) { hud(); minimap(dt); }
 }
 makeArt(); resize(); Snd.set(save.opt.snd, save.opt.mus); home(); requestAnimationFrame(frame);
+if (refund) { store(); popup('저승 계약 안내', `<h2>성황당이 사라졌어요</h2><p>그 자리에 <b class="new">저승 계약</b>이 생겼어요.<br>성황당에 바친 엽전 <b class="new">${num(refund)}개</b>를 모두 돌려드렸어요.</p>${answer(true, '계약 보기')}`, () => pacts()); }
 { const n = claim(); if (n && $('#b-purse')) $('#b-purse').innerHTML = purse(); if (n) toast(`엽전 ${num(n)}개`, '지난 판에서 번 것을 챙겼어요'); }
 Net.flush(); addEventListener('online', () => Net.flush());
 document.fonts?.load('400 72px "East Sea Dokdo"', '첫닭').catch(() => {});

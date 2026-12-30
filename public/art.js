@@ -277,11 +277,29 @@ function makeArt() {
     form(g, 'M20 44 Q2 44 4 62 Q0 74 14 80 Q26 74 26 58Z', '#d8432e', '#8f2230', 4);
     line(g, 'M34 54 q6 6 12 0 M34 68 q6 6 12 0 M50 66 q6 6 12 0', '#1c5264', 2.2);
   });
+  S.dragon = mk(130, 116, g => {      // 여의주가 부르는 청룡
+    line(g, 'M40 34 Q26 18 10 18 M34 26 Q28 14 32 6', INK, 9); line(g, 'M40 34 Q26 18 10 18 M34 26 Q28 14 32 6', '#ffe9a8', 5);
+    form(g, 'M30 40 Q4 34 2 50 Q14 50 12 58 Q-2 62 4 76 Q14 72 16 80 Q10 90 22 94 Q36 88 40 70Z', '#eafcff', '#7cc4e8', 4);
+    form(g, 'M18 58 Q20 28 50 27 Q80 24 98 44 Q124 48 124 64 Q122 78 96 82 Q70 98 42 90 Q18 84 18 58Z', '#3f9fe0', '#1d3f9a', 9, 2.8);
+    form(g, 'M70 74 Q98 80 122 68 Q116 88 90 92 Q72 92 62 82Z', '#fff1c4', '#c79a55', 4); g.fillStyle = '#fff'; g.fill(new Path2D('M82 75 l4 10 l5 -9Z M102 74 l3 10 l6 -11Z'));
+    form(g, ell(70, 48, 11, 9), '#fff7c0', '#ffb52e', 2); dot(g, 73, 48, 2.6, 7, INK); line(g, 'M56 36 L84 40', INK, 5); dot(g, 116, 56, 2.4, 2, INK);
+    line(g, 'M108 70 Q122 88 108 106 M96 78 Q100 98 84 112', '#ffd968', 3); line(g, 'M36 54 q6 6 12 0 M36 68 q6 6 12 0 M52 66 q6 6 12 0', '#1d3f9a', 2.2);
+  });
+  S.dseg = mk(70, 70, g => {
+    form(g, 'M20 13 L35 0 L50 13Z', '#eafcff', '#7cc4e8', 3); form(g, ell(35, 37, 27, 26), '#3f9fe0', '#1d3f9a', 8, 2.8);
+    form(g, 'M15 50 Q35 40 55 50 Q48 63 35 63 Q22 63 15 50Z', '#fff1c4', '#c79a55', 4, 1.6); line(g, 'M20 28 q6 7 12 0 M36 28 q6 7 12 0 M28 38 q6 7 12 0', '#1d3f9a', 2.4);
+  });
+  S.moonfall = mk(120, 120, g => { form(g, ell(60, 60, 56, 56), '#fff6cf', '#e8b95c', 12, 3); for (const [x, y, r] of [[40, 38, 11], [78, 52, 15], [48, 80, 13], [84, 86, 7], [26, 62, 6]]) form(g, ell(x, y, r, r * .9), '#ead49a', '#c79a4a', 3, 1.4, '#c79a4a'); });
   S.seg = mk(70, 70, g => {
     form(g, 'M22 12 L35 1 L48 12Z', '#d8432e', '#8f2230', 3); form(g, ell(35, 37, 29, 28), '#3fa08a', '#1c5264', 8, 2.8);
     form(g, 'M14 50 Q35 40 56 50 Q48 65 35 65 Q22 65 14 50Z', '#e8d9a4', '#a38a68', 4, 1.6);
     line(g, 'M20 28 q6 7 12 0 M36 28 q6 7 12 0 M28 38 q6 7 12 0', '#1c5264', 2.4);
   });
+
+  // ---------- 빛 ----------
+  S.rays = mk(200, 200, g => { g.translate(100, 100); const q = g.createRadialGradient(0, 0, 6, 0, 0, 98); q.addColorStop(0, 'rgba(255,252,232,.95)'); q.addColorStop(.35, 'rgba(255,224,140,.55)'); q.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = q; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, w = i % 2 ? .07 : .13, R = i % 2 ? 72 : 98; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * R, Math.sin(a - w) * R); g.lineTo(Math.cos(a + w) * R, Math.sin(a + w) * R); g.fill(); } }, 2);
+  S.flare = mk(200, 40, g => { g.translate(100, 20); g.scale(1, .1); const q = g.createRadialGradient(0, 0, 0, 0, 0, 100); q.addColorStop(0, '#fff'); q.addColorStop(.3, 'rgba(255,246,214,.9)'); q.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = q; g.fill(ell(0, 0, 100, 100)); }, 2);
+  S.beam = mk(44, 130, g => { for (const [w, a] of [[40, .16], [24, .24], [9, .5]]) { const q = g.createLinearGradient(0, 0, 0, 130); q.addColorStop(0, 'rgba(255,236,170,0)'); q.addColorStop(1, `rgba(255,240,190,${a})`); g.fillStyle = q; g.fillRect(22 - w / 2, 0, w, 130); } }, 2);
 
   // ---------- 물건 ----------
   S.pot = mk(44, 46, g => {
@@ -577,5 +595,7 @@ function makeArt() {
   ic('net', g => { form(g, 'M24 4 Q40 14 44 36 Q24 47 4 36 Q8 14 24 4Z', '#efe0ba', '#b39a6c', 4); line(g, 'M24 6 Q15 20 14 40 M24 6 Q33 20 34 40 M24 6 L24 43 M13 15 Q24 20 35 15 M8 25 Q24 31 40 25 M5 34 Q24 41 43 34', '#6b5233', 1.8); for (const [x, y] of [[5, 37], [14, 42], [24, 43], [34, 42], [43, 37]]) dot(g, x, y, 3, 3, INK); });
   ic('gale', g => { for (const [d, w] of [['M6 9 Q24 17 42 9', 7], ['M10 19 Q25 26 38 18', 6.5], ['M15 28 Q26 34 34 27', 6], ['M20 36 Q26 41 30 35', 5.5], ['M24 43 L26 45', 5]]) { line(g, d, INK, w + 4); line(g, d, '#a9d4f0', w); line(g, d, '#eefaff', w * .35); } });
   ic('tonic', g => { form(g, ell(24, 26, 18, 17), '#ffd968', '#c08a35', 6); line(g, 'M24 15 L24 37 M14 24 L34 24 M17 32 L31 32', '#a3342e', 3); dot(g, 16, 17, 4, 2.6, '#fff6d8'); });
-  for (const k of ['cake', 'bomb', 'ice', 'lode', 'ward', 'zeal', 'dew', 'doll', 'ledger', 'orb', 'club', 'gale', 'tonic']) { const im = new Image(); im.src = ICON[k]; S['i_' + k] = { c: im, f: im, w: 34, h: 34 }; }
+  ic('pearl', g => { put(g, S.glowB, 24, 24, .85); line(g, 'M5 34 Q0 14 20 7 Q42 3 43 22 Q43 40 25 43', INK, 8); line(g, 'M5 34 Q0 14 20 7 Q42 3 43 22 Q43 40 25 43', '#3f9fe0', 4.6); form(g, ell(23, 25, 11, 11), '#fff1b0', '#ffae3a', 4); dot(g, 19, 21, 3.2, 2.4, '#fff'); });
+  ic('moon', g => { put(g, S.glow, 24, 24, .8); g.drawImage(S.moonfall.c, 3, 3, 42, 42); });
+  for (const k of ['cake', 'bomb', 'ice', 'lode', 'ward', 'zeal', 'dew', 'doll', 'ledger', 'orb', 'club', 'gale', 'tonic', 'pearl', 'moon']) { const im = new Image(); im.src = ICON[k]; S['i_' + k] = { c: im, f: im, w: 34, h: 34 }; }
 }

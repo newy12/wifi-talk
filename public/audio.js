@@ -83,13 +83,14 @@ const Snd = {
   play(n) {
     const C = this.ctx; if (!C || !this.on || C.state !== 'running') return;
     const gap = { hit: .05, crit: .09, gem: .035, kill: .05, coin: .05 }[n] || .07, now = C.currentTime;
-    if (now - (this.last[n] || -1) < gap) return; this.last[n] = now;
+    const wait = now - (this.last[n] || -1); if (wait < gap) return; this.last[n] = now;
+    if (n === 'kill' || n === 'gem') { this.run ||= {}; this.run[n] = wait < .4 ? Math.min(12, (this.run[n] || 0) + 1) : 0; }      // 잇달아 잡거나 주우면 소리가 조금씩 높아진다
     const r = .92 + Math.random() * .16;
     switch (n) {
-      case 'hit': this.hiss(900 * r, .05, .16); this.tone(170 * r, 80, .05, 'triangle', .07); break;
-      case 'crit': this.tone(260 * r, 62, .11, 'triangle', .2); this.hiss(1900 * r, .07, .2); break;
-      case 'kill': this.tone(330 * r, 90, .13, 'triangle', .13); this.hiss(1500, .06, .1); break;
-      case 'gem': this.tone(880 * r, 1320 * r, .07, 'sine', .1); break;
+      case 'hit': this.hiss(900 * r, .05, .16); this.tone(190 * r, 62, .07, 'triangle', .11); break;
+      case 'crit': this.tone(260 * r, 62, .11, 'triangle', .2); this.hiss(1900 * r, .07, .2); this.tone(105, 38, .16, 'sine', .34); this.tone(1500 * r, 700, .05, 'square', .025); break;
+      case 'kill': { const c = 1 + this.run.kill * .035; this.tone(330 * r * c, 90 * c, .13, 'triangle', .14); this.hiss(1500 * c, .07, .12); } break;
+      case 'gem': { const c = 1 + this.run.gem * .045; this.tone(880 * c, 1320 * c, .07, 'sine', .1); } break;
       case 'coin': this.tone(1300, 1950, .12, 'square', .04); break;
       case 'talis': this.hiss(2600, .07, .1, 2); break;
       case 'bean': this.hiss(3600, .06, .13, 3); break;
@@ -102,7 +103,7 @@ const Snd = {
       case 'fire': this.hiss(500, .25, .16, .6); break;
       case 'hurt': this.tone(260, 70, .22, 'sawtooth', .2); this.hiss(400, .12, .3); break;
       case 'level': [293.7, 392, 440, 587].forEach((f, i) => this.tone(f, f, .3, 'triangle', .17, i * .07)); break;
-      case 'item': [523, 698, 880].forEach((f, i) => this.tone(f, f, .16, 'triangle', .14, i * .05)); break;
+      case 'item': [523, 698, 880].forEach((f, i) => this.tone(f, f, .16, 'triangle', .14, i * .05)); [2093, 2637].forEach((f, i) => this.tone(f, f, .22, 'sine', .04, .12 + i * .06)); break;
       case 'chest': [220, 294, 349, 440, 587, 698].forEach((f, i) => this.tone(f, f, .4, 'triangle', .16, i * .09)); break;
       case 'evo': [147, 220, 294, 440, 587, 880].forEach((f, i) => this.tone(f, f * 1.01, .8, 'sawtooth', .06, i * .07)); this.hiss(4000, .9, .14); break;
       case 'boss': this.tone(70, 38, 1.6, 'sawtooth', .3); this.tone(74, 40, 1.6, 'sawtooth', .26); this.hiss(200, 1.1, .35); break;

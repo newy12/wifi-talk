@@ -12,3 +12,5 @@
 - 안드로이드 앱은 `android/` 에 있다. `npm run android:apk` 는 시험용(.dev), `npm run android:bundle` 은 스토어용이다. 뒤로 가기, 전체 화면, 시작 그림은 `MainActivity.java`, 게임 쪽 처리는 `public/app.js` 의 `onBack`. 업로드 키는 저장소 밖에 둔다
 - 광고: 웹은 카카오 배너(`config.js` 의 `AD`), 아이폰 앱은 보상형 애드몹(`ADMOB`, `public/app.js` 의 `Ads`)이다. 광고 단위 ID 를 비우면 시험용 광고가 나오므로 스토어에 올리기 전에 `ADMOB` 과 `Info.plist` 의 `GADApplicationIdentifier` 를 확인한다. 안드로이드에는 플러그인을 넣지 않는다(`capacitor.config.json`)
 - 아이폰 앱은 켤 때 앱스토어 버전을 확인해 새 버전을 알린다(`public/ui.js` 의 `nudge`). 새 버전을 낼 때 `package.json` 의 `version` 과 Xcode 의 `MARKETING_VERSION` 을 함께 올린다
+- 스크립트끼리 전역 이름이 겹치면 게임이 켜지지 않는다. 새 전역 함수를 만들면 `npm test` 가 잡아 준다
+- 저승 계약(`data.js` 의 `PACTS`)은 이득과 대가가 한 쌍이다. 수치를 바꾸면 `g`, `p` 문구도 함께 고친다
