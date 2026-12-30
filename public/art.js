@@ -589,6 +589,9 @@ function makeArt() {
   ic('kid', g => put(g, S.kid, 24, 24, .86));
   ic('totem', g => { put(g, S.totem, 13, 24, .47); put(g, S.totem2, 35, 24, .47); });
   ic('stars', g => { put(g, S.glowB, 24, 24, .7); const P = [[5, 11], [14, 8], [22, 14], [28, 23], [27, 37], [40, 41], [43, 27]]; line(g, 'M' + P.map(p => p.join(' ')).join(' L') + ' L28 23', '#a9cbff', 2.400); for (const [x, y] of P) put(g, S.star, x, y, .52); });
+  S.deung = mk(40, 50, g => { put(g, S.glow, 20, 24, .8); line(g, 'M20 2 L20 9 M14 43 L13 49 M20 44 L20 50 M26 43 L27 49', '#ffd968', 2); form(g, 'M8 14 Q20 5 32 14 Q39 27 31 40 Q20 46 9 40 Q1 27 8 14Z', '#ff8a5c', '#c8324a', 6, 2.4); line(g, 'M14 11 Q8 26 14 42 M20 9 L20 44 M26 11 Q32 26 26 42', '#ffd9a0', 1.6); form(g, 'M11 12 Q20 7 29 12 L27 16 Q20 13 13 16Z', '#3f9b6c', '#1d5a48', 2, 1.8); dot(g, 20, 27, 5, 7, '#fff3c0'); });
+  ic('deung', g => { put(g, S.deung, 24, 25, .94); for (const [x, y, r] of [[7, 10, 2.4], [41, 9, 2.8], [43, 34, 2]]) dot(g, x, y, r, r, '#ffe28a'); });
+  ic('sun', g => { put(g, S.glow, 24, 24, .9); line(g, 'M32 16 L47 1', INK, 9); line(g, 'M32 16 L47 1', '#fff0a8', 5); form(g, ell(21, 27, 16, 16), '#e0a94a', '#8f5a2c', 5); form(g, ell(21, 27, 11, 11), '#fff6cf', '#ffc857', 5, 1.8); line(g, 'M15 24 Q18 19 23 20', '#fff', 2.6); });
   ic('kite', g => { line(g, 'M27 32 Q20 40 6 46', '#fffaf0', 2); put(g, S.kite, 27, 21, .66, .3); });
   ic('jar', g => { put(g, S.jar, 24, 27, .88); for (const [x, y, r] of [[13, 9, 4], [25, 5, 4.600], [36, 10, 3.600]]) form(g, ell(x, y, r, r), '#c9fff0', '#5fc9b4', 2, 1.600); });
   ic('top', g => put(g, S.top, 24, 24, 1.15));

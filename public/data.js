@@ -27,7 +27,7 @@ const CHARS = {
   duri:     { n: '두리', job: '꼬마 도깨비', w: 'fire', cost: 900, d: '도깨비불로 시작. 피해 +12%, 걸음 +10%, 체력 -15.', s: { dmg: .12, move: .1, hp: -15 } },
   dosa:     { n: '우치', job: '도사', w: 'bolt', cost: 1500, d: '벼락으로 시작. 피해 +20%, 체력 +30, 무기를 10% 더 빨리 쓴다.', s: { dmg: .2, hp: 30, cd: .1 } },
   chasa:    { n: '강림', job: '저승차사', w: 'bell', cost: 2500, d: '무당방울로 시작. 피해 +20%, 체력 +40, 1초에 체력 +0.6.', s: { dmg: .2, hp: 40, regen: .6 } },
-  sansin:   { n: '백운', job: '산신령', w: 'tiger', cost: 10000, d: '호랑이 혼령으로 시작. 피해 +35%, 체력 +60, 무기를 12% 더 빨리 쓴다. 1초에 체력 +0.6.', s: { dmg: .35, hp: 60, cd: .12, regen: .6 } }
+  sansin:   { n: '백운', job: '산신령', w: 'tiger', cost: 10000, d: '호랑이 혼령으로 시작. 피해 +20%, 체력 +60, 무기를 12% 더 빨리 쓴다. 1초에 체력 +0.6.', s: { dmg: .2, hp: 60, cd: .12, regen: .6 } }
 };
 // 새 캐릭터의 기술. charm: 홀린 시간, 우두머리에게는 elite 만큼
 const TOTEM = { t: 7, beat: .8, gap: 85, line: .45 }, STARS = { t: 4.5, reach: 270, boom: 78, boss: .4 }, KITE = { spin: 1.7, beat: .4 }, JAR = { reach: 420, slow: 1.6, wisps: 4 };   // 새 무기 넷의 고정값
@@ -40,42 +40,46 @@ const SLOTS = 6;                         // 한 판에 드는 무기 수. 바꾸
 // st(레벨 1~6, 각성 여부) → 그 레벨의 능력치
 const WEAPONS = {
   talis: { n: '부적', p: 'ink', d: '가까운 요괴를 쫓아가 붙는다', evo: '만장부', ed: '부적 떼가 쏟아지고, 붙는 자리마다 터진다',
-    st: (l, e) => ({ dmg: 11 + l * 4 + e * 14, n: 1 + (l >> 1) + e * 3, cd: 1 - l * .05 - e * .28, pierce: 1 + (l > 3) + e * 2 }) },
+    st: (l, e) => ({ dmg: 10 + l * 3 + e * 5, n: 1 + (l >> 1) + e * 2, cd: 1 - l * .05 - e * .28, pierce: 1 + (l > 3) + e * 2 }) },
   bell: { n: '무당방울', p: 'ring', d: '몸 둘레를 돌며 요괴를 쳐낸다', evo: '칠성방울', ed: '두 겹의 방울이 쉼 없이 돈다',
-    st: (l, e) => ({ dmg: 8 + l * 4 + e * 16, n: 2 + (l >> 1) + e * 1, r: 66 + l * 5 + e * 14 }) },
+    st: (l, e) => ({ dmg: 19 + l * 9.5 + e * 44, n: 2 + (l >> 1) + e * 1, r: 66 + l * 5 + e * 14 }) },
   bean: { n: '팥', p: 'pouch', d: '가까운 요괴에게 팥을 흩뿌린다', evo: '팥 소나기', ed: '사방으로 팥이 퍼붓는다',
-    st: (l, e) => ({ dmg: 7 + l * 2.5 + e * 7, n: 4 + l + e * 10, cd: 1.35 - l * .07 - e * .2, pierce: 1 + (l > 4) + e }) },
+    st: (l, e) => ({ dmg: 8 + l * 3 + e * 12, n: 4 + l + e * 10, cd: 1.35 - l * .07 - e * .2, pierce: 1 + (l > 4) + e }) },
   bolt: { n: '벼락', p: 'censer', d: '아무 요괴에게나 벼락이 떨어진다', evo: '천둥굿', ed: '벼락이 곁의 요괴에게 옮겨 붙는다',
-    st: (l, e) => ({ dmg: 20 + l * 9 + e * 30, n: 1 + (l >> 1) + e * 2, r: 44 + l * 4 + e * 14, cd: 1.75 - l * .08 - e * .2 }) },
+    st: (l, e) => ({ dmg: 17 + l * 7.5 + e * 20, n: 1 + (l >> 1) + e * 2, r: 44 + l * 4 + e * 14, cd: 1.75 - l * .08 - e * .2 }) },
   blade: { n: '신칼', p: 'shoe', d: '가까운 요괴 쪽을 넓게 벤다', evo: '월광참', ed: '사방을 베고, 벤 만큼 체력을 되찾는다',
-    st: (l, e) => ({ dmg: 15 + l * 7 + e * 28, r: 88 + l * 8 + e * 28, cd: 1.25 - l * .06 - e * .15 }) },
+    st: (l, e) => ({ dmg: 28 + l * 13 + e * 80, r: 96 + l * 9 + e * 36, cd: 1.25 - l * .06 - e * .15 }) },
   drum: { n: '장구', p: 'ginseng', d: '둥 울려 둘레의 요괴를 밀어낸다', evo: '난장', ed: '연달아 울리고, 맞은 요괴가 굳는다',
-    st: (l, e) => ({ dmg: 11 + l * 6 + e * 24, r: 96 + l * 11 + e * 34, cd: 2.3 - l * .12 - e * .35 }) },
+    st: (l, e) => ({ dmg: 19 + l * 10.5 + e * 40, r: 104 + l * 12 + e * 36, cd: 2.3 - l * .12 - e * .35 }) },
   fire: { n: '도깨비불', p: 'clock', d: '땅에 불을 놓아 밟는 요괴를 태운다', evo: '푸른 들불', ed: '불이 커지고 요괴를 따라다닌다',
     st: (l, e) => ({ dmg: 5 + l * 2 + e * 9, n: 1 + (l >> 1) + e, r: 36 + l * 4 + e * 16, cd: 2.4 - l * .1 - e * .3 }) },
   fan: { n: '부채', p: 'magnet', d: '날아갔다 돌아오며 모두 벤다', evo: '회오리 부채', ed: '커다란 부채가 요괴를 끌어모은다',
-    st: (l, e) => ({ dmg: 12 + l * 5 + e * 18, n: 1 + ((l - 1) / 2 | 0) + e * 2, cd: 1.9 - l * .1 - e * .2, r: 20 + l * 1.5 + e * 16 }) },
+    st: (l, e) => ({ dmg: 18 + l * 8 + e * 38, n: 1 + ((l - 1) / 2 | 0) + e * 2, cd: 1.9 - l * .1 - e * .2, r: 20 + l * 1.5 + e * 16 }) },
   tiger: { n: '호랑이 혼령', p: 'tally', d: '호랑이가 달려 나가 길목의 요괴를 모두 들이받는다', evo: '산군', ed: '커다란 산군이 잇달아 내달리며 물어뜯는다',
-    st: (l, e) => ({ dmg: 20 + l * 8 + e * 32, n: 1 + (l > 3) + e, r: 30 + l * 2 + e * 14, cd: 3.2 - l * .16 - e * .4 }) },
+    st: (l, e) => ({ dmg: 25 + l * 10.5 + e * 46, n: 1 + (l > 3) + e, r: 30 + l * 2 + e * 14, cd: 3.2 - l * .16 - e * .4 }) },
   hen: { n: '수탉', p: 'millet', d: '곁을 따라다니며 요괴를 쫀다', evo: '봉황', ed: '봉황이 되어 쪼는 자리마다 불꽃이 터진다',
-    st: (l, e) => ({ dmg: 12 + l * 5 + e * 22, n: 1 + (l >> 1) + e, cd: .8 - l * .05 - e * .14 }) },
+    st: (l, e) => ({ dmg: 19 + l * 8 + e * 54, n: 1 + (l >> 1) + e, cd: .8 - l * .05 - e * .14 }) },
   salt: { n: '소금', p: 'gat', d: '몰려 있는 곳에 뿌려 요괴를 느리게 한다', evo: '소금밭', ed: '소금이 넓게 터지고 자리에 오래 남는다',
-    st: (l, e) => ({ dmg: 16 + l * 6 + e * 22, n: 1 + (l > 2) + (l > 5) + e, r: 54 + l * 5 + e * 22, cd: 2.1 - l * .1 - e * .3 }) },
+    st: (l, e) => ({ dmg: 19 + l * 7.5 + e * 16, n: 1 + (l > 2) + (l > 5) + e, r: 54 + l * 5 + e * 22, cd: 2.1 - l * .1 - e * .3 }) },
   bow: { n: '각궁', p: 'persim', d: '가장 튼튼한 요괴를 겨눠 줄줄이 꿰뚫는다', evo: '백발백중', ed: '화살이 셋으로 갈라지고 두목에게 두 배로 박힌다',
-    st: (l, e) => ({ dmg: 26 + l * 11 + e * 40, n: 1 + (l > 3) + e * 2, pierce: 3 + l + e * 8, cd: 1.7 - l * .09 - e * .2 }) },
+    st: (l, e) => ({ dmg: 26 + l * 11 + e * 55, n: 1 + (l > 3) + e * 2, pierce: 3 + l + e * 8, cd: 1.7 - l * .09 - e * .2 }) },
   net: { n: '투망', p: 'mirror', d: '몰린 곳에 그물을 던져 한데 끌어모으고 묶는다', evo: '천라지망', ed: '커다란 그물이 오래 조이다가 터진다',
     st: (l, e) => ({ dmg: 18 + l * 7 + e * 26, n: 1 + (l > 3) + e, r: 72 + l * 5 + e * 24, cd: 3.4 - l * .15 - e * .4 }) },
   top: { n: '팽이', p: 'wine', d: '요괴와 요괴 사이를 튕겨 다닌다', evo: '불꽃 팽이', ed: '더 오래 튕기고, 부딪칠 때마다 불꽃이 터진다',
-    st: (l, e) => ({ dmg: 11 + l * 4.4 + e * 16, n: 1 + (l > 2) + (l > 5) + e, hop: 4 + (l * 1.5 | 0) + e * 6, cd: 2 - l * .1 - e * .25 }) },
+    st: (l, e) => ({ dmg: 7.5 + l * 3 + e * 5, n: 1 + (l > 2) + (l > 5) + e, hop: 4 + (l * 1.5 | 0) + e * 6, cd: 2 - l * .1 - e * .25 }) },
   // 아래 넷은 짝 장신구를 다른 무기와 함께 쓴다
   totem: { n: '장승', p: 'gat', d: '선 자리에 장승을 세운다. 호통을 쳐 둘레의 요괴를 때린다', evo: '천하대장군', ed: '부부 장승이 마주 서고, 둘 사이를 지나는 요괴가 크게 다친다',
     st: (l, e) => ({ dmg: 15 + l * 6 + e * 18, n: 1 + (l > 3), r: 92 + l * 7 + e * 14, cd: 5 - l * .25 - e * .5 }) },
   stars: { n: '북두칠성', p: 'censer', d: '요괴들을 별로 잇는다. 하나를 때리면 나머지도 나눠 다친다', evo: '칠성판', ed: '별자리가 둘이 되고, 사라질 때 별마다 터진다',
     st: (l, e) => ({ dmg: 16 + l * 7 + e * 26, n: 4 + (l >> 1), share: 14 + l * 2 + e * 8, cd: 5 - l * .2 - e * .6 }) },
   kite: { n: '방패연', p: 'magnet', d: '연이 크게 돌며, 팽팽한 연줄에 닿은 요괴를 벤다', evo: '가오리연 떼', ed: '연이 늘고, 서로 거꾸로 돌며 줄이 엇갈린다',
-    st: (l, e) => ({ dmg: 15 + l * 6.5 + e * 24, n: 1 + (l > 3) + e, r: 142 + l * 10 + e * 24 }) },
+    st: (l, e) => ({ dmg: 16 + l * 7 + e * 58, n: 1 + (l > 3) + e, r: 142 + l * 10 + e * 24 }) },
   jar: { n: '항아리', p: 'pouch', d: '잡은 요괴의 혼을 모은다. 가득 차면 던져 크게 터뜨린다', evo: '혼불 항아리', ed: '터진 자리에서 혼불이 나와 요괴를 쫓아간다',
-    st: (l, e) => ({ dmg: 32 + l * 12 + e * 36, need: 13 - l - e, r: 84 + l * 6 + e * 16, cd: 1.1 - l * .04 - e * .1 }) }
+    st: (l, e) => ({ dmg: 24 + l * 9 + e * 30, need: 13 - l - e, r: 84 + l * 6 + e * 16, cd: 1.1 - l * .04 - e * .1 }) },
+  deung: { n: '연등', p: 'shoe', d: '연등이 붐비는 곳으로 날아가 불꽃으로 터진다', evo: '낙화놀이', ed: '연등이 늘고, 터진 자리에 불꽃이 비처럼 쏟아진다',
+    st: (l, e) => ({ dmg: 14 + l * 8.5 + e * 22, n: 1 + (l > 2) + (l > 5) + e, r: 76 + l * 5 + e * 18, cd: 2.7 - l * .13 - e * .3 }) },
+  sun: { n: '해거울', p: 'mirror', d: '거울에서 긴 빛줄기가 뻗어 요괴를 쓸고 지나간다', evo: '일월경', ed: '해와 달의 빛이 사방에서 함께 쓸고, 더 길고 굵어진다',
+    st: (l, e) => ({ dmg: 13 + l * 9.5 + e * 16, n: 1 + (l > 3) + e * 2, r: 290 + l * 16 + e * 70, cd: 3 - l * .14 - e * .4 }) }
 };
 const PASSIVES = {
   ink:     { n: '먹',     d: '피해 +10%',            s: { dmg: .1 } },
@@ -131,6 +135,7 @@ const WISHES = {
 // 길 잃은 혼령: 찾아서 서낭당까지 데려가면 곁을 지킨다. life: 데려가는 동안 요괴에게 닿아도 되는 횟수, save: 대신 막아 줄 때 되찾는 체력
 const KID = { first: 150, every: 120, stay: 60, dist: 700, life: 3, cd: 1.1, save: .4 };
 // 새 도구의 세기. 요괴의 최대 체력에 견주므로 밤이 깊어도 약해지지 않는다. tough: 두목과 우두머리에게는 이만큼만 듣는다
+const DEUNG = { fly: .85, rain: 2.2, beat: .3, part: .22 }, SUN = { t: .6, sweep: 1.1, w: 15 };      // 연등: 나는 시간, 불꽃 비가 내리는 시간과 간격, 한 번에 주는 몫. 해거울: 쓰는 시간과 각도, 빛의 반폭
 const TRICK = { dollT: 6, dollR: 200, doll: .4, ledger: .5, orbT: 10, orbR: 74, orb: .25, club: 10, galeT: 7, galeR: 240, gale: .05, tonicT: 12, pearlT: 7, pearl: .14, pearlBolt: .3, moonT: 1.3, moonR: 400, moon: .8, tough: { boss: .12, elite: .4 } };
 
 // hp, 속도, 피해, 몸집, 경험치
@@ -171,16 +176,16 @@ const FOES = {
 // need: 이 맵에서 12분을 버텨야 열린다. flow: 물살(방향을 바꾸며 민다), snuff: 등불이 꺼지고 요괴가 몰려온다
 // hp: 요괴 체력 배수, hurt: 요괴가 주는 피해 배수(없으면 1), slip: 멈추는 힘(작을수록 미끄럽다), wind: 눈보라가 미는 속도
 const MAPS = {
-  field:  { n: '달빛 들판', s: '들판', lv: 1, d: '트인 들판. 첫 밤을 보내기 좋다', swap: {}, bosses: ['dokkaebi', 'fox', 'reaper', 'imugi'], hp: .65, hurt: .7, gold: 1, light: 1,
+  field:  { n: '달빛 들판', s: '들판', lv: 1, d: '트인 들판. 첫 밤을 보내기 좋다', swap: {}, bosses: ['dokkaebi', 'fox', 'reaper', 'imugi'], hp: .5, hurt: .6, gold: 1, light: 1,
     ground: ['#34504f', ['#2f4a4c', '#3a5953', '#2b4347', '#41615a'], '#6a625f', ['#5a8272', '#243c42'], ['#e9d8b0', '#e08a7a', '#a9a4bd']], night: [[62, 40, 92], [18, 14, 54], [150, 74, 92]],
     decor: [['reed', .3], ['reed', .52], ['pine', .66], ['cairn', .75], ['grave', .85], ['lamp', .92], ['totem', 1]] },
-  bamboo: { n: '안개 대숲', s: '대숲', lv: 2, need: 'field', d: '안개로 앞이 좁고, 왕거미가 떼로 기어 나온다', swap: { wisp: 'spider', water: 'broom' }, bosses: ['fox', 'dokkaebi', 'imugi', 'reaper'], hp: 1.15, gold: 1.2, light: .7, fog: 1,
+  bamboo: { n: '안개 대숲', s: '대숲', lv: 2, need: 'field', d: '안개로 앞이 좁고, 왕거미가 떼로 기어 나온다', swap: { wisp: 'spider', water: 'broom' }, bosses: ['fox', 'dokkaebi', 'imugi', 'reaper'], hp: 1.25, gold: 1.2, light: .7, fog: 1,
     ground: ['#3c5540', ['#354c3a', '#466249', '#304537', '#4d6b4e'], '#5f5a48', ['#6f9560', '#26392e'], ['#d9cf94', '#9fc27e', '#c9b27c']], night: [[34, 62, 58], [10, 30, 36], [120, 110, 84]],
     decor: [['bamboo', .5], ['bamboo2', .72], ['reed', .84], ['cairn', .92], ['totem', 1]] },
-  snow:   { n: '설산', s: '설산', lv: 3, need: 'bamboo', d: '발이 미끄럽고, 눈보라가 몰아치면 떠밀린다', swap: { water: 'snowy' }, bosses: ['dokkaebi', 'imugi', 'reaper', 'fox'], hp: .95, gold: 1.4, light: 1, slip: 3.6, wind: 40,
+  snow:   { n: '설산', s: '설산', lv: 3, need: 'bamboo', d: '발이 미끄럽고, 눈보라가 몰아치면 떠밀린다', swap: { water: 'snowy' }, bosses: ['dokkaebi', 'imugi', 'reaper', 'fox'], hp: .72, gold: 1.4, light: 1, slip: 3.6, wind: 40,
     ground: ['#a9b9d2', ['#9db0cc', '#b8c6dc', '#94a7c5', '#c6d2e4'], '#8fa3c0', ['#d9e4f2', '#7f93b3'], ['#ffffff', '#dfeaf8', '#8fa0bd']], night: [[58, 62, 120], [22, 28, 84], [150, 100, 130]],
     decor: [['snowpine', .4], ['ice', .62], ['cairn', .74], ['snowman', .82], ['lamp', .92], ['grave', 1]] },
-  hell:   { n: '저승길', s: '저승', lv: 4, need: 'snow', d: '땅에서 불기둥이 솟고, 끝에는 염라대왕이 기다린다', swap: { broom: 'yaksha', water: 'yaksha' }, bosses: ['dokkaebi', 'reaper', 'fox', 'yama'], hp: 1.5, gold: 1.8, light: .95, erupt: 1,
+  hell:   { n: '저승길', s: '저승', lv: 4, need: 'snow', d: '땅에서 불기둥이 솟고, 끝에는 염라대왕이 기다린다', swap: { broom: 'yaksha', water: 'yaksha' }, bosses: ['dokkaebi', 'reaper', 'fox', 'yama'], hp: 1.25, gold: 1.8, light: .95, erupt: 1,
     ground: ['#4c2f3d', ['#432837', '#573646', '#3a2331', '#613b48'], '#7d3a34', ['#7d4a50', '#2b1826'], ['#ff8a4c', '#c4524a', '#d9b09a']], night: [[84, 26, 44], [40, 8, 34], [150, 60, 60]],
     decor: [['deadtree', .3], ['lava', .56], ['bones', .76], ['brazier', .9], ['totem', 1]] },
   sea:    { n: '용궁', s: '용궁', lv: 5, need: 'hell', d: '물살에 떠밀리고, 방패 든 자라 병사가 길을 막는다', swap: { wisp: 'jelly', crow: 'fish', broom: 'turtle', water: 'turtle', gangsi: 'crab' }, bosses: ['dokkaebi', 'reaper', 'imugi', 'yongwang'], hp: 1.45, gold: 2.3, light: .95, wind: 62, flow: 1,
@@ -215,20 +220,19 @@ const EVENTS = [
   [318, 'elite', 'broom'], [330, 'eater'], [342, 'crows'], [360, 'boss', 'fox'], [410, 'ring', 'maiden'], [430, 'elite', 'water'], [450, 'eater'], [465, 'crows'], [490, 'elite', 'gangsi'], [520, 'ring', 'gangsi'],
   [540, 'boss', 'reaper'], [575, 'eater'], [580, 'crows'], [600, 'elite', 'shade'], [630, 'ring', 'broom'], [660, 'boss', 'imugi'], [690, 'elite', 'shade']
 ];
-// 저승 계약: 엽전으로 한 번 맺고, 판마다 골라 든다. 이득과 대가가 함께 온다
-// 저승 계약: 엽전으로 열고, 판마다 PACT_N 장까지 골라 든다. g: 얻는 것, p: 대가, c: 값, s: 더하는 능력치. 나머지 효과는 game.js 의 pact()
-// 다 열어도 드는 수는 그대로라 오래 한다고 저절로 쉬워지지 않는다
+// 저승 계약: 판을 시작할 때 값을 내고 PACT_N 장까지 든다. 그 판에만 듣고 사라진다. g: 얻는 것, p: 대가, c: 값, s: 더하는 능력치. 나머지 효과는 game.js 의 pact()
 const PACT_N = 3;
 const PACTS = {
-  rope:   { n: '외줄',         i: 'zeal',   g: '무기를 30% 더 빨리 쓴다',          p: '받는 피해 +25%',              c: 150,  s: { cd: .3 } },
-  mark:   { n: '요괴의 표적',    i: 'club',   g: '엽전 두 배, 경험치 +30%',          p: '요괴가 1.5배로 몰려온다',        c: 300,  s: { xp: .3 } },
-  blood:  { n: '피의 계약',     i: 'bomb',   g: '피해 +50%',                     p: '최대 체력 -35%',         c: 500,  s: { dmg: .5 } },
-  hunger: { n: '굶주린 칼',     i: 'blade',  g: '요괴를 잡을 때마다 체력 회복',        p: '다른 방법으로는 거의 회복하지 못한다', c: 800,  s: {} },
-  pawn:   { n: '저당 잡힌 목숨', i: 'ledger', g: '쓰러져도 두 번 일어난다',            p: '일어날 때마다 최대 체력 절반',     c: 1200, s: {} },
-  lone:   { n: '독불장군',      i: 'bow',    g: '피해 +20%',                     p: '무기를 셋까지만 가진다',          c: 1500, s: { dmg: .2 } }
+  rope:   { n: '외줄',         i: 'zeal',   g: '무기를 30% 더 빨리 쓴다',          p: '받는 피해 +25%',              c: 30,  s: { cd: .3 } },
+  mark:   { n: '요괴의 표적',    i: 'club',   g: '엽전 두 배, 경험치 +30%',          p: '요괴가 1.5배로 몰려온다',        c: 100,  s: { xp: .3 } },
+  blood:  { n: '피의 계약',     i: 'bomb',   g: '피해 +50%',                     p: '최대 체력 -35%',         c: 60,  s: { dmg: .5 } },
+  hunger: { n: '굶주린 칼',     i: 'blade',  g: '요괴를 잡을 때마다 체력 회복',        p: '다른 방법으로는 거의 회복하지 못한다', c: 90,  s: {} },
+  pawn:   { n: '저당 잡힌 목숨', i: 'ledger', g: '쓰러져도 두 번 일어난다',            p: '일어날 때마다 최대 체력 절반',     c: 120, s: {} },
+  lone:   { n: '독불장군',      i: 'bow',    g: '피해 +20%',                     p: '무기를 셋까지만 가진다',          c: 120, s: { dmg: .2 } }
 };
 const PACT = { hurt: 1.25, crowd: 1.5, gold: 2, hp: .65, feed: .06, lives: 2, pawn: .5, slots: 3 };
 // 없어진 성황당 강화의 값. 산 사람에게 쓴 엽전을 돌려줄 때만 쓴다 (game.js)
+const OLD_PACT = { rope: 150, mark: 300, blood: 500, hunger: 800, pawn: 1200, lone: 1500 };      // 계약을 평생 쓰게 팔던 때의 값
 const OLD_SHRINE = { dmg: 60, hp: 50, move: 80, gold: 70, xp: 90, reroll: 60, skill: 80, revive: 500 };
 // 이름이 괜찮으면 빈 글자, 아니면 고칠 점. 서버의 game_join 도 같은 규칙으로 막는다
 const tidyName = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();

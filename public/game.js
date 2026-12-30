@@ -10,9 +10,14 @@ const LV = 6;                            // 무기 최고 단계 (장신구는 5
 let save = { coins: 0, up: {}, chars: ['mudang'], sel: 'mudang', best: 0, kills: 0, wins: 0, opt: { snd: true, mus: true, shake: true, vib: true, map: true } };
 try { const s = JSON.parse(localStorage.getItem('firstrooster.v1')); if (s) save = { ...save, ...s, opt: { ...save.opt, ...s.opt } }; if (!save.mb) save.mb = save.best ? { field: save.best } : {};
   if (s && !save.free4) { if (save.chars.includes('seonbi')) save.coins += 300; } save.free4 = 1; /* 무료가 된 유생을 샀던 사람에게 엽전을 돌려준다 */ } catch {}
-// 성황당이 저승 계약으로 바뀌었다. 바친 엽전은 모두 돌려준다. refund 는 ui.js 가 알린다
-let refund = 0; for (const k in save.up) refund += (OLD_SHRINE[k] || 0) * save.up[k] * (save.up[k] + 1) / 2;
-save.coins += refund; save.up = {}; save.pacts ??= []; save.signed = (save.signed || []).filter(k => PACTS[k] && save.pacts.includes(k)).slice(0, PACT_N);
+// 성황당이 저승 계약으로 바뀌었고, 계약은 평생 쓰는 것에서 한 판 쓰는 것으로 바뀌었다. 쓴 엽전은 모두 돌려준다. refund 는 ui.js 가 알린다
+let refund = 0; const shrineGone = Object.keys(save.up).length > 0; for (const k in save.up) refund += (OLD_SHRINE[k] || 0) * save.up[k] * (save.up[k] + 1) / 2;
+if (save.pacts) { for (const k of save.pacts) refund += OLD_PACT[k] || 0; delete save.pacts; save.signed = []; }
+save.coins += refund; save.up = {}; save.signed = (save.signed || []).filter(k => PACTS[k]).slice(0, PACT_N);
+const pactCost = () => save.signed.reduce((a, k) => a + PACTS[k].c, 0);
+// 엽전이 모자라면 나중에 고른 것부터 내려놓는다. 내려놓은 것들을 돌려준다
+function fitPacts() { const out = []; while (pactCost() > save.coins) out.push(save.signed.pop()); return out; }
+function payPacts() { fitPacts(); const c = pactCost(); save.coins -= c; return c; }
 let onStore = null;                      // 앱에서는 저장할 때마다 앱 저장소에도 적는다 (app.js)
 const store = () => { const s = JSON.stringify(save); try { localStorage.setItem('firstrooster.v1', s); } catch {} onStore?.(s); };
 
@@ -23,7 +28,7 @@ const mapOpen = k => !MAPS[k].need || save.mb?.[k] > 0 || (save.mb?.[MAPS[k].nee
 function newRun(ch = save.sel, map = save.map || 'field', pacts = save.signed) {
   Object.assign(G, {
     state: 'play', t: 0, ch, map: MAPS[map] ? map : 'field', bossN: 0, rain: null, trT: 2, trN: 0, trG: 0, trA: 0, envT: MAPS[map]?.snuff ? 40 : 6, wind: 0, windA: 0, turn: 1, dark: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], lobs: [],
-    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, dragon: null, moon: null, nets: [], posts: [], stars: [], clones: [], ride: null, kid: null, kidT: KID.first, kidNew: false, altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, stop: 0, stopAt: 0, won: false, endless: false, bossT: 0, warn: 0, adRise: false, down: false, pact: [...pacts], pawned: 0,
+    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, dragon: null, moon: null, nets: [], lamps: [], rains: [], beams: [], posts: [], stars: [], clones: [], ride: null, kid: null, kidT: KID.first, kidNew: false, altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, stop: 0, stopAt: 0, won: false, endless: false, bossT: 0, warn: 0, adRise: false, down: false, pact: [...pacts], pawned: 0,
     p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0, cast: 0, sk: 0, ward: 0, zeal: 0, dash: 0, vx: 0, vy: 0 }
   });
   addWeapon(CHARS[ch].w); calc(); G.p.hp = G.s.hp;
@@ -82,7 +87,7 @@ function nearest(n, x = G.p.x, y = G.p.y) {
 }
 
 // 맞은 느낌: 요괴가 움찔하고, 무기 색 불꽃이 튄다. 피해량과는 상관없다. 한 장면에 튀는 불꽃 수를 묶어 후반에도 화면이 하얘지지 않게 한다
-const HITCOL = { talis: '255,190,80', bell: '255,217,104', bean: '255,112,92', bolt: '165,215,255', blade: '185,225,255', drum: '255,205,120', fire: '110,205,255', fan: '175,235,255', tiger: '255,160,80', hen: '255,150,70', salt: '235,246,255', bow: '255,240,190', net: '150,215,255', top: '255,135,170', totem: '255,186,104', stars: '165,205,255', kite: '255,244,220', jar: '150,240,214', mudang: '255,205,90', seonbi: '172,146,255', geomgaek: '150,215,255', hunter: '255,226,150', herb: '170,226,128', duri: '255,170,84', gwangdae: '255,150,190', eobu: '135,212,255', dosa: '150,232,255', chasa: '196,150,255', sansin: '214,240,255' };
+const HITCOL = { deung: '255,176,110', sun: '255,232,150', talis: '255,190,80', bell: '255,217,104', bean: '255,112,92', bolt: '165,215,255', blade: '185,225,255', drum: '255,205,120', fire: '110,205,255', fan: '175,235,255', tiger: '255,160,80', hen: '255,150,70', salt: '235,246,255', bow: '255,240,190', net: '150,215,255', top: '255,135,170', totem: '255,186,104', stars: '165,205,255', kite: '255,244,220', jar: '150,240,214', mudang: '255,205,90', seonbi: '172,146,255', geomgaek: '150,215,255', hunter: '255,226,150', herb: '170,226,128', duri: '255,170,84', gwangdae: '255,150,190', eobu: '135,212,255', dosa: '150,232,255', chasa: '196,150,255', sansin: '214,240,255' };
 // 크게 맞힌 순간 아주 잠깐 멈춘다. 연달아 걸리면 끊겨 보여서 사이를 둔다
 function hitstop(t, gap = 1.3) { if (G.time < G.stopAt) return; G.stop = t; G.stopAt = G.time + gap; }
 function impact(e, src, crit, kx, ky) {
@@ -341,6 +346,14 @@ const FIRE = {
       for (const q of list) { hurt(q, s.dmg, 'stars'); q.star = g; q.sg = 0; } G.stars.push(g);
     }
   },
+  deung(w, s, p) {
+    const c = nearest(60); if (!c.length) return .2; Snd.play('fire');
+    for (let i = 0; i < s.n + G.s.amt; i++) { const e = crowd(c, 85); G.lamps.push({ x0: p.x, y0: p.y - 30, x: e.x + (i && rnd(-30, 30)), y: e.y + (i && rnd(-30, 30)), t: 0, T: DEUNG.fly + i * .13, r: s.r * G.s.area, dmg: s.dmg, evo: w.evo, ph: rnd(9) }); }
+  },
+  sun(w, s, p) {                          // 겨눈 쪽을 가운데 두고 부채꼴로 쓴다. 여러 줄기는 둘레에 고르게 나눈다
+    if (!nearest(1).length) return .2; Snd.play('evo'); const n = s.n + G.s.amt, a = aim(p, 600), way = w.a++ & 1 ? 1 : -1;
+    for (let i = 0; i < n; i++) G.beams.push({ a: a + i / n * TAU - way * SUN.sweep / 2, way, t: SUN.t, T: SUN.t, r: s.r * G.s.area, w: SUN.w * (w.evo ? 1.5 : 1) * G.s.area, dmg: s.dmg, moon: w.evo && i & 1, hit: new Set });
+  },
   jar(w, s, p) {
     if (!((w.soul || 0) >= s.need)) return .05; const c = nearest(60); if (!c.length) return .2;
     w.soul = Math.min(w.soul - s.need, s.need * .5); Snd.play('fan');
@@ -364,7 +377,19 @@ function kites(w, s, dt) {            // 연: 크게 돌며 늦게 따라온다.
     near(c.x, c.y, 24, cut(1.5)); along(p.x, p.y - 20, c.x, c.y, 9, cut(1));
   });
 }
-function lasting(dt) {                // 세워 둔 장승과 이어 둔 별자리
+function lasting(dt) {                // 세워 둔 장승, 이어 둔 별자리, 떠가는 연등, 거울 빛
+  for (const l of G.lamps) if ((l.t += dt) >= l.T) {
+    Snd.play('boom'); G.shake = Math.max(G.shake, .22); G.fx.push({ k: 'bloom', x: l.x, y: l.y - 16, r: l.r, t: .7, T: .7, seed: l.ph, evo: l.evo }); near(l.x, l.y, l.r, e => { const a = Math.atan2(e.y - l.y, e.x - l.x); hurt(e, l.dmg, 'deung', Math.cos(a) * 160, Math.sin(a) * 160); });
+    if (l.evo) G.rains.push({ x: l.x, y: l.y, r: l.r * 1.05, dmg: l.dmg * DEUNG.part, t: DEUNG.rain, T: DEUNG.rain, tick: DEUNG.beat });
+  }
+  G.lamps = G.lamps.filter(l => l.t < l.T);
+  for (const q of G.rains) { q.t -= dt; if ((q.tick -= dt) <= 0) { q.tick = DEUNG.beat; near(q.x, q.y, q.r, e => { hurt(e, q.dmg, 'deung'); }); } }
+  G.rains = G.rains.filter(q => q.t > 0);
+  for (const b of G.beams) {
+    b.t -= dt; b.a += b.way * SUN.sweep / b.T * dt; const c = Math.cos(b.a), s = Math.sin(b.a), x = G.p.x, y = G.p.y - 14;
+    near(x + c * b.r / 2, y + s * b.r / 2, b.r / 2, e => { if (b.hit.has(e)) return; const dx = e.x - x, dy = e.y - e.r * .5 - y, u = dx * c + dy * s; if (u > -10 && u < b.r + e.r && Math.abs(dx * s - dy * c) < b.w + e.r) { b.hit.add(e); hurt(e, b.dmg, 'sun', c * 140, s * 140); } });
+  }
+  G.beams = G.beams.filter(b => b.t > 0);
   for (const q of G.posts) {
     q.t -= dt; const two = q.evo ? [[q.x, q.y], [q.x2, q.y2]] : [[q.x, q.y]];
     if ((q.tick -= dt) <= 0) { q.tick = TOTEM.beat; q.cry = .25; for (const [x, y] of two) { G.fx.push({ k: 'shout', x, y, r: q.r, t: .35, T: .35 }); near(x, y, q.r, e => { const a = Math.atan2(e.y - y, e.x - x); hurt(e, q.dmg, 'totem', Math.cos(a) * 120, Math.sin(a) * 120); }); } }

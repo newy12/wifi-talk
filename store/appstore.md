@@ -30,12 +30,15 @@ App Store Connect 에 그대로 붙여 넣는다. 칸 이름은 화면과 조금
 ## 새로운 기능 (1.2)
 
 ```
-· 저승 계약: 힘을 얻는 대신 대가를 치르는 계약 여섯 장. 한 판에 세 장까지 들 수 있어요
+· 저승 계약: 힘을 얻는 대신 대가를 치르는 계약 여섯 가지. 한 판에 세 장까지 들고, 그 판이 끝나면 사라져요
 · 성황당은 사라지고, 쓰신 엽전은 모두 돌려드려요
+· 새 무기: 하늘에서 터지는 연등, 빛으로 쓸어버리는 해거울. 짝을 맞추면 각성해요
 · 새 도구: 청룡을 부르는 여의주, 보름달이 떨어지는 달 조각
+· 쓰러졌을 때 친구에게 공유하면 하루 한 번 다시 일어나요
 · 더 묵직해진 타격감과 화려해진 효과
+· 약한 무기는 세게, 쉬운 맵과 어려운 맵은 차례에 맞게 다듬었어요
 · 맵이 차례로 열려요. 12분을 버티면 다음 맵으로 갈 수 있어요
-· 가진 엽전을 첫 화면에서 바로 볼 수 있어요
+· 조합표에서 도구도 볼 수 있어요
 ```
 
 ## 새로운 기능 (1.1)
@@ -63,8 +66,11 @@ App Store Connect 에 그대로 붙여 넣는다. 칸 이름은 화면과 조금
 ■ 기술이 저마다 다른 열한 캐릭터
 무당 연화, 선비 유생, 사냥꾼 산이, 약초꾼 달래, 광대 탈이, 어부 바우는 처음부터 고를 수 있습니다. 검객 무진, 꼬마 도깨비 두리, 도사 우치, 저승차사 강림, 산신령 백운은 게임에서 모은 엽전으로 만납니다.
 
-■ 무기 18종과 각성
-부적, 무당방울, 팥, 벼락, 신칼, 장구, 호랑이 혼령까지. 무기를 끝까지 키우고 짝이 되는 장신구를 지닌 채 보물함을 열면 무기가 각성합니다.
+■ 무기 20종과 각성
+부적, 무당방울, 벼락, 신칼, 호랑이 혼령, 연등, 해거울까지. 무기를 끝까지 키우고 짝이 되는 장신구를 지닌 채 보물함을 열면 무기가 각성합니다.
+
+■ 힘을 주고 대가를 받는 저승 계약
+피해를 크게 올리는 대신 체력을 내주고, 엽전을 두 배로 받는 대신 요괴를 더 부릅니다. 한 판에 세 장까지 고를 수 있습니다.
 
 ■ 규칙이 다른 여섯 곳의 밤
 달빛 들판, 안개 자욱한 대숲, 눈보라 치는 설산, 불기둥이 솟는 저승길, 용궁, 도깨비 대궐. 곳마다 나오는 요괴와 두목이 다릅니다.
@@ -155,7 +161,7 @@ User-generated content: the only user content is the nickname shown on the leade
 - Delete my data: Settings ("설정") > "순위표에서 내 기록 지우기".
 - Contact: newy12@naver.com, also shown in Settings.
 
-The app shows optional rewarded ads (Google AdMob): once per run to revive after death, and once on the result screen for extra coins. Ads never play unless the player taps the button. The buttons are hidden while no ad is available, so they may not appear during review if our new AdMob account is still being approved. Only non-personalized ads are requested, so there is no App Tracking Transparency prompt. There are no purchases. The coins ("엽전") are earned only by playing and cannot be bought.
+The app shows optional rewarded ads (Google AdMob): once per run to revive after death, and once on the result screen for extra coins. Ads never play unless the player taps the button. The buttons are hidden while no ad is available, so they may not appear during review if our new AdMob account is still being approved. Sharing is also optional: once a day, the player may revive by opening the standard iOS share sheet ("친구에게 공유하고 일어선다") instead of watching an ad. Declining has no penalty: the run simply ends and the result is saved as usual. The app does not ask for ratings, reviews or downloads, and does not read contacts. Only non-personalized ads are requested, so there is no App Tracking Transparency prompt. There are no purchases. The coins ("엽전") are earned only by playing and cannot be bought.
 
 The game runs from files bundled in the app and works offline. The network is used only for the leaderboard, the optional ads, and checking the App Store for a newer version.
 ```

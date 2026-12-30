@@ -5,19 +5,21 @@ async (page) => {
   const OUT = '/Users/kimyoungjae/Desktop/wifi-talk/store/screenshots/', URL = 'http://localhost:8123/';
   const SHOTS = [
     ['1-night', '첫닭이 울 때까지\n12분을 버텨라', ['mudang', 'field', 365, 'crowd']],
-    ['2-boss', '밤의 끝에서\n두목이 기다린다', ['geomgaek', 'hell', 663, 'play']],
-    ['3-levelup', '무기와 장신구를 골라\n나만의 조합으로', ['hunter', 'snow', 200, 'level']],
+    ['2-dragon', '여의주를 쥐면\n청룡이 내려온다', ['hunter', 'field', 330, 'dragon']],
+    ['3-boss', '밤의 끝에서\n두목이 기다린다', ['geomgaek', 'hell', 663, 'play']],
     ['4-awaken', '짝을 맞추면\n무기가 각성한다', ['seonbi', 'bamboo', 420, 'evo']],
-    ['5-heroes', '기술이 저마다 다른\n여섯 캐릭터', ['mudang', 'field', 0, 'home']],
-    ['6-maps', '들판에서 저승길까지\n네 곳의 밤', ['mudang', 'field', 0, 'maps']]
+    ['5-pacts', '힘을 줄 테니\n대가를 치러라', ['mudang', 'field', 0, 'pacts']],
+    ['6-heroes', '기술이 저마다 다른\n열한 캐릭터', ['mudang', 'field', 0, 'home']],
+    ['7-maps', '들판에서 대궐까지\n여섯 곳의 밤', ['mudang', 'field', 0, 'maps']],
+    ['8-levelup', '무기와 장신구를 골라\n나만의 조합으로', ['dosa', 'snow', 200, 'level']]
   ];
   const browser = page.context().browser(), log = [];
   const shoot = async ([file, title, [ch, map, until, scene]]) => {
     const cx = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'ko-KR' });
     await cx.route(/supabase\.co/, r => r.abort());
     await cx.addInitScript(() => {
-      window.Capacitor = { isNativePlatform: () => true, nativePromise: async () => ({ value: null }) };
-      localStorage.setItem('firstrooster.v1', JSON.stringify({ name: '달빛나그네', seen: 1, free4: 1, coins: 340, chars: ['mudang', 'geomgaek', 'duri'], opt: { snd: false, mus: false } }));
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'web', nativePromise: async () => ({ value: null }) };
+      localStorage.setItem('firstrooster.v1', JSON.stringify({ name: '달빛나그네', seen: 1, free4: 1, coins: 640, mb: { field: 725, bamboo: 731, snow: 722, hell: 724, sea: 720 }, chars: ['mudang', 'geomgaek', 'duri', 'dosa', 'chasa', 'sansin'], opt: { snd: false, mus: false } }));
     });
     const p = await cx.newPage(); p.on('pageerror', e => log.push(file + ': ' + e.message));
     await p.goto(URL); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500);
@@ -25,6 +27,7 @@ async (page) => {
       quality = 1.5; fixedQ = true; resize();
       if (scene === 'home') { save.sel = ch; home(); return 'home'; }
       if (scene === 'maps') { maps(); return 'maps'; }
+      if (scene === 'pacts') { save.signed = ['rope', 'blood', 'hunger']; pacts(); return 'pacts'; }
       save.sel = ch; save.map = map; newRun(ch, map); G.name = save.name; gearKey = '';
       document.querySelector('#skill img').src = ICON['sk_' + ch]; document.querySelector('#hud').hidden = false; show('', false);
       const evoAt = () => G.wep.some(canEvo);
@@ -40,6 +43,7 @@ async (page) => {
         if (scene === 'level' && G.t > until && G.pend > 0) break;
         while (G.pend > 0) { take(choices().sort((x, y) => want(y) - want(x))[0]); G.pend--; }
         if (scene === 'play' && G.t > until) break;
+        if (scene === 'dragon' && G.t > until && !G.dragon) G.items.push({ k: 'pearl', x: G.p.x, y: G.p.y, t: 0 }); if (scene === 'dragon' && G.t > until && G.dragon && G.dragon.t < 4.6 && G.en.length > 25) break;
         if (scene === 'crowd' && G.t > until) {          // 주인공이 보이면서 요괴가 화면에 알맞게 찬 순간
           const near = G.en.map(e => [Math.abs(e.x - G.p.x), Math.abs(e.y - G.p.y)]), seen = near.filter(([x, y]) => x < VIEW.w * .45 && y < VIEW.h * .4).length;
           if (seen > 34 && !near.some(([x, y]) => Math.hypot(x, y) < 70) || G.t > 700) break;

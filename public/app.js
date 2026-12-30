@@ -1,6 +1,19 @@
 // 앱(Capacitor) 안에서만 하는 일: 저장 데이터 이중 보관과 진동. 웹에서는 아무것도 하지 않는다
 // 보상형 광고. 아이폰 앱에서만 켜진다. ready 가 false 면 화면에 광고 단추를 내지 않는다
 const Ads = { ready: () => false, show: async () => false, change() {} };      // change: 광고가 준비되거나 사라지면 부른다. ui.js 가 채운다
+// 친구에게 보내기. 기기의 공유 창을 띄우고, 정말 보냈을 때만 true 를 돌려준다. 카카오 전용 기능은 게임 앱에 막혀 있어 쓰지 않는다
+const Share = {
+  native: IN_APP && Capacitor.getPlatform() === 'ios',
+  can() { return this.native || (!IN_APP && !!navigator.share && matchMedia('(pointer:coarse)').matches); },
+  async send(text) {
+    text += '\n' + (this.native ? `https://apps.apple.com/kr/app/id${STORE_ID}` : SITE);
+    try {
+      if (!this.native) { await navigator.share({ text }); return true; }
+      const r = await Capacitor.nativePromise('Share', 'share', { text });
+      return !/CopyToPasteboard|Print|ReadingList|SaveTo|reminders|mobilenotes/i.test(r?.activityType || '');      // 복사나 저장은 보낸 것이 아니다
+    } catch { return false; }
+  }
+};
 let storeVer = '';       // 앱스토어에 나와 있는 버전이 이 앱보다 새것이면 그 버전. ui.js 의 nudge 가 첫 화면에서 알린다
 const newer = (a, b) => { const p = v => String(v).split('.').map(Number), x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 if (IN_APP) {
