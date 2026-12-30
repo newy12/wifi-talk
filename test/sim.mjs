@@ -33,6 +33,9 @@ vm.runInNewContext(run.replace(/;\(ch, immortal, map\)[\s\S]*$/, '') + `
   set(); use('doll'); G.p.x = 500; e = foe('gangsi', 260, 0); run(4); ok(e.x < 180, '허수아비를 쫓지 않는다'); run(2.2); ok(!G.doll && G.by.doll > 0, '허수아비가 터지지 않는다');
   set(); use('orb'); for (let i = 0; i < 6; i++) foe('gangsi', 300 + i * 12, 0); die(G.en[0]); run(.1); ok(G.by.orb > 0, '여우구슬'); G.orb = 0; G.pops = []; const n = G.en.length; if (n) { die(G.en[0]); ok(!G.pops.length, '여우구슬이 끝나지 않는다'); }
   set(); for (let i = 0; i < 14; i++) foe('gangsi', 150 + i * 9, 0); foe('dokkaebi', 100, 0); use('club'); ok(G.kills === 10 && !G.en.some(q => q.b.boss && q.dead) && G.items.filter(i => i.k === 'coin').length >= 10, '금방망이'); }`, { Math, console })();
+// 새 버전 안내는 package.json 의 버전을 앱 버전으로 여긴다. 스토어에 올리는 버전과 다르면 안내가 잘못 뜬다
+{ const v = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version.replace(/\.0$/, ''), x = readFileSync(new URL('../ios/App/App.xcodeproj/project.pbxproj', import.meta.url), 'utf8');
+  for (const [, m] of x.matchAll(/MARKETING_VERSION = ([\d.]+);/g)) assert.equal(m, v, 'package.json 과 iOS 앱 버전이 다르다'); }
 // 서버가 받아 주는 무기 수와 종류가 게임과 같아야 기록이 거부되지 않는다
 { const dir = new URL('../supabase/migrations/', import.meta.url), sql = readdirSync(dir).sort().map(f => readFileSync(new URL(f, dir), 'utf8')).filter(s => s.includes('function private.game_apply')).at(-1);
   const g = vm.runInNewContext(src + ';({ ids: Object.keys(WEAPONS), n: SLOTS })', { Math }); assert.ok(+sql.match(/p_kills > p_seconds \* (\d+)/)[1] >= 60); assert.equal(+sql.match(/cardinality\(w\) > (\d+)/)[1], g.n); for (const id of g.ids) assert.ok(sql.includes(`'${id}'`), '서버가 모르는 무기: ' + id); }

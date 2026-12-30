@@ -1,6 +1,8 @@
 // 앱(Capacitor) 안에서만 하는 일: 저장 데이터 이중 보관과 진동. 웹에서는 아무것도 하지 않는다
 // 보상형 광고. 아이폰 앱에서만 켜진다. ready 가 false 면 화면에 광고 단추를 내지 않는다
 const Ads = { ready: () => false, show: async () => false, change() {} };      // change: 광고가 준비되거나 사라지면 부른다. ui.js 가 채운다
+let storeVer = '';       // 앱스토어에 나와 있는 버전이 이 앱보다 새것이면 그 버전. ui.js 의 nudge 가 첫 화면에서 알린다
+const newer = (a, b) => { const p = v => String(v).split('.').map(Number), x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 if (IN_APP) {
   const KEY = 'firstrooster.v1', call = (plugin, fn, o) => Capacitor.nativePromise(plugin, fn, o).catch(() => {});
   // iOS 는 공간이 모자라면 웹 저장소를 비울 수 있다. 앱 저장소에도 적어 두고, 비었으면 되살린다
@@ -35,6 +37,9 @@ if (IN_APP) {
     return true;
   };
   if (Capacitor.getPlatform() === 'ios') {
+    // 인터넷이 없거나 답이 이상하면 조용히 넘어간다
+    fetch(`https://itunes.apple.com/lookup?id=${STORE_ID}&country=kr&t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout?.(9000) }).then(r => r.json())
+      .then(d => { const v = d.results?.[0]?.version; if (/^\d+(\.\d+)*$/.test(v) && newer(v, APP_VERSION)) { storeVer = v; nudge(); } }).catch(() => {});
     const ad = (fn, o = {}) => Capacitor.nativePromise('AdMob', fn, o), TEST = 'ca-app-pub-3940256099942544/1712485313', OLD = 50 * 60e3;      // 받아 둔 광고는 한 시간이 지나면 못 쓴다
     const slot = {}; let busy = false, closed = null;
     // 두 자리가 같은 광고 단위(시험용)를 쓰면 받아 둔 광고도 하나다

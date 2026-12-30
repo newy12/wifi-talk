@@ -146,7 +146,7 @@ User-generated content: the only user content is the nickname shown on the leade
 
 The app shows optional rewarded ads (Google AdMob): once per run to revive after death, and once on the result screen for extra coins. Ads never play unless the player taps the button. The buttons are hidden while no ad is available, so they may not appear during review if our new AdMob account is still being approved. Only non-personalized ads are requested, so there is no App Tracking Transparency prompt. There are no purchases. The coins ("엽전") are earned only by playing and cannot be bought.
 
-The game runs from files bundled in the app and works offline. The network is used only for the leaderboard and the optional ads.
+The game runs from files bundled in the app and works offline. The network is used only for the leaderboard, the optional ads, and checking the App Store for a newer version.
 ```
 
 ## 수출 규정

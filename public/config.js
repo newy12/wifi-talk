@@ -2,6 +2,7 @@
 // 앱스토어 앱 안에서는 계좌로 후원받을 수 없어서 숨긴다
 window.IN_APP = !!window.Capacitor?.isNativePlatform?.();
 window.SITE = 'https://wifi-graffiti.wifi-graffiti.workers.dev';
+window.STORE_ID = '6852682796';       // 앱스토어 앱 번호
 window.CONTACT = 'newy12@naver.com';
 window.DONATE = { bank: 'KB국민은행', number: '630901-04-116491', holder: '김영재' };
 window.SUPABASE = { url: 'https://rwxfbdfjfpyzzqjxuvpn.supabase.co', key: 'sb_publishable_Cn5jLCiAWZtvyScaiEW9Eg__dt087gc' };

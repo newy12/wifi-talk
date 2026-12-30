@@ -79,7 +79,14 @@ function home(err = '') {
     save.sel = k; store(); home();
   });
   on('#b-rank', () => rank('all')); on('#b-book', () => book(home)); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
-  ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); });
+  ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); }); nudge();
+}
+// 새 버전 안내: 첫 화면에서만, 한 버전에 한 번. 이름을 적는 중이거나 다른 창이 떠 있으면 다음에 첫 화면으로 올 때 띄운다
+function nudge() {
+  if (!storeVer || save.skipVer === storeVer || G.state !== 'title' || !ov.querySelector('.home') || ov.querySelector('.pop') || document.activeElement?.id === 'nick') return;
+  save.skipVer = storeVer; store();
+  popup('새 버전 안내', `<h2>새 버전이 나왔어요</h2><p>앱스토어에서 업데이트할 수 있어요.<br>엽전과 캐릭터는 그대로 남아요.</p>${answer(true, '업데이트')}`,
+    () => { delete save.skipVer; store(); storeVer = ''; $('#b-back').click(); location.href = `https://apps.apple.com/kr/app/id${STORE_ID}`; });      // 누르고도 올리지 않았으면 다음에 켤 때 다시 알린다
 }
 // 지금 화면 위에 묻는 창을 띄운다. 창이 떠 있는 동안 뒤로 가기(#b-back)는 창을 닫는다
 function popup(label, html, yes) {

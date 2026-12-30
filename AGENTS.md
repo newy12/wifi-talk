@@ -11,3 +11,4 @@
 - 글꼴은 `public/fonts/` 에 나눠 담았다. 게임 문구에 쓰인 글자는 작은 파일에, 나머지 한글은 `-rest` 파일에 있어 새 글자를 써도 깨지지 않는다
 - 안드로이드 앱은 `android/` 에 있다. `npm run android:apk` 는 시험용(.dev), `npm run android:bundle` 은 스토어용이다. 뒤로 가기, 전체 화면, 시작 그림은 `MainActivity.java`, 게임 쪽 처리는 `public/app.js` 의 `onBack`. 업로드 키는 저장소 밖에 둔다
 - 광고: 웹은 카카오 배너(`config.js` 의 `AD`), 아이폰 앱은 보상형 애드몹(`ADMOB`, `public/app.js` 의 `Ads`)이다. 광고 단위 ID 를 비우면 시험용 광고가 나오므로 스토어에 올리기 전에 `ADMOB` 과 `Info.plist` 의 `GADApplicationIdentifier` 를 확인한다. 안드로이드에는 플러그인을 넣지 않는다(`capacitor.config.json`)
+- 아이폰 앱은 켤 때 앱스토어 버전을 확인해 새 버전을 알린다(`public/ui.js` 의 `nudge`). 새 버전을 낼 때 `package.json` 의 `version` 과 Xcode 의 `MARKETING_VERSION` 을 함께 올린다
