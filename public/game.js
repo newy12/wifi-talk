@@ -52,7 +52,7 @@ const addWeapon = id => G.wep.push({ id, lv: 1, evo: 0, t: .3, a: 0 });
 const wst = w => { const s = WEAPONS[w.id].st(w.lv, w.evo); s.dmg *= 1 + FORGE * (w.pow || 0); return s; };
 
 // ---------- 요괴 ----------
-const hpScale = () => { const m = G.t / 60; return M().hp * (1 + m * .15 + m * m * .05 + m ** 3 * .006 + (m > 12 ? (m - 12) ** 2 * .3 : 0)); };
+const hpScale = () => { const m = G.t / 60; return M().hp * (1 + m * .15 + m * m * .05 + m ** 3 * .002 + (m > 12 ? (m - 12) ** 2 * .3 : 0)); };
 function foe(type, x, y, o = {}) {
   type = M().swap[type] || type;
   const b = FOES[type], e = {
@@ -654,7 +654,8 @@ function pickups(dt) {
     if (g.go) { g.go += dt * 1300; g.x += dx / d * Math.min(d, g.go * dt); g.y += dy / d * Math.min(d, g.go * dt); if (d < 22) { g.v2 = 1; G.xp += g.v * G.s.xp; if (G.s.brew && ++G.trG >= 12) { G.trG = 0; p.hp = Math.min(G.s.hp, p.hp + G.s.brew); } if (G.parts.length < 200) for (let i = 0; i < 2; i++) G.parts.push({ x: p.x + rnd(-9, 9), y: p.y - 22, vx: rnd(-70, 70), vy: rnd(-120, -40), t: .28, T: .28, r: rnd(1.2, 2.4), col: g.v >= 25 ? '#ffd2f0' : g.v >= 3 ? '#ffe9a0' : '#bdf6ff' }); Snd.play('gem'); } }
   }
   G.gems = G.gems.filter(g => !g.v2);
-  while (G.xp >= G.need) { G.xp -= G.need; G.lv++; G.need = Math.round(4 + G.lv * 3.4 + Math.max(0, G.lv - 9) ** 1.7 * 1.25); G.pend++; }
+  // 20레벨부터 필요한 경험치를 더 올린다. 후반에는 요괴가 여섯 배로 늘어, 올리지 않으면 처음과 똑같이 12초마다 레벨이 오른다
+  while (G.xp >= G.need) { G.xp -= G.need; G.lv++; G.need = Math.round(4 + G.lv * 3.4 + Math.max(0, G.lv - 9) ** 1.7 * 1.25 + Math.max(0, G.lv - 20) ** 2 * 1.2); G.pend++; }
   for (const it of G.items) {
     it.t += dt; const dx = p.x - it.x, dy = p.y - it.y, d = Math.hypot(dx, dy) || 1;
     if (it.k === 'coin' && (it.go || d < R)) { it.go = (it.go || 60) + dt * 1200; it.x += dx / d * Math.min(d, it.go * dt); it.y += dy / d * Math.min(d, it.go * dt); }
