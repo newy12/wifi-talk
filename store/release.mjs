@@ -26,10 +26,14 @@ const version = async () => { const q = await get(`apps/${APP}/appStoreVersions?
 const korean = async v => (await get(`appStoreVersions/${v.id}/appStoreVersionLocalizations`)).data.find(l => l.attributes.locale === 'ko') || stop('한국어 소개가 없다');
 const shotSet = async l => (await get(`appStoreVersionLocalizations/${l.id}/appScreenshotSets`)).data.find(s => s.attributes.screenshotDisplayType === 'APP_IPHONE_61');
 const shots = async s => (await get(`appScreenshotSets/${s.id}/appScreenshots?limit=20`)).data, files = () => readdirSync(SHOTS).filter(f => f.endsWith('.jpg')).sort(), md5 = b => createHash('md5').update(b).digest('hex');
+// 연령 등급 답 가운데 앱이 정하는 것. 광고가 든 앱이 '아니요'로 두면 심사가 멈춘다 (2026-12-30 에 그랬다)
+const RATING = { advertising: /'?admob'?|ADMOB/i.test(read('public/config.js')) };
+const rating = async () => { const i = (await get(`apps/${APP}/appInfos`)).data.find(i => i.attributes.state !== 'READY_FOR_DISTRIBUTION'); return i && (await get(`appInfos/${i.id}/ageRatingDeclaration`)).data; };
 // 앱스토어에 들어 있는 것과 저장소가 다른 곳을 모은다
 async function diff(v) {
   const l = await korean(v), t = TEXT(), out = [], s = await shotSet(l), have = s ? await shots(s) : []; if (v.build !== BUILD) out.push(`빌드 ${v.build} → ${BUILD}`);
   for (const k in t) if ((l.attributes[k] || '').trim() !== t[k].trim()) out.push(k); const n = (await get(`appStoreVersions/${v.id}/appStoreReviewDetail`)).data?.attributes.notes || ''; if (n.trim() !== NOTES().trim()) out.push('심사 메모');
+  const g = await rating(); if (g) for (const k in RATING) if (g.attributes[k] !== RATING[k]) out.push('연령 등급 ' + k);
   if (have.map(o => o.attributes.sourceFileChecksum).join() !== files().map(f => md5(readFileSync(SHOTS + f))).join()) out.push('스크린샷'); return out;
 }
 
@@ -56,6 +60,7 @@ const DO = {
     if (!EDIT.includes(v.state)) stop(`지금은 고칠 수 없다 (${v.state}). 대기 중이면 cancel 을 먼저 한다`); const d = await diff(v), l = await korean(v); if (!d.length) return console.log('바꿀 것이 없다'); console.log('바꿀 것:', d.join(', '));
     if (v.build !== BUILD) await api('PATCH', `appStoreVersions/${v.id}/relationships/build`, { type: 'builds', id: b.id }); await api('PATCH', 'appStoreVersionLocalizations/' + l.id, { type: 'appStoreVersionLocalizations', id: l.id, attributes: t });
     const r = (await get(`appStoreVersions/${v.id}/appStoreReviewDetail`)).data; if (!r) stop('심사 정보(연락처)를 화면에서 한 번 채운다'); await api('PATCH', 'appStoreReviewDetails/' + r.id, { type: 'appStoreReviewDetails', id: r.id, attributes: { notes } });
+    const g = await rating(); if (g && d.some(x => x.startsWith('연령 등급'))) await api('PATCH', 'ageRatingDeclarations/' + g.id, { type: 'ageRatingDeclarations', id: g.id, attributes: RATING });
     if (d.includes('스크린샷')) {
       const s = await shotSet(l) || (await api('POST', 'appScreenshotSets', { type: 'appScreenshotSets', attributes: { screenshotDisplayType: 'APP_IPHONE_61' }, relationships: { appStoreVersionLocalization: to('appStoreVersionLocalizations', l.id) } })).data, ids = []; for (const o of await shots(s)) await api('DELETE', 'appScreenshots/' + o.id);
       for (const f of files()) { const buf = readFileSync(SHOTS + f), o = (await api('POST', 'appScreenshots', { type: 'appScreenshots', attributes: { fileName: f, fileSize: buf.length }, relationships: { appScreenshotSet: to('appScreenshotSets', s.id) } })).data; for (const u of o.attributes.uploadOperations) { const q = await fetch(u.url, { method: u.method, headers: Object.fromEntries(u.requestHeaders.map(h => [h.name, h.value])), body: buf.subarray(u.offset, u.offset + u.length) }); if (!q.ok) stop(`${f} 올리기 ${q.status}`); } await api('PATCH', 'appScreenshots/' + o.id, { type: 'appScreenshots', id: o.id, attributes: { uploaded: true, sourceFileChecksum: md5(buf) } }); ids.push(o.id); console.log('올림', f); }
@@ -66,7 +71,8 @@ const DO = {
   async submit() {
     const v = await version(); if (!v || !EDIT.includes(v.state)) stop('제출할 수 있는 상태가 아니다: ' + v?.state); const d = await diff(v); if (d.length) stop('저장소와 다르다: ' + d.join(', ') + '. prepare 를 먼저 한다');
     const r = (await get(`reviewSubmissions?filter[app]=${APP}&filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES`)).data[0] || (await api('POST', 'reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: to('apps', APP) } })).data;
-    if (!(await get(`reviewSubmissions/${r.id}/items`)).data.length) await api('POST', 'reviewSubmissionItems', { type: 'reviewSubmissionItems', relationships: { reviewSubmission: to('reviewSubmissions', r.id), appStoreVersion: to('appStoreVersions', v.id) } });
+    const items = (await get(`reviewSubmissions/${r.id}/items`)).data; for (const o of items) if (o.attributes.state === 'REJECTED') await api('PATCH', 'reviewSubmissionItems/' + o.id, { type: 'reviewSubmissionItems', id: o.id, attributes: { resolved: true } });      // 거절된 뒤 고쳐서 다시 낼 때
+    if (!items.length) await api('POST', 'reviewSubmissionItems', { type: 'reviewSubmissionItems', relationships: { reviewSubmission: to('reviewSubmissions', r.id), appStoreVersion: to('appStoreVersions', v.id) } });
     await api('PATCH', 'reviewSubmissions/' + r.id, { type: 'reviewSubmissions', id: r.id, attributes: { submitted: true } }); await wait(4000); console.log(VER, (await version()).state);
   },
   async cancel() {
