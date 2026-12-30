@@ -19,7 +19,7 @@ const mapOpen = k => !MAPS[k].need || (save.mb?.[MAPS[k].need] || 0) >= NIGHT;
 function newRun(ch = save.sel, map = save.map || 'field') {
   Object.assign(G, {
     state: 'play', t: 0, ch, map: MAPS[map] ? map : 'field', bossN: 0, rain: null, trT: 2, trN: 0, trG: 0, trA: 0, envT: MAPS[map]?.snuff ? 40 : 6, wind: 0, windA: 0, turn: 1, dark: 0, en: [], shots: [], bad: [], gems: [], items: [], fires: [], zones: [], fx: [], parts: [], txt: [], waves: [], lobs: [],
-    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, nets: [], posts: [], stars: [], clones: [], ride: null, kid: null, kidT: KID.first, kidNew: false, altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0,
+    lv: 1, xp: 0, need: 5, kills: 0, coins: 0, by: {}, wep: [], pas: {}, boon: {}, pend: 0, chests: [], forge: 0, doll: null, gale: null, tonic: 0, nets: [], posts: [], stars: [], clones: [], ride: null, kid: null, kidT: KID.first, kidNew: false, altar: null, altarT: ALTAR.first, wish: null, horde: 0, vow: 0, feast: 0, orb: 0, pops: [], told: {}, ev: 0, spawn: 0, potT: 4, stage: -1, freeze: 0, shake: 0, flash: 0, slow: 0, won: false, endless: false, bossT: 0, warn: 0, adRise: false, down: false,
     p: { x: 0, y: 0, fx: 1, fy: 0, face: 1, hp: 100, inv: 0, walk: 0, moving: false, hurt: 0, cast: 0, sk: 0, ward: 0, zeal: 0, dash: 0, vx: 0, vy: 0 }
   });
   addWeapon(CHARS[ch].w); calc(); G.p.hp = G.s.hp;
@@ -170,10 +170,11 @@ function hitPlayer(d) {
   if (G.s.mirror) { G.fx.push({ k: 'ring', x: p.x, y: p.y, r: 130, t: .3, T: .3, col: '160,235,215' }); near(p.x, p.y, 130, e => { const a = Math.atan2(e.y - p.y, e.x - p.x); hurt(e, G.s.mirror * (1 + G.t / 240), 'mirror', Math.cos(a) * 260, Math.sin(a) * 260); }); }
   if (p.hp <= 0) {
     if (G.kid?.st === 'guard') { burst(G.kid.x, G.kid.y - 20, '#bfe6ff', 40); G.kid = null; G.kidT = Infinity; p.hp = G.s.hp * KID.save; p.inv = 3; blast(300, 100, 'kid'); toast('안녕', '혼령이 대신 막아 주고 떠났다'); return; }
-    if (G.revives > 0) { G.revives--; p.hp = G.s.hp * .6; p.inv = 3; blast(320, 120, '환생'); toast('환생', '한 번 더 일어선다'); }
+    if (G.revives > 0) { G.revives--; rise(); }
     else { p.hp = 0; G.state = 'dying'; G.dieT = 1.500; Snd.play('dead'); }
   }
 }
+function rise() { G.p.hp = G.s.hp * .6; G.p.inv = 3; blast(320, 120, '환생'); toast('환생', '한 번 더 일어선다'); }
 function blast(r, dmg, src) {
   G.fx.push({ k: 'ring', x: G.p.x, y: G.p.y, r, t: .5, T: .5, col: '255,220,140' }); G.shake = .8; Snd.play('boom');
   for (const e of G.en) if (!e.dead && e.type !== 'pot' && Math.hypot(e.x - G.p.x, e.y - G.p.y) < r) { const a = Math.atan2(e.y - G.p.y, e.x - G.p.x); hurt(e, dmg, src, Math.cos(a) * 420, Math.sin(a) * 420); }

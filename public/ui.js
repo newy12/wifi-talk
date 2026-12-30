@@ -257,15 +257,26 @@ setInterval(() => { if (live()) stash(); }, 10000);
 // 판 도중에 창을 닫거나 다른 앱으로 넘어가면 그때까지의 기록을 남긴다
 const keep = () => { if (live()) { Net.progress(result()); stash(); } };
 addEventListener('pagehide', keep);
+// 쓰러졌을 때: 앱에서 광고가 준비돼 있으면 한 판에 한 번 다시 일어설 수 있다
+function fallen() {
+  if (G.adRise || !Ads.ready('revive')) return finish(false);
+  G.adRise = true; G.down = true; G.state = 'choose'; keep(); let busy = false;
+  show(`<section class="sheet" style="max-width:440px"><h2>여기서 끝인가</h2><p>${mmss(G.t)} · 레벨 ${G.lv} · ${num(G.kills)}마리<br>광고를 끝까지 보면 이 자리에서 다시 일어나요.<br>한 판에 한 번만 쓸 수 있어요.</p><div style="display:grid;gap:9px"><button class="btn go" id="b-rise">광고 보고 일어선다</button><button class="btn" id="b-back">그만둔다</button></div></section>`);
+  const early = () => busy || performance.now() - shownAt < 500;      // 끌던 손가락에 잘못 눌리지 않게 한다
+  on('#b-back', () => { if (!early()) finish(false); });
+  on('#b-rise', async () => { if (early()) return; busy = true; if (!await Ads.show('revive')) return finish(false); G.down = false; resume(); rise(); });
+}
 const opens = sec => sec >= NIGHT && Object.keys(MAPS).find(k => MAPS[k].need === G.map && !mapOpen(k));      // 이번 판으로 새로 열리는 맵
 function finish(win) {                // 판이 끝났을 때
   const r = result(), coins = earn(win), best = r.sec > (save.mb?.[G.map] || 0), next = opens(r.sec);
   delete save.pend; save.coins += coins; (save.mb ??= {})[G.map] = Math.max(save.mb[G.map] || 0, r.sec); save.best = Math.max(save.best, r.sec); save.kills += r.kills; if (G.won) save.wins++; store(); G.state = 'end'; $('#hud').hidden = true;
-  let msg = '기록을 남기는 중이에요', no = 0;
+  let msg = '기록을 남기는 중이에요', no = 0, twice = false;
+  const offer = () => { const b = $('#b-twice'); if (b) b.hidden = twice || coins < 1 || !Ads.ready('double'); };
   const draw = () => {
     back = draw; show(`<section class="sheet"><h2>${G.won ? '날이 밝았다' : '밤에 스러지다'}</h2><p>${esc(G.name || '')} · ${M().n}${best ? ' · 내 최고 기록' : ''}</p>
-    <div class="nums"><div><b>${mmss(r.sec)}</b><span>버틴 시간</span></div><div><b>${num(r.kills)}</b><span>처치</span></div><div><b>${r.lv}</b><span>레벨</span></div><div><b>+${num(coins)}</b><span>엽전</span></div></div>${next ? `<div class="opened"><canvas width="440" height="190"></canvas><div><b>새 맵이 열렸다!</b><span>${MAPS[next].n} · ${LEVELS[MAPS[next].lv]}</span></div><button class="btn go" id="b-next">가 본다</button></div>` : ''}${bars()}
-    <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-maps">다른 맵</button><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div>${coffee(G.won ? '함께 새벽을 맞은 개발자에게 커피 한 잔' : '다음 밤도 만들 수 있게, 개발자에게 커피 한 잔')}</section>`, true, true); bindCoffee();
+    <div class="nums"><div><b>${mmss(r.sec)}</b><span>버틴 시간</span></div><div><b>${num(r.kills)}</b><span>처치</span></div><div><b>${r.lv}</b><span>레벨</span></div><div><b>+${num(twice ? coins * 2 : coins)}</b><span>엽전</span></div></div><button class="btn go" id="b-twice" style="width:100%;margin-bottom:12px" hidden>광고 보고 엽전 ${num(coins)}개 더 받기</button>${next ? `<div class="opened"><canvas width="440" height="190"></canvas><div><b>새 맵이 열렸다!</b><span>${MAPS[next].n} · ${LEVELS[MAPS[next].lv]}</span></div><button class="btn go" id="b-next">가 본다</button></div>` : ''}${bars()}
+    <p id="saved" role="status">${msg}</p><button class="btn go" id="b-again" style="width:100%">다시 도전한다</button><div class="row" style="margin-top:9px"><button class="btn" id="b-maps">다른 맵</button><button class="btn" id="b-rank">순위표</button><button class="btn" id="b-home">처음으로</button></div>${coffee(G.won ? '함께 새벽을 맞은 개발자에게 커피 한 잔' : '다음 밤도 만들 수 있게, 개발자에게 커피 한 잔')}</section>`, true, true); bindCoffee(); Ads.change = offer; offer();
+    on('#b-twice', async b => { if (b.disabled) return; b.disabled = true; if (await Ads.show('double') && !twice) { twice = true; save.coins += coins; store(); Snd.play('chest'); draw(); } else b.disabled = false; });
     if (next) { mapThumb($('.opened canvas'), next); on('#b-next', () => { back = null; save.map = next; begin(); }); } on('#b-again', () => { back = null; begin(); }); on('#b-maps', () => { back = null; maps(); }); on('#b-rank', () => rank('all', G.map)); on('#b-home', () => { back = null; home(); });
   };
   const put = m => { msg = m; const e = $('#saved'); if (e && G.state === 'end') e.textContent = m; };
@@ -329,7 +340,7 @@ function tuneQuality() {
 }
 function after() {
   if (G.state === 'play') { if (G.chests.length) chest(); else if (G.forge > 0) forge(); else if (G.wish) wish(); else if (G.pend > 0) levelUp(); }
-  else if (G.state === 'over') finish(false); else if (G.state === 'win') dawn();
+  else if (G.state === 'over') fallen(); else if (G.state === 'win') dawn();
 }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;

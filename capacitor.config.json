@@ -3,5 +3,6 @@
   "appName": "첫닭",
   "webDir": "public",
   "backgroundColor": "#241a47",
+  "android": { "includePlugins": ["@capacitor/haptics", "@capacitor/preferences"] },
   "ios": { "contentInset": "never", "scrollEnabled": false }
 }

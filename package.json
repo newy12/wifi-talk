@@ -1,6 +1,6 @@
 {
   "name": "first-rooster",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "wrangler dev",
@@ -19,6 +19,7 @@
     "wrangler": "^4.145.0"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^9.1.2",
     "@capacitor/android": "^9.2.1",
     "@capacitor/core": "^9.2.1",
     "@capacitor/haptics": "^9.0.0",
