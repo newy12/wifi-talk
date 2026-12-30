@@ -56,11 +56,12 @@ function statLine(fresh) {
   };
   step();
 }
+const purse = () => `<img src="${ICON.coin}" alt=""><b>${num(save.coins)}</b>`;      // 가진 엽전
 function home(err = '') {
   G.state = 'title'; $('#hud').hidden = true; $('#toast').className = '';
   const c = CHARS[save.sel];
   const sx = ov.querySelector('.chars')?.scrollLeft;   // 카드를 골라도 넘겨 둔 자리를 지킨다
-  show(`<section class="home"><header><h1>첫닭</h1><p>첫닭이 울 때까지 12분, 귀신의 밤에서 살아남아라</p></header>
+  show(`<section class="home"><header><h1>첫닭</h1><p>첫닭이 울 때까지 12분, 귀신의 밤에서 살아남아라</p></header><button type="button" class="purse" id="b-purse" aria-label="가진 엽전 ${num(save.coins)}개, 성황당으로 가기">${purse()}</button>
   <form class="menu" autocomplete="off">
     <p class="cdesc"><b>${c.n} · ${c.job}</b><br>${c.d}<br>기술 · ${SKILLS[save.sel].n}: ${SKILLS[save.sel].d}</p>
     <div class="row chars">${Object.entries(CHARS).map(([k, c]) => { const own = owned(k); return `<button type="button" class="btn char ${k === save.sel ? 'on' : ''} ${own ? '' : 'lock'}" data-c="${k}" aria-label="${c.n}, ${c.job}${own ? '' : `, 엽전 ${c.cost}`}"><canvas width="114" height="138"></canvas>${own ? '' : `<img class="lk" src="${ICON.lock}" alt="">`}<span>${own ? c.n : num(c.cost)}</span></button>`; }).join('')}</div>
@@ -78,7 +79,7 @@ function home(err = '') {
     keep(); const k = b.dataset.c; if (!owned(k)) return unlock(k);
     save.sel = k; store(); home();
   });
-  on('#b-rank', () => rank('all')); on('#b-book', () => book(home)); on('#b-shop', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
+  on('#b-rank', () => rank('all')); on('#b-book', () => book(home)); on('#b-shop', shop); on('#b-purse', shop); on('#b-set', () => settings(home)); on('#b-cup', tavern);
   ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); maps(); }); nudge();
 }
 // 새 버전 안내: 첫 화면에서만, 한 버전에 한 번. 이름을 적는 중이거나 다른 창이 떠 있으면 다음에 첫 화면으로 올 때 띄운다
@@ -168,7 +169,7 @@ async function rank(scope, map = '') {
 
 // ---------- 성황당, 설정 ----------
 function shop() {
-  show(`<section class="sheet"><h2>성황당</h2><p>엽전 ${num(save.coins)}개 · 바친 힘은 계속 남는다</p><div class="shop">${Object.entries(SHRINE).map(([k, u]) => { const l = save.up[k] || 0, c = u.c * (l + 1), m = l >= u.max; return `<button data-u="${k}" ${m ? 'disabled' : save.coins < c ? 'class="poor"' : ''}><span class="c">${m ? '다 채움' : `엽전 ${c}`}</span>${u.n} ${l}/${u.max}<small>${u.d}</small></button>`; }).join('')}</div><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
+  show(`<section class="sheet"><h2>성황당</h2><p><span class="purse" role="img" aria-label="가진 엽전 ${num(save.coins)}개">${purse()}</span><br>바친 힘은 계속 남는다</p><div class="shop">${Object.entries(SHRINE).map(([k, u]) => { const l = save.up[k] || 0, c = u.c * (l + 1), m = l >= u.max; return `<button data-u="${k}" ${m ? 'disabled' : save.coins < c ? 'class="poor"' : ''}><span class="c">${m ? '다 채움' : `엽전 ${c}`}</span>${u.n} ${l}/${u.max}<small>${u.d}</small></button>`; }).join('')}</div><div class="row foot"><button class="btn" id="b-back">돌아가기</button></div></section>`);
   on('[data-u]', b => offer(b.dataset.u)); on('#b-back', () => home());
 }
 // 바치기 전에 한 번 더 묻는다. 모자라면 얼마나 모자란지 알린다
@@ -361,7 +362,7 @@ slow = slow * .98 + (dt > .024 ? .02 : 0); avg = avg * .97 + dt * .03; tuneQuali
   render(dt); if (G.state !== 'title' && !$('#hud').hidden) { hud(); minimap(dt); }
 }
 makeArt(); resize(); Snd.set(save.opt.snd, save.opt.mus); home(); requestAnimationFrame(frame);
-{ const n = claim(); if (n) toast(`엽전 ${num(n)}개`, '지난 판에서 번 것을 챙겼어요'); }
+{ const n = claim(); if (n && $('#b-purse')) $('#b-purse').innerHTML = purse(); if (n) toast(`엽전 ${num(n)}개`, '지난 판에서 번 것을 챙겼어요'); }
 Net.flush(); addEventListener('online', () => Net.flush());
 document.fonts?.load('400 72px "East Sea Dokdo"', '첫닭').catch(() => {});
 Net.stats().then(d => { stats = d; statLine(true); }).catch(() => {});
