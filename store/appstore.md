@@ -1,6 +1,6 @@
 # 앱스토어 등록 자료 (첫닭 1.2)
 
-App Store Connect 에 그대로 붙여 넣는다. 칸 이름은 화면과 조금 다를 수 있다.
+`npm run appstore prepare` 가 이 파일의 코드 칸(프로모션 문구, 새로운 기능, 설명, 키워드, 심사 메모)을 읽어 App Store Connect 에 넣는다. 제목과 코드 칸의 모양을 바꾸지 않는다. 새 버전은 `## 새로운 기능 (버전)` 칸을 더한다.
 
 ## 앱 정보
 
@@ -30,15 +30,16 @@ App Store Connect 에 그대로 붙여 넣는다. 칸 이름은 화면과 조금
 ## 새로운 기능 (1.2)
 
 ```
-· 저승 계약: 힘을 얻는 대신 대가를 치르는 계약 여섯 가지. 한 판에 세 장까지 들고, 그 판이 끝나면 사라져요
-· 성황당은 사라지고, 쓰신 엽전은 모두 돌려드려요
-· 새 무기: 하늘에서 터지는 연등, 빛으로 쓸어버리는 해거울. 짝을 맞추면 각성해요
+· 새 캐릭터 다섯: 광대 탈이, 어부 바우, 도사 우치, 저승차사 강림, 산신령 백운
+· 새 맵 둘: 용궁, 도깨비 대궐. 12분을 버티면 다음 맵이 차례로 열려요
+· 새 무기 여섯: 장승, 북두칠성, 방패연, 항아리, 연등, 해거울
 · 새 도구: 청룡을 부르는 여의주, 보름달이 떨어지는 달 조각
-· 쓰러졌을 때 친구에게 공유하면 하루 한 번 다시 일어나요
-· 더 묵직해진 타격감과 화려해진 효과
-· 약한 무기는 세게, 쉬운 맵과 어려운 맵은 차례에 맞게 다듬었어요
-· 맵이 차례로 열려요. 12분을 버티면 다음 맵으로 갈 수 있어요
-· 조합표에서 도구도 볼 수 있어요
+· 저승 계약: 힘을 얻는 대신 대가를 치러요. 한 판에 세 장까지 들고, 그 판이 끝나면 사라져요
+· 성황당은 사라지고, 쓰신 엽전은 모두 돌려드려요
+· 무기와 짝 장신구, 도구를 한눈에 보는 조합표
+· 쓰러졌을 때 광고를 보거나 친구에게 공유하면 다시 일어날 수 있어요
+· 새 첫 화면과 음악, 더 묵직해진 타격감과 화려해진 효과
+· 무기와 맵의 난이도를 고르게 다듬었어요
 ```
 
 ## 새로운 기능 (1.1)
@@ -73,7 +74,7 @@ App Store Connect 에 그대로 붙여 넣는다. 칸 이름은 화면과 조금
 피해를 크게 올리는 대신 체력을 내주고, 엽전을 두 배로 받는 대신 요괴를 더 부릅니다. 한 판에 세 장까지 고를 수 있습니다.
 
 ■ 규칙이 다른 여섯 곳의 밤
-달빛 들판, 안개 자욱한 대숲, 눈보라 치는 설산, 불기둥이 솟는 저승길, 용궁, 도깨비 대궐. 곳마다 나오는 요괴와 두목이 다릅니다.
+달빛 들판, 안개 자욱한 대숲, 눈보라 치는 설산, 불기둥이 솟는 저승길, 용궁, 도깨비 대궐. 곳마다 나오는 요괴와 두목이 다릅니다. 12분을 버티면 다음 맵이 열립니다.
 
 ■ 옛이야기 속 요괴와 두목
 달걀귀신, 처녀귀신, 강시, 어둑시니가 떼로 몰려오고 도깨비 대장, 구미호, 저승사자, 이무기, 염라대왕이 길을 막습니다.
@@ -155,15 +156,23 @@ No login is required. Type any nickname (2-10 characters), tap the red button, t
 
 How to play: drag anywhere to move. Attacks are automatic. The button at the bottom right uses the character's skill. A full run lasts 12 minutes, but you can stop at any time: pause (top right) > "여기서 끝낸다".
 
+
+What's new in 1.2:
+- The old upgrade shop "성황당" was replaced by "계약" (Contracts) on the home screen. It only uses coins earned by playing. There are no in-app purchases.
+- Maps now unlock in order: surviving 12 minutes on one map opens the next. The first map is open from the start.
+- Rewarded ads (Google AdMob) are optional: one revive per run, and double coins on the result screen. The ad buttons may not appear until our AdMob account is approved.
+
 User-generated content: the only user content is the nickname shown on the leaderboard ("순위표").
 - Filter: offensive nicknames are rejected by the server.
 - Report and hide: tap "신고" next to a nickname twice. It is hidden on the device immediately and sent to the developer for review.
 - Delete my data: Settings ("설정") > "순위표에서 내 기록 지우기".
 - Contact: newy12@naver.com, also shown in Settings.
 
-The app shows optional rewarded ads (Google AdMob): once per run to revive after death, and once on the result screen for extra coins. Ads never play unless the player taps the button. The buttons are hidden while no ad is available, so they may not appear during review if our new AdMob account is still being approved. Sharing is also optional: once a day, the player may revive by opening the standard iOS share sheet ("친구에게 공유하고 일어선다") instead of watching an ad. Declining has no penalty: the run simply ends and the result is saved as usual. The app does not ask for ratings, reviews or downloads, and does not read contacts. Only non-personalized ads are requested, so there is no App Tracking Transparency prompt. There are no purchases. The coins ("엽전") are earned only by playing and cannot be bought.
+The app shows optional rewarded ads (Google AdMob): once per run to revive after death, and once on the result screen for extra coins. Ads never play unless the player taps the button. The buttons are hidden while no ad is available, so they may not appear during review if our new AdMob account is still being approved. Only non-personalized ads are requested, so there is no App Tracking Transparency prompt. There are no purchases. The coins ("엽전") are earned only by playing and cannot be bought.
 
 The game runs from files bundled in the app and works offline. The network is used only for the leaderboard, the optional ads, and checking the App Store for a newer version.
+
+Sharing is optional: once a day, the player may revive by opening the standard iOS share sheet ("친구에게 공유하고 일어선다") instead of watching an ad. Declining has no penalty: the run simply ends and the result is saved as usual. The app does not ask for ratings, reviews or downloads, and does not read contacts.
 ```
 
 ## 수출 규정
